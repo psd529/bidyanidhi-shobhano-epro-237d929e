@@ -967,7 +967,13 @@ export type Database = {
         | "savings_interest"
         | "dps_interest"
         | "fdr_interest"
-      income_type: "admission_fee" | "insurance" | "late_fee" | "other"
+      income_type:
+        | "admission_fee"
+        | "insurance"
+        | "late_fee"
+        | "other"
+        | "loan_profit"
+        | "loan_interest"
       loan_frequency: "daily" | "weekly" | "monthly"
       loan_status:
         | "pending"
@@ -1121,7 +1127,14 @@ export const Constants = {
         "dps_interest",
         "fdr_interest",
       ],
-      income_type: ["admission_fee", "insurance", "late_fee", "other"],
+      income_type: [
+        "admission_fee",
+        "insurance",
+        "late_fee",
+        "other",
+        "loan_profit",
+        "loan_interest",
+      ],
       loan_frequency: ["daily", "weekly", "monthly"],
       loan_status: [
         "pending",
