@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/loans")({
   component: LoansPage,
 });
 
-type LoanStatus = "pending" | "approved" | "disbursed" | "closed" | "defaulted";
+type LoanStatus = "pending" | "approved" | "active" | "closed" | "defaulted";
 type Loan = {
   id: string;
   loan_no: string;
@@ -92,7 +92,7 @@ function calcLoan(principal: number, profitRate: number, insuranceRate: number, 
 const statusMeta: Record<LoanStatus, { label: string; className: string }> = {
   pending: { label: "অপেক্ষমাণ", className: "bg-muted text-foreground" },
   approved: { label: "অনুমোদিত", className: "bg-sacred/20 text-sacred" },
-  disbursed: { label: "বিতরণকৃত", className: "bg-primary/20 text-primary" },
+  active: { label: "বিতরণকৃত", className: "bg-primary/20 text-primary" },
   closed: { label: "পরিশোধিত", className: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300" },
   defaulted: { label: "খেলাপি", className: "bg-destructive/20 text-destructive" },
 };
@@ -147,7 +147,7 @@ function LoansPage() {
   }, [loans, query, statusFilter]);
 
   const stats = useMemo(() => {
-    const active = loans.filter((l) => l.status === "disbursed");
+    const active = loans.filter((l) => l.status === "active");
     return {
       total: loans.length,
       active: active.length,
@@ -494,7 +494,7 @@ function LoanDetail({
     const { error: e1 } = await supabase
       .from("loans")
       .update({
-        status: "disbursed",
+        status: "active",
         disburse_date: today,
         approved_at: new Date().toISOString(),
         approved_by: u.user?.id ?? null,
@@ -586,7 +586,7 @@ function LoanDetail({
           </div>
         )}
 
-        {(loan.status === "disbursed" || loan.status === "closed") && (
+        {(loan.status === "active" || loan.status === "closed") && (
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
