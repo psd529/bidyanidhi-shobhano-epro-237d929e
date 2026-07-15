@@ -948,6 +948,7 @@ export type Database = {
         | "audit_fee"
         | "stationery"
         | "other"
+        | "interest_expense"
       income_type: "admission_fee" | "insurance" | "late_fee" | "other"
       loan_frequency: "daily" | "weekly" | "monthly"
       loan_status:
@@ -1096,6 +1097,7 @@ export const Constants = {
         "audit_fee",
         "stationery",
         "other",
+        "interest_expense",
       ],
       income_type: ["admission_fee", "insurance", "late_fee", "other"],
       loan_frequency: ["daily", "weekly", "monthly"],
