@@ -150,6 +150,8 @@ function RootComponent() {
     registerPWA();
     // Auto-flush offline write queue when connection returns.
     wireQueueAutoFlush(queryClient);
+    // Real-time sync: pushes changes from any device to all connected devices.
+    wireRealtimeSync(queryClient);
 
     // Persist react-query cache to localStorage so screens render offline
     // from the last successful fetch.
