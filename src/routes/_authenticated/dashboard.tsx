@@ -86,7 +86,20 @@ function Dashboard() {
 
   return (
     <AppShell title="ড্যাশবোর্ড">
-      <div className="mx-auto max-w-2xl space-y-6">
+      {/* Ornamental parchment backdrop */}
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 opacity-[0.06]"
+        aria-hidden
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 20% 15%, hsl(var(--primary)) 0, transparent 40%), radial-gradient(circle at 80% 85%, hsl(24 90% 55%) 0, transparent 45%), url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'><path d='M30 4 L34 26 L56 30 L34 34 L30 56 L26 34 L4 30 L26 26 Z' fill='none' stroke='%233b2a6b' stroke-width='0.6'/></svg>\")",
+          backgroundSize: "auto, auto, 90px 90px",
+        }}
+      />
+      <div className="relative mx-auto max-w-2xl space-y-6">
+        {/* Decorative frame */}
+        <div className="pointer-events-none absolute -inset-x-2 -inset-y-4 -z-10 rounded-[2rem] border border-orange-400/20 bg-card/40 shadow-sm backdrop-blur-[1px]" aria-hidden />
+
         {/* Ceremonial masthead */}
         <header className="text-center space-y-1.5 pt-2">
           <p className="text-[11px] tracking-[0.2em] text-primary/70 font-medium">
