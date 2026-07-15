@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PendingSyncBadge } from "@/components/PendingSyncBadge";
+import { OnlineStatus } from "@/components/OnlineStatus";
 
 const nav = [
   { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, adminOnly: false },
