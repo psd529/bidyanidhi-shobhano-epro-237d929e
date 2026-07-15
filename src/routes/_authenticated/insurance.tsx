@@ -150,7 +150,7 @@ function InsurancePage() {
       { header: "প্রিমিয়াম তারিখ", accessor: (r) => formatBanglaDate(r.premium_date) },
       { header: "প্রিমিয়াম", accessor: (r) => formatBDT(r.premium_amount), align: "right" },
       { header: "দাবি", accessor: (r) => formatBDT(r.claim_amount ?? 0), align: "right" },
-      { header: "অবস্থা" },
+      { header: "অবস্থা", accessor: (r) => r.status },
     ];
     printReport({ title: "বীমা তালিকা", columns, rows: filtered });
   };
