@@ -327,12 +327,15 @@ function LoanForm({
     member_id: "",
     principal: "",
     profit_rate: "12",
-    insurance_rate: "1",
-    term_months: "12",
+    insurance_rate: "1.75",
+    term_months: "4",
+    total_installments: "100",
+    frequency: "daily" as LoanFrequency,
+    loan_sequence: "1",
     purpose: "",
     guarantor_name: "",
     guarantor_phone: "",
-    first_installment_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+    first_installment_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
   });
   const [saving, setSaving] = useState(false);
 
@@ -342,9 +345,9 @@ function LoanForm({
         Number(form.principal) || 0,
         Number(form.profit_rate) || 0,
         Number(form.insurance_rate) || 0,
-        Number(form.term_months) || 0,
+        Number(form.total_installments) || 0,
       ),
-    [form.principal, form.profit_rate, form.insurance_rate, form.term_months],
+    [form.principal, form.profit_rate, form.insurance_rate, form.total_installments],
   );
 
   const submit = async () => {
@@ -362,6 +365,9 @@ function LoanForm({
       profit_rate: parsed.data.profit_rate,
       insurance_rate: parsed.data.insurance_rate,
       term_months: parsed.data.term_months,
+      total_installments: parsed.data.total_installments,
+      frequency: parsed.data.frequency,
+      loan_sequence: parsed.data.loan_sequence,
       installment_amount: calc.installment,
       first_installment_date: parsed.data.first_installment_date,
       purpose: parsed.data.purpose || null,
@@ -386,7 +392,7 @@ function LoanForm({
         <DialogHeader>
           <DialogTitle>নতুন ঋণ আবেদন</DialogTitle>
           <DialogDescription>
-            মূলধন ও মেয়াদ অনুযায়ী কিস্তি স্বয়ংক্রিয় হিসাব হবে।
+            মূলধন + ১২% লাভ; বীমা আলাদা নগদ আদায় (দৈনিক আদায়ে আয়)।
           </DialogDescription>
         </DialogHeader>
 
@@ -409,14 +415,30 @@ function LoanForm({
           <Field label="মূলধন (৳) *">
             <Input type="number" value={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.value })} />
           </Field>
-          <Field label="মেয়াদ (মাস) *">
-            <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
+          <Field label="কততম ঋণ *">
+            <Input type="number" min="1" value={form.loan_sequence} onChange={(e) => setForm({ ...form, loan_sequence: e.target.value })} />
           </Field>
-          <Field label="মুনাফার হার (% বার্ষিক)">
+          <Field label="মুনাফার হার (% ফ্ল্যাট)">
             <Input type="number" step="0.01" value={form.profit_rate} onChange={(e) => setForm({ ...form, profit_rate: e.target.value })} />
           </Field>
           <Field label="বীমা প্রিমিয়াম (% এককালীন)">
             <Input type="number" step="0.01" value={form.insurance_rate} onChange={(e) => setForm({ ...form, insurance_rate: e.target.value })} />
+          </Field>
+          <Field label="কিস্তির ধরন *">
+            <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as LoanFrequency })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">দৈনিক</SelectItem>
+                <SelectItem value="weekly">সাপ্তাহিক</SelectItem>
+                <SelectItem value="monthly">মাসিক</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="মোট কিস্তি সংখ্যা *">
+            <Input type="number" min="1" value={form.total_installments} onChange={(e) => setForm({ ...form, total_installments: e.target.value })} />
+          </Field>
+          <Field label="মেয়াদ (মাস, রিপোর্টের জন্য)">
+            <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
           </Field>
           <Field label="প্রথম কিস্তির তারিখ *">
             <Input type="date" value={form.first_installment_date} onChange={(e) => setForm({ ...form, first_installment_date: e.target.value })} />
@@ -437,12 +459,15 @@ function LoanForm({
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-sacred">
             হিসাব প্রাক-দর্শন
           </p>
-          <div className="grid gap-3 text-sm md:grid-cols-4">
-            <Calc label="মোট মুনাফা" value={calc.totalProfit} />
-            <Calc label="মোট বীমা" value={calc.totalInsurance} />
-            <Calc label="মোট পরিশোধ্য" value={calc.totalPayable} highlight />
-            <Calc label="মাসিক কিস্তি" value={calc.installment} highlight />
+          <div className="grid gap-3 text-sm md:grid-cols-2 lg:grid-cols-4">
+            <Calc label="মোট লাভ (১২%)" value={calc.totalProfit} />
+            <Calc label="মোট পরিশোধ্য (মূল+লাভ)" value={calc.totalPayable} highlight />
+            <Calc label="প্রতি কিস্তি" value={calc.installment} highlight />
+            <Calc label="বীমা (আলাদা নগদ)" value={calc.totalInsurance} />
           </div>
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            বীমা টাকা ঋণ প্রদানের সময় সদস্য আলাদা নগদ দিবেন — এটি দৈনিক আদায়ে "বীমা আয়" হিসাবে যাবে।
+          </p>
         </div>
 
         <DialogFooter>
