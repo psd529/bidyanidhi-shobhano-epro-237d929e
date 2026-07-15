@@ -69,12 +69,12 @@ function ReportsPage() {
         const cols: ReportColumn<typeof data[number]>[] = [
           { header: "ঋণ নং", accessor: (r) => r.loan_no },
           { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
-          { header: "মূলধন", accessor: (r) => formatBDT(Number(r.principal_amount)), align: "right" },
+          { header: "মূলধন", accessor: (r) => formatBDT(Number(r.principal)), align: "right" },
           { header: "মেয়াদ", accessor: (r) => `${toBanglaNumber(r.term_months)} মাস` },
-          { header: "মাসিক", accessor: (r) => formatBDT(Number(r.monthly_installment)), align: "right" },
+          { header: "মাসিক", accessor: (r) => formatBDT(Number(r.installment_amount)), align: "right" },
           { header: "স্ট্যাটাস", accessor: (r) => loanStatusLabel(r.status) },
         ];
-        const total = (data ?? []).reduce((s, r) => s + Number(r.principal_amount), 0);
+        const total = (data ?? []).reduce((s, r) => s + Number(r.principal), 0);
         if (mode === "print") {
           printReport({
             title: "ঋণ স্টেটমেন্ট",
