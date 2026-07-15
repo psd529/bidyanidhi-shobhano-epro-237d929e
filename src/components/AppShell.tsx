@@ -143,21 +143,28 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             {/* User */}
             <div className="border-t border-sidebar-border p-3">
               <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/40 p-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
-                  <Shield className="h-4 w-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-sidebar-foreground">
-                    {profile?.full_name ?? "কর্মকর্তা"}
-                  </p>
-                  <div className="mt-0.5 flex flex-wrap gap-1">
-                    {roles.map((r) => (
-                      <Badge key={r} className="h-4 bg-sacred/20 px-1.5 text-[9px] text-sacred hover:bg-sacred/30">
-                        {roleLabel[r]}
-                      </Badge>
-                    ))}
+                <Link
+                  to="/profile"
+                  onClick={() => setOpen(false)}
+                  className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-0.5 hover:bg-sidebar-accent/60"
+                  title="প্রোফাইল সম্পাদনা"
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
+                    <Shield className="h-4 w-4" />
                   </div>
-                </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-sidebar-foreground">
+                      {profile?.full_name ?? "কর্মকর্তা"}
+                    </p>
+                    <div className="mt-0.5 flex flex-wrap gap-1">
+                      {roles.map((r) => (
+                        <Badge key={r} className="h-4 bg-sacred/20 px-1.5 text-[9px] text-sacred hover:bg-sacred/30">
+                          {roleLabel[r]}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </Link>
                 <button
                   onClick={handleSignOut}
                   title="লগআউট"

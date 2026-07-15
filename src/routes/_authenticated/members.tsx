@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue, deleteOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
@@ -22,9 +22,12 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, Users as UsersIcon, Loader2 } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Users as UsersIcon, Loader2, Camera, X as XIcon } from "lucide-react";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
+import {
+  saveMemberPhoto, getMemberPhoto, deleteMemberPhoto, loadMemberPhotos, subscribePhotos,
+} from "@/lib/member-photos";
 
 export const Route = createFileRoute("/_authenticated/members")({
   head: () => ({ meta: [{ title: "সদস্য ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -95,6 +98,10 @@ function MembersPage() {
   const [editing, setEditing] = useState<Member | null>(null);
   const [deleting, setDeleting] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [photoDraft, setPhotoDraft] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoading(true);
@@ -103,7 +110,9 @@ function MembersPage() {
       .select("*")
       .order("created_at", { ascending: false });
     if (error) toast.error("সদস্য লোড ব্যর্থ: " + error.message);
-    setMembers((data ?? []) as Member[]);
+    const list = (data ?? []) as Member[];
+    setMembers(list);
+    setPhotos(await loadMemberPhotos(list.map((m) => m.id)));
     setLoading(false);
   };
 
@@ -113,7 +122,13 @@ function MembersPage() {
       .channel("members-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => load())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const unsubPhotos = subscribePhotos(() => {
+      setMembers((cur) => {
+        loadMemberPhotos(cur.map((m) => m.id)).then(setPhotos);
+        return cur;
+      });
+    });
+    return () => { supabase.removeChannel(channel); unsubPhotos(); };
   }, []);
 
   const filtered = useMemo(() => {
@@ -128,8 +143,34 @@ function MembersPage() {
     );
   }, [members, search]);
 
-  const openNew = () => { setEditing(null); setDialogOpen(true); };
-  const openEdit = (m: Member) => { setEditing(m); setDialogOpen(true); };
+  const openNew = () => {
+    setEditing(null);
+    setPhotoDraft(null);
+    setDialogOpen(true);
+  };
+  const openEdit = async (m: Member) => {
+    setEditing(m);
+    setPhotoDraft((await getMemberPhoto(m.id)) ?? null);
+    setDialogOpen(true);
+  };
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("ছবি ফাইল দিন");
+    setPhotoBusy(true);
+    try {
+      // Compress preview immediately
+      const { compressImage } = await import("@/lib/member-photos");
+      const dataUrl = await compressImage(file);
+      setPhotoDraft(dataUrl);
+    } catch (err) {
+      toast.error("ছবি প্রসেস ব্যর্থ: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -151,9 +192,20 @@ function MembersPage() {
       const res = await updateOrQueue("members", { id: editing.id }, payload, { invalidate: ["members"] });
       setSaving(false);
       if (!res.ok) return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
+      // Save/remove photo locally (IndexedDB only)
+      if (photoDraft) {
+        await saveMemberPhoto(editing.id, await (await fetch(photoDraft)).blob());
+      } else {
+        await deleteMemberPhoto(editing.id);
+      }
       offlineToast(toast, "সদস্য আপডেট হয়েছে", res.queued);
     } else {
       const { data: u } = await supabase.auth.getUser();
+      // Generate client-side id so we can key the local photo before server round-trip.
+      const newId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      payload.id = newId;
       payload.created_by = u.user?.id;
       const res = await insertOrQueue("members", payload, { invalidate: ["members"] });
       setSaving(false);
@@ -162,8 +214,12 @@ function MembersPage() {
           return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
         return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
       }
+      if (photoDraft) {
+        await saveMemberPhoto(newId, await (await fetch(photoDraft)).blob());
+      }
       offlineToast(toast, "নতুন সদস্য যুক্ত হয়েছে", res.queued);
     }
+    setPhotoDraft(null);
     setDialogOpen(false);
   };
 
@@ -171,9 +227,11 @@ function MembersPage() {
     if (!deleting) return;
     const res = await deleteOrQueue("members", { id: deleting.id }, { invalidate: ["members"] });
     if (!res.ok) return toast.error("ডিলিট ব্যর্থ: " + res.error);
+    await deleteMemberPhoto(deleting.id);
     offlineToast(toast, "সদস্য ডিলিট হয়েছে", res.queued);
     setDeleting(null);
   };
+
 
   return (
     <AppShell title="সদস্য">
@@ -221,6 +279,7 @@ function MembersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-12">ছবি</TableHead>
                   <TableHead>সদস্য নং</TableHead>
                   <TableHead>নাম</TableHead>
                   <TableHead>পিতা/স্বামী</TableHead>
@@ -233,6 +292,19 @@ function MembersPage() {
               <TableBody>
                 {filtered.map((m) => (
                   <TableRow key={m.id}>
+                    <TableCell>
+                      {photos[m.id] ? (
+                        <img
+                          src={photos[m.id]}
+                          alt={m.full_name}
+                          className="h-9 w-9 rounded-full object-cover ring-1 ring-primary/20"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                          {m.full_name.slice(0, 1)}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{m.member_no}</TableCell>
                     <TableCell className="font-medium">{m.full_name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -279,6 +351,61 @@ function MembersPage() {
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
+            {/* Photo — offline only, kept in this device's IndexedDB */}
+            <div className="flex items-center gap-4 rounded-lg border border-dashed border-primary/25 bg-primary/5 p-3">
+              {photoDraft ? (
+                <img
+                  src={photoDraft}
+                  alt="ছবি"
+                  className="h-20 w-20 rounded-full object-cover ring-2 ring-primary/30"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Camera className="h-7 w-7" />
+                </div>
+              )}
+              <div className="flex-1">
+                <p className="text-sm font-medium">সদস্যের ছবি</p>
+                <p className="text-[11px] text-muted-foreground">
+                  শুধু এই ডিভাইসে সংরক্ষিত হবে (অফলাইন)। সার্ভারে যাবে না।
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={photoBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="gap-1.5"
+                  >
+                    {photoBusy
+                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      : <Camera className="h-3.5 w-3.5" />}
+                    {photoDraft ? "ছবি পরিবর্তন" : "ছবি যোগ করুন"}
+                  </Button>
+                  {photoDraft && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setPhotoDraft(null)}
+                    >
+                      <XIcon className="h-3.5 w-3.5" /> মুছে ফেলুন
+                    </Button>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handlePickPhoto}
+                />
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="সদস্য নং *" name="member_no" defaultValue={editing?.member_no} required />
               <Field label="পূর্ণ নাম *" name="full_name" defaultValue={editing?.full_name} required />
