@@ -19,12 +19,11 @@ export const Route = createFileRoute("/_authenticated/daily-collection")({
   component: DailyCollectionPage,
 });
 
-type Member = { id: string; member_code: string; full_name: string };
+type Member = { id: string; member_no: string; full_name: string };
 type SavingsAcc = { id: string; balance: number };
 type Loan = {
   id: string;
   loan_no: string;
-  principal_amount: number;
   total_installments: number;
   loan_sequence: number | null;
 };
