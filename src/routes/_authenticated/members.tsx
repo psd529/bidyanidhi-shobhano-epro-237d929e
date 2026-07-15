@@ -147,7 +147,7 @@ function MembersPage() {
     }
 
     if (editing) {
-      const { error } = await supabase.from("members").update(payload).eq("id", editing.id);
+      const { error } = await supabase.from("members").update(payload as never).eq("id", editing.id);
       setSaving(false);
       if (error) return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
       toast.success("সদস্য আপডেট হয়েছে");
