@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck, Upload, AlertTriangle } from "lucide-react";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
 import { printReport, exportCSV, exportJSON, type ReportColumn } from "@/lib/reports";
 import { toast } from "sonner";
