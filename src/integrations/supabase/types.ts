@@ -47,6 +47,39 @@ export type Database = {
         }
         Relationships: []
       }
+      capital_contributions: {
+        Row: {
+          amount: number
+          contribution_date: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          owner_name: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          contribution_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          owner_name: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          contribution_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          owner_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       chart_of_accounts: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
@@ -132,62 +165,109 @@ export type Database = {
           },
         ]
       }
-      insurance: {
+      external_loan_installments: {
         Row: {
-          claim_amount: number | null
-          claim_date: string | null
           created_at: string
+          due_date: string
+          external_loan_id: string
           id: string
-          loan_id: string | null
-          member_id: string
-          premium_amount: number
-          premium_date: string
-          remarks: string | null
-          status: string
+          installment_no: number
+          interest_due: number
+          is_paid: boolean
+          paid_amount: number
+          paid_date: string | null
+          principal_due: number
+          total_due: number
           updated_at: string
         }
         Insert: {
-          claim_amount?: number | null
-          claim_date?: string | null
           created_at?: string
+          due_date: string
+          external_loan_id: string
           id?: string
-          loan_id?: string | null
-          member_id: string
-          premium_amount?: number
-          premium_date?: string
-          remarks?: string | null
-          status?: string
+          installment_no: number
+          interest_due?: number
+          is_paid?: boolean
+          paid_amount?: number
+          paid_date?: string | null
+          principal_due?: number
+          total_due?: number
           updated_at?: string
         }
         Update: {
-          claim_amount?: number | null
-          claim_date?: string | null
           created_at?: string
+          due_date?: string
+          external_loan_id?: string
           id?: string
-          loan_id?: string | null
-          member_id?: string
-          premium_amount?: number
-          premium_date?: string
-          remarks?: string | null
-          status?: string
+          installment_no?: number
+          interest_due?: number
+          is_paid?: boolean
+          paid_amount?: number
+          paid_date?: string | null
+          principal_due?: number
+          total_due?: number
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "insurance_loan_id_fkey"
-            columns: ["loan_id"]
+            foreignKeyName: "external_loan_installments_external_loan_id_fkey"
+            columns: ["external_loan_id"]
             isOneToOne: false
-            referencedRelation: "loans"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "insurance_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "members"
+            referencedRelation: "external_loans"
             referencedColumns: ["id"]
           },
         ]
+      }
+      external_loans: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          disburse_date: string
+          first_installment_date: string
+          frequency: Database["public"]["Enums"]["loan_frequency"]
+          id: string
+          interest_rate: number
+          note: string | null
+          principal: number
+          source_name: string
+          source_type: string
+          status: string
+          total_installments: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          disburse_date?: string
+          first_installment_date?: string
+          frequency?: Database["public"]["Enums"]["loan_frequency"]
+          id?: string
+          interest_rate?: number
+          note?: string | null
+          principal: number
+          source_name: string
+          source_type: string
+          status?: string
+          total_installments?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          disburse_date?: string
+          first_installment_date?: string
+          frequency?: Database["public"]["Enums"]["loan_frequency"]
+          id?: string
+          interest_rate?: number
+          note?: string | null
+          principal?: number
+          source_name?: string
+          source_type?: string
+          status?: string
+          total_installments?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       loan_installments: {
         Row: {
@@ -253,18 +333,21 @@ export type Database = {
           created_by: string | null
           disburse_date: string | null
           first_installment_date: string | null
+          frequency: Database["public"]["Enums"]["loan_frequency"]
           guarantor_name: string | null
           guarantor_phone: string | null
           id: string
           installment_amount: number
           insurance_rate: number
           loan_no: string
+          loan_sequence: number
           member_id: string
           principal: number
           profit_rate: number
           purpose: string | null
           status: Database["public"]["Enums"]["loan_status"]
           term_months: number
+          total_installments: number
           updated_at: string
         }
         Insert: {
@@ -274,18 +357,21 @@ export type Database = {
           created_by?: string | null
           disburse_date?: string | null
           first_installment_date?: string | null
+          frequency?: Database["public"]["Enums"]["loan_frequency"]
           guarantor_name?: string | null
           guarantor_phone?: string | null
           id?: string
           installment_amount?: number
           insurance_rate?: number
           loan_no: string
+          loan_sequence?: number
           member_id: string
           principal: number
           profit_rate?: number
           purpose?: string | null
           status?: Database["public"]["Enums"]["loan_status"]
           term_months: number
+          total_installments?: number
           updated_at?: string
         }
         Update: {
@@ -295,18 +381,21 @@ export type Database = {
           created_by?: string | null
           disburse_date?: string | null
           first_installment_date?: string | null
+          frequency?: Database["public"]["Enums"]["loan_frequency"]
           guarantor_name?: string | null
           guarantor_phone?: string | null
           id?: string
           installment_amount?: number
           insurance_rate?: number
           loan_no?: string
+          loan_sequence?: number
           member_id?: string
           principal?: number
           profit_rate?: number
           purpose?: string | null
           status?: Database["public"]["Enums"]["loan_status"]
           term_months?: number
+          total_installments?: number
           updated_at?: string
         }
         Relationships: [
@@ -318,6 +407,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      manager_permissions: {
+        Row: {
+          can_delete: boolean
+          can_edit: boolean
+          can_view: boolean
+          created_at: string
+          granted_by: string | null
+          id: string
+          module: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          can_delete?: boolean
+          can_edit?: boolean
+          can_view?: boolean
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          module: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_delete?: boolean
+          can_edit?: boolean
+          can_view?: boolean
+          created_at?: string
+          granted_by?: string | null
+          id?: string
+          module?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       members: {
         Row: {
@@ -521,50 +646,6 @@ export type Database = {
           },
         ]
       }
-      share_capital: {
-        Row: {
-          amount: number
-          created_at: string
-          created_by: string | null
-          id: string
-          member_id: string
-          remarks: string | null
-          shares: number
-          txn_date: string
-          updated_at: string
-        }
-        Insert: {
-          amount?: number
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          member_id: string
-          remarks?: string | null
-          shares?: number
-          txn_date?: string
-          updated_at?: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          member_id?: string
-          remarks?: string | null
-          shares?: number
-          txn_date?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "share_capital_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       user_roles: {
         Row: {
           created_at: string
@@ -675,6 +756,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_permission: {
+        Args: { _action: string; _module: string; _user_id: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -687,6 +772,7 @@ export type Database = {
     Enums: {
       account_type: "asset" | "liability" | "equity" | "income" | "expense"
       app_role: "admin" | "manager" | "cashier"
+      loan_frequency: "daily" | "weekly" | "monthly"
       loan_status:
         | "pending"
         | "approved"
@@ -826,6 +912,7 @@ export const Constants = {
     Enums: {
       account_type: ["asset", "liability", "equity", "income", "expense"],
       app_role: ["admin", "manager", "cashier"],
+      loan_frequency: ["daily", "weekly", "monthly"],
       loan_status: [
         "pending",
         "approved",

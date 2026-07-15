@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, TrendingUp, Shield, LogOut, Menu, X,
-  ShieldAlert, Coins, UserCog, FileClock,
+  Landmark, Building2, UserCog, FileClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,11 +20,11 @@ const nav = [
   { to: "/savings", label: "সঞ্চয়", icon: PiggyBank, adminOnly: false },
   { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
   { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
+  { to: "/capital", label: "মূলধন", icon: Landmark, adminOnly: true },
+  { to: "/external-loans", label: "বাহ্যিক ঋণ", icon: Building2, adminOnly: true },
   { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp, adminOnly: false },
-  { to: "/share-capital", label: "শেয়ার মূলধন", icon: Coins, adminOnly: false },
-  { to: "/insurance", label: "বীমা", icon: ShieldAlert, adminOnly: false },
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
-  { to: "/users", label: "ইউজার", icon: UserCog, adminOnly: true },
+  { to: "/users", label: "ইউজার ও পারমিশন", icon: UserCog, adminOnly: true },
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
 ] as const;
 

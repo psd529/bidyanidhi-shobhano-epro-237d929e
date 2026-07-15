@@ -14,14 +14,14 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedVouchersRouteImport } from './routes/_authenticated/vouchers'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
-import { Route as AuthenticatedShareCapitalRouteImport } from './routes/_authenticated/share-capital'
 import { Route as AuthenticatedSavingsRouteImport } from './routes/_authenticated/savings'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
-import { Route as AuthenticatedInsuranceRouteImport } from './routes/_authenticated/insurance'
+import { Route as AuthenticatedExternalLoansRouteImport } from './routes/_authenticated/external-loans'
 import { Route as AuthenticatedDividendsRouteImport } from './routes/_authenticated/dividends'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCapitalRouteImport } from './routes/_authenticated/capital'
 import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 
@@ -49,12 +49,6 @@ const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedShareCapitalRoute =
-  AuthenticatedShareCapitalRouteImport.update({
-    id: '/share-capital',
-    path: '/share-capital',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedSavingsRoute = AuthenticatedSavingsRouteImport.update({
   id: '/savings',
   path: '/savings',
@@ -75,11 +69,12 @@ const AuthenticatedLoansRoute = AuthenticatedLoansRouteImport.update({
   path: '/loans',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedInsuranceRoute = AuthenticatedInsuranceRouteImport.update({
-  id: '/insurance',
-  path: '/insurance',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
+const AuthenticatedExternalLoansRoute =
+  AuthenticatedExternalLoansRouteImport.update({
+    id: '/external-loans',
+    path: '/external-loans',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDividendsRoute = AuthenticatedDividendsRouteImport.update({
   id: '/dividends',
   path: '/dividends',
@@ -88,6 +83,11 @@ const AuthenticatedDividendsRoute = AuthenticatedDividendsRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCapitalRoute = AuthenticatedCapitalRouteImport.update({
+  id: '/capital',
+  path: '/capital',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
@@ -106,14 +106,14 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/capital': typeof AuthenticatedCapitalRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dividends': typeof AuthenticatedDividendsRoute
-  '/insurance': typeof AuthenticatedInsuranceRoute
+  '/external-loans': typeof AuthenticatedExternalLoansRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/savings': typeof AuthenticatedSavingsRoute
-  '/share-capital': typeof AuthenticatedShareCapitalRoute
   '/users': typeof AuthenticatedUsersRoute
   '/vouchers': typeof AuthenticatedVouchersRoute
 }
@@ -122,14 +122,14 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/capital': typeof AuthenticatedCapitalRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/dividends': typeof AuthenticatedDividendsRoute
-  '/insurance': typeof AuthenticatedInsuranceRoute
+  '/external-loans': typeof AuthenticatedExternalLoansRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/savings': typeof AuthenticatedSavingsRoute
-  '/share-capital': typeof AuthenticatedShareCapitalRoute
   '/users': typeof AuthenticatedUsersRoute
   '/vouchers': typeof AuthenticatedVouchersRoute
 }
@@ -140,14 +140,14 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/_authenticated/capital': typeof AuthenticatedCapitalRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/dividends': typeof AuthenticatedDividendsRoute
-  '/_authenticated/insurance': typeof AuthenticatedInsuranceRoute
+  '/_authenticated/external-loans': typeof AuthenticatedExternalLoansRoute
   '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/savings': typeof AuthenticatedSavingsRoute
-  '/_authenticated/share-capital': typeof AuthenticatedShareCapitalRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/vouchers': typeof AuthenticatedVouchersRoute
 }
@@ -158,14 +158,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/accounts'
     | '/audit-logs'
+    | '/capital'
     | '/dashboard'
     | '/dividends'
-    | '/insurance'
+    | '/external-loans'
     | '/loans'
     | '/members'
     | '/reports'
     | '/savings'
-    | '/share-capital'
     | '/users'
     | '/vouchers'
   fileRoutesByTo: FileRoutesByTo
@@ -174,14 +174,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/accounts'
     | '/audit-logs'
+    | '/capital'
     | '/dashboard'
     | '/dividends'
-    | '/insurance'
+    | '/external-loans'
     | '/loans'
     | '/members'
     | '/reports'
     | '/savings'
-    | '/share-capital'
     | '/users'
     | '/vouchers'
   id:
@@ -191,14 +191,14 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/accounts'
     | '/_authenticated/audit-logs'
+    | '/_authenticated/capital'
     | '/_authenticated/dashboard'
     | '/_authenticated/dividends'
-    | '/_authenticated/insurance'
+    | '/_authenticated/external-loans'
     | '/_authenticated/loans'
     | '/_authenticated/members'
     | '/_authenticated/reports'
     | '/_authenticated/savings'
-    | '/_authenticated/share-capital'
     | '/_authenticated/users'
     | '/_authenticated/vouchers'
   fileRoutesById: FileRoutesById
@@ -246,13 +246,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/share-capital': {
-      id: '/_authenticated/share-capital'
-      path: '/share-capital'
-      fullPath: '/share-capital'
-      preLoaderRoute: typeof AuthenticatedShareCapitalRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/savings': {
       id: '/_authenticated/savings'
       path: '/savings'
@@ -281,11 +274,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLoansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/insurance': {
-      id: '/_authenticated/insurance'
-      path: '/insurance'
-      fullPath: '/insurance'
-      preLoaderRoute: typeof AuthenticatedInsuranceRouteImport
+    '/_authenticated/external-loans': {
+      id: '/_authenticated/external-loans'
+      path: '/external-loans'
+      fullPath: '/external-loans'
+      preLoaderRoute: typeof AuthenticatedExternalLoansRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dividends': {
@@ -300,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/capital': {
+      id: '/_authenticated/capital'
+      path: '/capital'
+      fullPath: '/capital'
+      preLoaderRoute: typeof AuthenticatedCapitalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/audit-logs': {
@@ -322,14 +322,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
+  AuthenticatedCapitalRoute: typeof AuthenticatedCapitalRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDividendsRoute: typeof AuthenticatedDividendsRoute
-  AuthenticatedInsuranceRoute: typeof AuthenticatedInsuranceRoute
+  AuthenticatedExternalLoansRoute: typeof AuthenticatedExternalLoansRoute
   AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSavingsRoute: typeof AuthenticatedSavingsRoute
-  AuthenticatedShareCapitalRoute: typeof AuthenticatedShareCapitalRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedVouchersRoute: typeof AuthenticatedVouchersRoute
 }
@@ -337,14 +337,14 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
+  AuthenticatedCapitalRoute: AuthenticatedCapitalRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDividendsRoute: AuthenticatedDividendsRoute,
-  AuthenticatedInsuranceRoute: AuthenticatedInsuranceRoute,
+  AuthenticatedExternalLoansRoute: AuthenticatedExternalLoansRoute,
   AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSavingsRoute: AuthenticatedSavingsRoute,
-  AuthenticatedShareCapitalRoute: AuthenticatedShareCapitalRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedVouchersRoute: AuthenticatedVouchersRoute,
 }
@@ -360,13 +360,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

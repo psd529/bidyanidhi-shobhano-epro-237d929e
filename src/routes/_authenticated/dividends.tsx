@@ -102,7 +102,7 @@ function DividendsPage() {
     [filtered],
   );
 
-  // Preview distribution: share-proportional
+  // Preview distribution: savings-balance-proportional
   const computePreview = async () => {
     const parsed = distSchema.safeParse({
       fiscal_year: Number(fiscalYear),
@@ -110,25 +110,25 @@ function DividendsPage() {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
-    const [sharesRes, membersRes] = await Promise.all([
-      supabase.from("share_capital").select("member_id, amount"),
+    const [savingsRes, membersRes] = await Promise.all([
+      supabase.from("savings_accounts").select("member_id, balance"),
       supabase.from("members").select("id, member_no, full_name").eq("status", "active"),
     ]);
-    if (sharesRes.error || membersRes.error) {
+    if (savingsRes.error || membersRes.error) {
       toast.error("তথ্য লোডে সমস্যা");
       return;
     }
-    const shares = (sharesRes.data ?? []) as { member_id: string; amount: number }[];
+    const savings = (savingsRes.data ?? []) as { member_id: string; balance: number }[];
     const members = (membersRes.data ?? []) as Member[];
 
-    // Aggregate share per member
+    // Aggregate savings balance per member
     const shareMap = new Map<string, number>();
-    for (const s of shares) {
-      shareMap.set(s.member_id, (shareMap.get(s.member_id) ?? 0) + Number(s.amount));
+    for (const s of savings) {
+      shareMap.set(s.member_id, (shareMap.get(s.member_id) ?? 0) + Number(s.balance));
     }
     const totalShare = Array.from(shareMap.values()).reduce((a, b) => a + b, 0);
     if (totalShare <= 0) {
-      toast.error("কোনো সক্রিয় শেয়ার নেই — শেয়ার মূলধন যোগ করুন");
+      toast.error("সদস্যদের কোনো সঞ্চয় জমা নেই");
       return;
     }
 

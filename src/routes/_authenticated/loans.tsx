@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/loans")({
 });
 
 type LoanStatus = "pending" | "approved" | "active" | "closed" | "defaulted";
+type LoanFrequency = "daily" | "weekly" | "monthly";
 type Loan = {
   id: string;
   loan_no: string;
@@ -36,6 +37,9 @@ type Loan = {
   profit_rate: number;
   insurance_rate: number;
   term_months: number;
+  total_installments: number;
+  frequency: LoanFrequency;
+  loan_sequence: number;
   installment_amount: number;
   status: LoanStatus;
   disburse_date: string | null;
@@ -68,27 +72,38 @@ const loanSchema = z.object({
   profit_rate: z.coerce.number().min(0).max(100),
   insurance_rate: z.coerce.number().min(0).max(100),
   term_months: z.coerce.number().int().positive().max(240),
+  total_installments: z.coerce.number().int().positive().max(1000),
+  frequency: z.enum(["daily", "weekly", "monthly"]),
+  loan_sequence: z.coerce.number().int().positive().max(50),
   purpose: z.string().max(500).optional(),
   guarantor_name: z.string().max(200).optional(),
   guarantor_phone: z.string().max(20).optional(),
   first_installment_date: z.string().min(1, "প্রথম কিস্তির তারিখ"),
 });
 
-function calcLoan(principal: number, profitRate: number, insuranceRate: number, termMonths: number) {
-  const totalProfit = (principal * profitRate * termMonths) / (100 * 12);
+// Flat 12% profit on principal (or custom profit_rate).
+// Insurance is collected SEPARATELY as cash — NOT part of installment.
+function calcLoan(principal: number, profitRate: number, insuranceRate: number, totalInstallments: number) {
+  const totalProfit = (principal * profitRate) / 100;
   const totalInsurance = (principal * insuranceRate) / 100;
-  const totalPayable = principal + totalProfit + totalInsurance;
-  const installment = termMonths > 0 ? totalPayable / termMonths : 0;
+  const totalPayable = principal + totalProfit; // insurance separate
+  const installment = totalInstallments > 0 ? totalPayable / totalInstallments : 0;
   return {
     totalProfit,
     totalInsurance,
     totalPayable,
     installment,
-    principalPerInstallment: termMonths > 0 ? principal / termMonths : 0,
-    profitPerInstallment: termMonths > 0 ? totalProfit / termMonths : 0,
-    insurancePerInstallment: termMonths > 0 ? totalInsurance / termMonths : 0,
+    principalPerInstallment: totalInstallments > 0 ? principal / totalInstallments : 0,
+    profitPerInstallment: totalInstallments > 0 ? totalProfit / totalInstallments : 0,
+    insurancePerInstallment: 0, // NOT bundled in installment
   };
 }
+
+const frequencyLabel: Record<LoanFrequency, string> = {
+  daily: "দৈনিক",
+  weekly: "সাপ্তাহিক",
+  monthly: "মাসিক",
+};
 
 const statusMeta: Record<LoanStatus, { label: string; className: string }> = {
   pending: { label: "অপেক্ষমাণ", className: "bg-muted text-foreground" },
@@ -312,12 +327,15 @@ function LoanForm({
     member_id: "",
     principal: "",
     profit_rate: "12",
-    insurance_rate: "1",
-    term_months: "12",
+    insurance_rate: "1.75",
+    term_months: "4",
+    total_installments: "100",
+    frequency: "daily" as LoanFrequency,
+    loan_sequence: "1",
     purpose: "",
     guarantor_name: "",
     guarantor_phone: "",
-    first_installment_date: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+    first_installment_date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
   });
   const [saving, setSaving] = useState(false);
 
@@ -327,9 +345,9 @@ function LoanForm({
         Number(form.principal) || 0,
         Number(form.profit_rate) || 0,
         Number(form.insurance_rate) || 0,
-        Number(form.term_months) || 0,
+        Number(form.total_installments) || 0,
       ),
-    [form.principal, form.profit_rate, form.insurance_rate, form.term_months],
+    [form.principal, form.profit_rate, form.insurance_rate, form.total_installments],
   );
 
   const submit = async () => {
@@ -347,6 +365,9 @@ function LoanForm({
       profit_rate: parsed.data.profit_rate,
       insurance_rate: parsed.data.insurance_rate,
       term_months: parsed.data.term_months,
+      total_installments: parsed.data.total_installments,
+      frequency: parsed.data.frequency,
+      loan_sequence: parsed.data.loan_sequence,
       installment_amount: calc.installment,
       first_installment_date: parsed.data.first_installment_date,
       purpose: parsed.data.purpose || null,
@@ -371,7 +392,7 @@ function LoanForm({
         <DialogHeader>
           <DialogTitle>নতুন ঋণ আবেদন</DialogTitle>
           <DialogDescription>
-            মূলধন ও মেয়াদ অনুযায়ী কিস্তি স্বয়ংক্রিয় হিসাব হবে।
+            মূলধন + ১২% লাভ; বীমা আলাদা নগদ আদায় (দৈনিক আদায়ে আয়)।
           </DialogDescription>
         </DialogHeader>
 
@@ -394,14 +415,30 @@ function LoanForm({
           <Field label="মূলধন (৳) *">
             <Input type="number" value={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.value })} />
           </Field>
-          <Field label="মেয়াদ (মাস) *">
-            <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
+          <Field label="কততম ঋণ *">
+            <Input type="number" min="1" value={form.loan_sequence} onChange={(e) => setForm({ ...form, loan_sequence: e.target.value })} />
           </Field>
-          <Field label="মুনাফার হার (% বার্ষিক)">
+          <Field label="মুনাফার হার (% ফ্ল্যাট)">
             <Input type="number" step="0.01" value={form.profit_rate} onChange={(e) => setForm({ ...form, profit_rate: e.target.value })} />
           </Field>
           <Field label="বীমা প্রিমিয়াম (% এককালীন)">
             <Input type="number" step="0.01" value={form.insurance_rate} onChange={(e) => setForm({ ...form, insurance_rate: e.target.value })} />
+          </Field>
+          <Field label="কিস্তির ধরন *">
+            <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as LoanFrequency })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">দৈনিক</SelectItem>
+                <SelectItem value="weekly">সাপ্তাহিক</SelectItem>
+                <SelectItem value="monthly">মাসিক</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="মোট কিস্তি সংখ্যা *">
+            <Input type="number" min="1" value={form.total_installments} onChange={(e) => setForm({ ...form, total_installments: e.target.value })} />
+          </Field>
+          <Field label="মেয়াদ (মাস, রিপোর্টের জন্য)">
+            <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
           </Field>
           <Field label="প্রথম কিস্তির তারিখ *">
             <Input type="date" value={form.first_installment_date} onChange={(e) => setForm({ ...form, first_installment_date: e.target.value })} />
@@ -422,12 +459,15 @@ function LoanForm({
           <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-sacred">
             হিসাব প্রাক-দর্শন
           </p>
-          <div className="grid gap-3 text-sm md:grid-cols-4">
-            <Calc label="মোট মুনাফা" value={calc.totalProfit} />
-            <Calc label="মোট বীমা" value={calc.totalInsurance} />
-            <Calc label="মোট পরিশোধ্য" value={calc.totalPayable} highlight />
-            <Calc label="মাসিক কিস্তি" value={calc.installment} highlight />
+          <div className="grid gap-3 text-sm md:grid-cols-2 lg:grid-cols-4">
+            <Calc label="মোট লাভ (১২%)" value={calc.totalProfit} />
+            <Calc label="মোট পরিশোধ্য (মূল+লাভ)" value={calc.totalPayable} highlight />
+            <Calc label="প্রতি কিস্তি" value={calc.installment} highlight />
+            <Calc label="বীমা (আলাদা নগদ)" value={calc.totalInsurance} />
           </div>
+          <p className="mt-3 text-[11px] text-muted-foreground">
+            বীমা টাকা ঋণ প্রদানের সময় সদস্য আলাদা নগদ দিবেন — এটি দৈনিক আদায়ে "বীমা আয়" হিসাবে যাবে।
+          </p>
         </div>
 
         <DialogFooter>
@@ -500,22 +540,25 @@ function LoanDetail({
     }, { invalidate: ["loans"] });
     if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
 
-    // Generate installments
+    // Generate installments (frequency-aware)
+    const totalInst = loan.total_installments || loan.term_months;
     const calc = calcLoan(
       Number(loan.principal), Number(loan.profit_rate),
-      Number(loan.insurance_rate), loan.term_months,
+      Number(loan.insurance_rate), totalInst,
     );
     const start = new Date(loan.first_installment_date ?? today);
-    const rows = Array.from({ length: loan.term_months }, (_, i) => {
+    const rows = Array.from({ length: totalInst }, (_, i) => {
       const due = new Date(start);
-      due.setMonth(due.getMonth() + i);
+      if (loan.frequency === "daily") due.setDate(due.getDate() + i);
+      else if (loan.frequency === "weekly") due.setDate(due.getDate() + i * 7);
+      else due.setMonth(due.getMonth() + i);
       return {
         loan_id: loan.id,
         installment_no: i + 1,
         due_date: due.toISOString().slice(0, 10),
         principal_due: Number(calc.principalPerInstallment.toFixed(2)),
         profit_due: Number(calc.profitPerInstallment.toFixed(2)),
-        insurance_due: Number(calc.insurancePerInstallment.toFixed(2)),
+        insurance_due: 0,
         total_due: Number(calc.installment.toFixed(2)),
       };
     });
@@ -564,15 +607,16 @@ function LoanDetail({
 
         <div className="grid gap-3 sm:grid-cols-4">
           <Info label="মূলধন" value={`৳ ${toBanglaNumber(Number(loan.principal).toFixed(0))}`} />
-          <Info label="মেয়াদ" value={`${toBanglaNumber(loan.term_months)} মাস`} />
-          <Info label="কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
-          <Info label="মুনাফা %" value={toBanglaNumber(Number(loan.profit_rate))} />
+          <Info label="কিস্তি ধরন" value={frequencyLabel[loan.frequency ?? "monthly"]} />
+          <Info label={`মোট কিস্তি (${frequencyLabel[loan.frequency ?? "monthly"]})`} value={toBanglaNumber(loan.total_installments || loan.term_months)} />
+          <Info label="প্রতি কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
+          <Info label="কততম ঋণ" value={toBanglaNumber(loan.loan_sequence || 1)} />
         </div>
 
         {loan.status === "pending" && isManager && (
           <div className="rounded-lg border border-sacred/30 bg-sacred/5 p-4">
             <p className="mb-2 text-sm">
-              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.term_months)} মাসের কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে।
+              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে। বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} আলাদা নগদ আদায় করুন।
             </p>
             <Button onClick={approveDisburse} disabled={busy} className="gap-2">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
