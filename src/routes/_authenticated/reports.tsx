@@ -21,6 +21,25 @@ export const Route = createFileRoute("/_authenticated/reports")({
 
 type ReportKey = "members" | "loans" | "savings" | "vouchers";
 
+// Parents first, then children — order matters for restore (FK dependencies)
+const BACKUP_TABLES = [
+  "chart_of_accounts",
+  "members",
+  "savings_accounts",
+  "savings_transactions",
+  "loans",
+  "loan_installments",
+  "external_loans",
+  "external_loan_installments",
+  "vouchers",
+  "voucher_entries",
+  "income_entries",
+  "expense_entries",
+  "capital_contributions",
+  "dividends",
+  "closing_periods",
+] as const;
+
 function ReportsPage() {
   const { isAdmin } = useUserRoles();
   const [busy, setBusy] = useState<string | null>(null);
