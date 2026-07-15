@@ -163,10 +163,10 @@ function DividendsPage() {
       amount: p.dividend,
       is_paid: false,
     }));
-    const { error } = await supabase.from("dividends").insert(rows);
+    const res = await insertOrQueue("dividends", rows, { invalidate: ["dividends"] });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(`${toBanglaNumber(rows.length)} জন সদস্যের লভ্যাংশ বিতরণ করা হয়েছে`);
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, `${toBanglaNumber(rows.length)} জন সদস্যের লভ্যাংশ বিতরণ করা হয়েছে`, res.queued);
     setDistDialog(false);
     setPreview([]);
     setTotalProfit("");
