@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { PendingSyncBadge } from "@/components/PendingSyncBadge";
 
 const nav = [
   { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
@@ -63,7 +64,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           <Menu className="h-5 w-5" />
         </button>
         <p className="font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
-        <div className="w-9" />
+        <PendingSyncBadge />
       </div>
 
       <div className="flex">
@@ -164,6 +165,9 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         {/* Main */}
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <div className="mb-3 hidden justify-end lg:flex">
+              <PendingSyncBadge />
+            </div>
             {children}
           </div>
         </main>

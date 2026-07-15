@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { registerPWA } from "@/lib/pwa-register";
+import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
@@ -146,6 +147,8 @@ function RootComponent() {
   useEffect(() => {
     // Register service worker (guarded — only in prod on deployed origin).
     registerPWA();
+    // Auto-flush offline write queue when connection returns.
+    wireQueueAutoFlush(queryClient);
 
     // Persist react-query cache to localStorage so screens render offline
     // from the last successful fetch.
