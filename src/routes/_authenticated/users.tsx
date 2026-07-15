@@ -118,6 +118,19 @@ function UsersPage() {
     load();
   };
 
+  const deleteFn = useServerFn(adminDeleteUser);
+  const handleDelete = async (p: Profile) => {
+    if (!confirm(`${p.full_name} — অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলবেন?`)) return;
+    try {
+      await deleteFn({ data: { user_id: p.id } });
+      toast.success("ইউজার মুছে ফেলা হয়েছে");
+      load();
+    } catch (e: any) {
+      toast.error(e.message ?? "ব্যর্থ হয়েছে");
+    }
+  };
+
+
   if (!isAdmin) {
     return (
       <AppShell title="ইউজার"><PageHeader title="ইউজার" />
