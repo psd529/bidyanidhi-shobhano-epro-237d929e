@@ -728,8 +728,13 @@ export type Database = {
           id: string
           interest_rate: number
           is_active: boolean
+          maturity_date: string | null
           member_id: string
+          monthly_installment: number | null
           opened_date: string
+          principal: number | null
+          product_type: Database["public"]["Enums"]["savings_product_type"]
+          tenure_months: number | null
           updated_at: string
         }
         Insert: {
@@ -739,8 +744,13 @@ export type Database = {
           id?: string
           interest_rate?: number
           is_active?: boolean
+          maturity_date?: string | null
           member_id: string
+          monthly_installment?: number | null
           opened_date?: string
+          principal?: number | null
+          product_type?: Database["public"]["Enums"]["savings_product_type"]
+          tenure_months?: number | null
           updated_at?: string
         }
         Update: {
@@ -750,8 +760,13 @@ export type Database = {
           id?: string
           interest_rate?: number
           is_active?: boolean
+          maturity_date?: string | null
           member_id?: string
+          monthly_installment?: number | null
           opened_date?: string
+          principal?: number | null
+          product_type?: Database["public"]["Enums"]["savings_product_type"]
+          tenure_months?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -949,6 +964,9 @@ export type Database = {
         | "stationery"
         | "other"
         | "interest_expense"
+        | "savings_interest"
+        | "dps_interest"
+        | "fdr_interest"
       income_type: "admission_fee" | "insurance" | "late_fee" | "other"
       loan_frequency: "daily" | "weekly" | "monthly"
       loan_status:
@@ -959,6 +977,7 @@ export type Database = {
         | "defaulted"
         | "rejected"
       member_status: "active" | "inactive" | "suspended" | "closed"
+      savings_product_type: "savings" | "dps" | "fdr"
       savings_txn_type: "deposit" | "withdrawal" | "interest" | "adjustment"
       voucher_type: "receipt" | "payment" | "journal" | "contra"
     }
@@ -1098,6 +1117,9 @@ export const Constants = {
         "stationery",
         "other",
         "interest_expense",
+        "savings_interest",
+        "dps_interest",
+        "fdr_interest",
       ],
       income_type: ["admission_fee", "insurance", "late_fee", "other"],
       loan_frequency: ["daily", "weekly", "monthly"],
@@ -1110,6 +1132,7 @@ export const Constants = {
         "rejected",
       ],
       member_status: ["active", "inactive", "suspended", "closed"],
+      savings_product_type: ["savings", "dps", "fdr"],
       savings_txn_type: ["deposit", "withdrawal", "interest", "adjustment"],
       voucher_type: ["receipt", "payment", "journal", "contra"],
     },
