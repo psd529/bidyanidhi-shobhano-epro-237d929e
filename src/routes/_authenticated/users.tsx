@@ -9,11 +9,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Search, Users, Loader2, ShieldCheck } from "lucide-react";
+import {
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
+import { Search, Users, Loader2, ShieldCheck, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/users")({
-  head: () => ({ meta: [{ title: "ইউজার — বিদ্যানিধি ERP" }] }),
+  head: () => ({ meta: [{ title: "ইউজার ও পারমিশন — বিদ্যানিধি ERP" }] }),
   component: UsersPage,
 });
 
@@ -21,8 +25,21 @@ type Role = "admin" | "manager" | "cashier";
 const ALL_ROLES: Role[] = ["admin", "manager", "cashier"];
 const roleLabel: Record<Role, string> = { admin: "অ্যাডমিন", manager: "ম্যানেজার", cashier: "ক্যাশিয়ার" };
 
+const MODULES = [
+  { key: "members", label: "সদস্য" },
+  { key: "loans", label: "ঋণ" },
+  { key: "savings", label: "সঞ্চয়" },
+  { key: "vouchers", label: "ভাউচার" },
+  { key: "accounts", label: "হিসাব খাত" },
+  { key: "capital", label: "মূলধন" },
+  { key: "external-loans", label: "বাহ্যিক ঋণ" },
+  { key: "dividends", label: "লভ্যাংশ" },
+  { key: "reports", label: "রিপোর্ট" },
+] as const;
+
 type Profile = { id: string; full_name: string; phone: string | null; designation: string | null };
 type RoleRow = { id: string; user_id: string; role: Role };
+type Perm = { id?: string; user_id: string; module: string; can_view: boolean; can_edit: boolean; can_delete: boolean };
 
 function UsersPage() {
   const { isAdmin } = useUserRoles();
@@ -31,6 +48,7 @@ function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [permsUser, setPermsUser] = useState<Profile | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -43,7 +61,6 @@ function UsersPage() {
     if (!r.error) setRoles((r.data ?? []) as RoleRow[]);
     setLoading(false);
   };
-
   useEffect(() => { load(); }, []);
 
   const rolesByUser = useMemo(() => {
@@ -91,8 +108,11 @@ function UsersPage() {
   }
 
   return (
-    <AppShell title="ইউজার">
-      <PageHeader title="ইউজার ও ভূমিকা" subtitle="প্রতিটি ইউজারের জন্য ভূমিকা যুক্ত/সরান" />
+    <AppShell title="ইউজার ও পারমিশন">
+      <PageHeader
+        title="ইউজার, ভূমিকা ও পারমিশন"
+        subtitle="ভূমিকা যুক্ত/সরান এবং ম্যানেজারের জন্য মডিউল-ভিত্তিক পারমিশন সেট করুন"
+      />
 
       <div className="mb-4 relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -113,13 +133,15 @@ function UsersPage() {
                 <TableRow>
                   <TableHead>নাম</TableHead>
                   <TableHead>ফোন</TableHead>
-                  <TableHead>বর্তমান ভূমিকা</TableHead>
+                  <TableHead>ভূমিকা</TableHead>
                   <TableHead>ভূমিকা টগল</TableHead>
+                  <TableHead className="text-right">পারমিশন</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((p) => {
                   const has = rolesByUser.get(p.id) ?? [];
+                  const isManager = has.includes("manager") || has.includes("cashier");
                   return (
                     <TableRow key={p.id}>
                       <TableCell>
@@ -153,6 +175,13 @@ function UsersPage() {
                           })}
                         </div>
                       </TableCell>
+                      <TableCell className="text-right">
+                        {isManager && !has.includes("admin") && (
+                          <Button size="sm" variant="outline" onClick={() => setPermsUser(p)} className="gap-1">
+                            <KeyRound className="h-3.5 w-3.5" />সেট করুন
+                          </Button>
+                        )}
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -161,6 +190,91 @@ function UsersPage() {
           )}
         </CardContent>
       </Card>
+
+      {permsUser && (
+        <PermissionsDialog user={permsUser} onClose={() => setPermsUser(null)} />
+      )}
     </AppShell>
+  );
+}
+
+function PermissionsDialog({ user, onClose }: { user: Profile; onClose: () => void }) {
+  const [perms, setPerms] = useState<Record<string, Perm>>({});
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    const { data } = await supabase.from("manager_permissions").select("*").eq("user_id", user.id);
+    const map: Record<string, Perm> = {};
+    for (const m of MODULES) {
+      const existing = (data ?? []).find((d: Perm) => d.module === m.key);
+      map[m.key] = existing ?? { user_id: user.id, module: m.key, can_view: true, can_edit: false, can_delete: false };
+    }
+    setPerms(map);
+    setLoading(false);
+  };
+  useEffect(() => { load(); }, [user.id]);
+
+  const savePerm = async (module: string, patch: Partial<Perm>) => {
+    const current = perms[module];
+    const next = { ...current, ...patch };
+    setPerms({ ...perms, [module]: next });
+    const { data: u } = await supabase.auth.getUser();
+    const { error } = await supabase.from("manager_permissions").upsert({
+      user_id: user.id,
+      module,
+      can_view: next.can_view,
+      can_edit: next.can_edit,
+      can_delete: next.can_delete,
+      granted_by: u.user?.id ?? null,
+    }, { onConflict: "user_id,module" });
+    if (error) { toast.error(error.message); load(); }
+  };
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{user.full_name} — মডিউল পারমিশন</DialogTitle>
+          <DialogDescription>প্রতিটি মডিউলে দেখা/এডিট/ডিলিট আলাদাভাবে নিয়ন্ত্রণ করুন</DialogDescription>
+        </DialogHeader>
+        {loading ? (
+          <div className="flex items-center justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
+        ) : (
+          <div className="rounded-lg border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>মডিউল</TableHead>
+                  <TableHead className="text-center">দেখা</TableHead>
+                  <TableHead className="text-center">এডিট</TableHead>
+                  <TableHead className="text-center">ডিলিট</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {MODULES.map((m) => {
+                  const p = perms[m.key];
+                  if (!p) return null;
+                  return (
+                    <TableRow key={m.key}>
+                      <TableCell className="font-medium">{m.label}</TableCell>
+                      <TableCell className="text-center">
+                        <Switch checked={p.can_view} onCheckedChange={(v) => savePerm(m.key, { can_view: v })} />
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Switch checked={p.can_edit} onCheckedChange={(v) => savePerm(m.key, { can_edit: v })} />
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Switch checked={p.can_delete} onCheckedChange={(v) => savePerm(m.key, { can_delete: v })} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
