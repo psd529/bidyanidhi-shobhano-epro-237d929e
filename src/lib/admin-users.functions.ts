@@ -82,7 +82,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context as any);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const authPatch: Record<string, unknown> = {};
+    const authPatch: { email?: string; password?: string } = {};
     if (data.email) authPatch.email = data.email;
     if (data.password) authPatch.password = data.password;
     if (Object.keys(authPatch).length > 0) {
