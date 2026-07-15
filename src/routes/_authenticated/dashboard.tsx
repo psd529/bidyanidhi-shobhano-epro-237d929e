@@ -20,12 +20,13 @@ type Stats = {
   activeLoans: number;
   loanOutstanding: number;
   totalSavings: number;
+  cashInHand: number;
 };
 
 function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState<Stats>({
-    members: 0, activeLoans: 0, loanOutstanding: 0, totalSavings: 0,
+    members: 0, activeLoans: 0, loanOutstanding: 0, totalSavings: 0, cashInHand: 0,
   });
   const [isAdmin, setIsAdmin] = useState(false);
 
