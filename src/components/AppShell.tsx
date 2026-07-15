@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, TrendingUp, Shield, LogOut, Menu, X,
-  Landmark, Building2, UserCog, FileClock,
+  Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,8 @@ import { PendingSyncBadge } from "@/components/PendingSyncBadge";
 const nav = [
   { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, adminOnly: false },
   { to: "/members", label: "সদস্য", icon: Users, adminOnly: false },
+  { to: "/daily-collection", label: "দৈনিক আদায়", icon: HandCoins, adminOnly: false },
+  { to: "/income-expense", label: "আয়/ব্যয়", icon: ArrowUpDown, adminOnly: false },
   { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
   { to: "/savings", label: "সঞ্চয়", icon: PiggyBank, adminOnly: false },
   { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
