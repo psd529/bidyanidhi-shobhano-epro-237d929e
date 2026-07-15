@@ -54,13 +54,10 @@ function notify() {
   });
 }
 
-async function enqueue(op: Omit<QueuedOp, "id" | "ts"> & Partial<Pick<QueuedOp, "id" | "ts">>): Promise<string> {
-  const id = op.id ?? makeId();
-  const ts = op.ts ?? Date.now();
-  const full = { ...op, id, ts } as QueuedOp;
-  await set(opKey(id), full);
+async function saveOp(op: QueuedOp): Promise<string> {
+  await set(opKey(op.id), op);
   notify();
-  return id;
+  return op.id;
 }
 
 export async function queueInsert(
@@ -68,7 +65,7 @@ export async function queueInsert(
   values: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return enqueue({ kind: "insert", table, values, invalidate: opts?.invalidate });
+  return saveOp({ id: makeId(), ts: Date.now(), kind: "insert", table, values, invalidate: opts?.invalidate });
 }
 
 export async function queueUpdate(
@@ -77,7 +74,7 @@ export async function queueUpdate(
   values: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return enqueue({ kind: "update", table, match, values, invalidate: opts?.invalidate });
+  return saveOp({ id: makeId(), ts: Date.now(), kind: "update", table, match, values, invalidate: opts?.invalidate });
 }
 
 export async function queueDelete(
@@ -85,7 +82,7 @@ export async function queueDelete(
   match: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return enqueue({ kind: "delete", table, match, invalidate: opts?.invalidate });
+  return saveOp({ id: makeId(), ts: Date.now(), kind: "delete", table, match, invalidate: opts?.invalidate });
 }
 
 async function runOp(op: QueuedOp): Promise<{ ok: true } | { ok: false; retriable: boolean; message: string }> {
