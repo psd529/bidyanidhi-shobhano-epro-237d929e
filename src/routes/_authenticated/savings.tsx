@@ -427,10 +427,21 @@ function SavingsPage() {
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>নতুন সঞ্চয় অ্যাকাউন্ট</DialogTitle>
-            <DialogDescription>সদস্যের জন্য সঞ্চয় অ্যাকাউন্ট খুলুন</DialogDescription>
+            <DialogTitle>নতুন অ্যাকাউন্ট</DialogTitle>
+            <DialogDescription>সঞ্চয় / ডিপিএস / এফডিআর — প্রকার নির্বাচন করুন</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
+            <div>
+              <Label>প্রকার *</Label>
+              <Select value={productType} onValueChange={(v) => setProductType(v as ProductType)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="savings">সাধারণ সঞ্চয়</SelectItem>
+                  <SelectItem value="dps">ডিপিএস (মাসিক কিস্তি)</SelectItem>
+                  <SelectItem value="fdr">এফডিআর (স্থায়ী আমানত)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <Label>সদস্য *</Label>
               <Select value={memberId} onValueChange={setMemberId}>
@@ -452,11 +463,32 @@ function SavingsPage() {
                 <Input type="number" step="0.01" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
               </div>
             </div>
-            <div>
-              <Label>খোলার তারিখ</Label>
-              <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>খোলার তারিখ</Label>
+                <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+              </div>
+              {productType !== "savings" && (
+                <div>
+                  <Label>মেয়াদ (মাস)</Label>
+                  <Input type="number" value={tenureMonths} onChange={(e) => setTenureMonths(e.target.value)} placeholder="যেমন: ৩৬" />
+                </div>
+              )}
             </div>
+            {productType === "dps" && (
+              <div>
+                <Label>মাসিক কিস্তি (৳)</Label>
+                <Input type="number" step="0.01" value={monthlyInstallment} onChange={(e) => setMonthlyInstallment(e.target.value)} />
+              </div>
+            )}
+            {productType === "fdr" && (
+              <div>
+                <Label>আসল টাকা (৳) *</Label>
+                <Input type="number" step="0.01" value={principal} onChange={(e) => setPrincipal(e.target.value)} placeholder="একবারে জমাকৃত টাকা" />
+              </div>
+            )}
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenDialog(false)}>বাতিল</Button>
             <Button onClick={handleOpen} disabled={submitting}>
