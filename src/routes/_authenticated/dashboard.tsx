@@ -35,11 +35,17 @@ function Dashboard() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
 
-      const [m, l, s, r] = await Promise.all([
+      const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll] = await Promise.all([
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
         supabase.from("loans").select("principal", { count: "exact" }).eq("status", "active"),
         supabase.from("savings_accounts").select("balance").eq("is_active", true),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin"),
+        supabase.from("closing_periods").select("closing_cash, period_end").order("period_end", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("income_entries").select("amount, entry_date"),
+        supabase.from("expense_entries").select("amount, entry_date"),
+        supabase.from("loans").select("principal, disburse_date"),
+        supabase.from("savings_transactions").select("amount, txn_type, txn_date"),
+        supabase.from("loan_installments").select("paid_amount, paid_date"),
       ]);
 
       const loanOutstanding = (l.data ?? []).reduce(
@@ -49,11 +55,24 @@ function Dashboard() {
         (sum, row) => sum + Number(row.balance ?? 0), 0,
       );
 
+      // Cash-in-hand: from last locked close forward; else all-time
+      const since = lastClose.data?.period_end ?? null;
+      const after = (d: string | null) => (since ? (d ?? "") > since : true);
+      const income = (incAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
+      const expense = (expAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
+      const disbursed = (dispAll.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
+      const savNet = (savTxns.data ?? []).filter((r) => after(r.txn_date)).reduce(
+        (a, b) => a + (b.txn_type === "deposit" ? Number(b.amount) : -Number(b.amount)), 0);
+      const instTotal = (instAll.data ?? []).filter((r) => after(r.paid_date)).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
+      const opening = Number(lastClose.data?.closing_cash ?? 0);
+      const cashInHand = opening + income + savNet + instTotal - expense - disbursed;
+
       setStats({
         members: m.count ?? 0,
         activeLoans: l.count ?? 0,
         loanOutstanding,
         totalSavings,
+        cashInHand,
       });
       setIsAdmin((r.data ?? []).length > 0);
     })();
