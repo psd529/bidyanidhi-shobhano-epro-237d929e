@@ -55,17 +55,17 @@ function HomePage() {
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to="/"
+              to="/auth"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-elegant transition-all hover:opacity-95 hover:-translate-y-0.5"
             >
-              শুরু করুন →
+              লগইন / নিবন্ধন →
             </Link>
-            <Link
-              to="/"
+            <a
+              href="#modules"
               className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground shadow-card transition-all hover:bg-accent"
             >
-              ডেমো দেখুন
-            </Link>
+              মডিউল দেখুন
+            </a>
           </div>
 
           {/* Stats */}
@@ -78,7 +78,7 @@ function HomePage() {
       </section>
 
       {/* Modules Grid */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+      <section id="modules" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
           <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">১২টি সমন্বিত মডিউল</h2>
           <p className="mt-2 text-sm text-muted-foreground">সমিতির সকল কার্যক্রম এক জায়গায়</p>

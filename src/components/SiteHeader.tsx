@@ -1,10 +1,22 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { LogIn, LayoutDashboard } from "lucide-react";
 
 /**
  * সাইট হেডার — প্রতিষ্ঠানের নাম ও পবিত্র বাণী
- * প্রতিটি পৃষ্ঠায় ব্যবহার করা হবে।
  */
 export function SiteHeader() {
+  const [isAuthed, setIsAuthed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setIsAuthed(!!data.session));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      setIsAuthed(!!session);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
@@ -22,32 +34,28 @@ export function SiteHeader() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          <NavLink to="/">ড্যাশবোর্ড</NavLink>
-          <NavLink to="/">সদস্য</NavLink>
-          <NavLink to="/">ঋণ</NavLink>
-          <NavLink to="/">সঞ্চয়</NavLink>
-          <NavLink to="/">রিপোর্ট</NavLink>
-        </nav>
-
         <div className="flex items-center gap-2">
           <span className="hidden items-center gap-1.5 rounded-full border border-border/60 bg-muted/50 px-2.5 py-1 text-xs text-muted-foreground sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
             সংযুক্ত
           </span>
+          {isAuthed ? (
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              <LayoutDashboard className="h-4 w-4" /> ড্যাশবোর্ড
+            </Link>
+          ) : (
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+            >
+              <LogIn className="h-4 w-4" /> লগইন
+            </Link>
+          )}
         </div>
       </div>
     </header>
-  );
-}
-
-function NavLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return (
-    <Link
-      to={to}
-      className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-    >
-      {children}
-    </Link>
   );
 }
