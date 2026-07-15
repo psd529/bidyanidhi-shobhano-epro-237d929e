@@ -26,6 +26,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDailyCollectionRouteImport } from './routes/_authenticated/daily-collection'
 import { Route as AuthenticatedClosingRouteImport } from './routes/_authenticated/closing'
 import { Route as AuthenticatedCapitalRouteImport } from './routes/_authenticated/capital'
+import { Route as AuthenticatedAuditReportRouteImport } from './routes/_authenticated/audit-report'
 import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 
@@ -117,6 +118,12 @@ const AuthenticatedCapitalRoute = AuthenticatedCapitalRouteImport.update({
   path: '/capital',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAuditReportRoute =
+  AuthenticatedAuditReportRouteImport.update({
+    id: '/audit-report',
+    path: '/audit-report',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
   id: '/audit-logs',
   path: '/audit-logs',
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/audit-report': typeof AuthenticatedAuditReportRoute
   '/capital': typeof AuthenticatedCapitalRoute
   '/closing': typeof AuthenticatedClosingRoute
   '/daily-collection': typeof AuthenticatedDailyCollectionRoute
@@ -153,6 +161,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/audit-report': typeof AuthenticatedAuditReportRoute
   '/capital': typeof AuthenticatedCapitalRoute
   '/closing': typeof AuthenticatedClosingRoute
   '/daily-collection': typeof AuthenticatedDailyCollectionRoute
@@ -175,6 +184,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/_authenticated/audit-report': typeof AuthenticatedAuditReportRoute
   '/_authenticated/capital': typeof AuthenticatedCapitalRoute
   '/_authenticated/closing': typeof AuthenticatedClosingRoute
   '/_authenticated/daily-collection': typeof AuthenticatedDailyCollectionRoute
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/accounts'
     | '/audit-logs'
+    | '/audit-report'
     | '/capital'
     | '/closing'
     | '/daily-collection'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/accounts'
     | '/audit-logs'
+    | '/audit-report'
     | '/capital'
     | '/closing'
     | '/daily-collection'
@@ -238,6 +250,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/accounts'
     | '/_authenticated/audit-logs'
+    | '/_authenticated/audit-report'
     | '/_authenticated/capital'
     | '/_authenticated/closing'
     | '/_authenticated/daily-collection'
@@ -381,6 +394,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCapitalRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/audit-report': {
+      id: '/_authenticated/audit-report'
+      path: '/audit-report'
+      fullPath: '/audit-report'
+      preLoaderRoute: typeof AuthenticatedAuditReportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/audit-logs': {
       id: '/_authenticated/audit-logs'
       path: '/audit-logs'
@@ -401,6 +421,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
+  AuthenticatedAuditReportRoute: typeof AuthenticatedAuditReportRoute
   AuthenticatedCapitalRoute: typeof AuthenticatedCapitalRoute
   AuthenticatedClosingRoute: typeof AuthenticatedClosingRoute
   AuthenticatedDailyCollectionRoute: typeof AuthenticatedDailyCollectionRoute
@@ -420,6 +441,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
+  AuthenticatedAuditReportRoute: AuthenticatedAuditReportRoute,
   AuthenticatedCapitalRoute: AuthenticatedCapitalRoute,
   AuthenticatedClosingRoute: AuthenticatedClosingRoute,
   AuthenticatedDailyCollectionRoute: AuthenticatedDailyCollectionRoute,
