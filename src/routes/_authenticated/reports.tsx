@@ -335,8 +335,8 @@ function ReportsPage() {
           </div>
         </CardContent>
       </Card>
-        </CardContent>
-      </Card>
+
+
 
       {/* Restore */}
       <Card className="mt-4 border-destructive/30 bg-destructive/5">
