@@ -307,12 +307,27 @@ function ExtLoanDetail({ loan, onClose, onChanged }: { loan: ExtLoan; onClose: (
   useEffect(() => { load(); }, [loan.id]);
 
   const pay = async (i: ExtInst) => {
+    const today = new Date().toISOString().slice(0, 10);
     const res = await updateOrQueue("external_loan_installments", { id: i.id }, {
       paid_amount: i.total_due,
-      paid_date: new Date().toISOString().slice(0, 10),
+      paid_date: today,
       is_paid: true,
     }, { invalidate: ["external_loan_installments"] });
     if (!res.ok) { toast.error(res.error); return; }
+
+    // Auto-create expense entry for the interest portion (সুদ ব্যয়)
+    if (Number(i.interest_due) > 0) {
+      const { data: u } = await supabase.auth.getUser();
+      await supabase.from("expense_entries").insert({
+        expense_type: "interest_expense",
+        amount: Number(i.interest_due),
+        entry_date: today,
+        paid_to: loan.source_name,
+        remarks: `বাহ্যিক ঋণ কিস্তি ${i.installment_no} — সুদ`,
+        created_by: u.user?.id ?? null,
+      });
+    }
+
     offlineToast(toast, `কিস্তি ${toBanglaNumber(i.installment_no)} পরিশোধিত`, res.queued);
     load();
     const remaining = inst.filter((x) => x.id !== i.id && !x.is_paid).length;
