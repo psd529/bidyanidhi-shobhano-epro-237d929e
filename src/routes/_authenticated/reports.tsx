@@ -335,6 +335,71 @@ function ReportsPage() {
           </div>
         </CardContent>
       </Card>
+        </CardContent>
+      </Card>
+
+      {/* Restore */}
+      <Card className="mt-4 border-destructive/30 bg-destructive/5">
+        <CardHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/15">
+              <Upload className="h-5 w-5 text-destructive" />
+            </div>
+            <div>
+              <CardTitle className="text-base">ব্যাকআপ থেকে রিস্টোর</CardTitle>
+              <p className="text-xs text-muted-foreground">JSON ব্যাকআপ ফাইল থেকে ডাটা পুনরুদ্ধার — সাবধানে ব্যবহার করুন</p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2 text-xs text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
+              <span>একই ID এর রেকর্ড আপডেট হবে, নতুন রেকর্ড যুক্ত হবে। এই কাজ undo করা যাবে না।</span>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={onFilePicked}
+            />
+            <Button
+              variant="destructive"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy === "restore" || !isAdmin}
+              title={!isAdmin ? "শুধু অ্যাডমিন" : ""}
+            >
+              {busy === "restore"
+                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                : <Upload className="mr-2 h-4 w-4" />}
+              JSON ফাইল বাছাই করুন
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={!!pendingRestore} onOpenChange={(o) => !o && setPendingRestore(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>রিস্টোর নিশ্চিত করবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              এই ফাইল থেকে <b>{toBanglaNumber(pendingRestore?.total ?? 0)}</b> টি রেকর্ড পুনরুদ্ধার হবে।
+              একই ID এর বর্তমান ডাটা <b>overwrite</b> হবে। এই কাজ ফিরিয়ে আনা যাবে না।
+              নিশ্চিত হলে "রিস্টোর করুন" চাপুন।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRestore}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              রিস্টোর করুন
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
