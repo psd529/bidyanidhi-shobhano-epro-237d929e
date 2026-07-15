@@ -6,6 +6,7 @@ import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, TrendingUp, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
+  Sparkles, FileCheck2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,17 +21,20 @@ const nav = [
   { to: "/daily-collection", label: "দৈনিক আদায়", icon: HandCoins, adminOnly: false },
   { to: "/income-expense", label: "আয়/ব্যয়", icon: ArrowUpDown, adminOnly: false },
   { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
-  { to: "/savings", label: "সঞ্চয়", icon: PiggyBank, adminOnly: false },
+  { to: "/savings", label: "সঞ্চয় / DPS / FDR", icon: PiggyBank, adminOnly: false },
+  { to: "/profit-distribution", label: "লাভ বিতরণ", icon: Sparkles, adminOnly: true },
   { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
   { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
   { to: "/capital", label: "মূলধন", icon: Landmark, adminOnly: true },
   { to: "/external-loans", label: "বাহ্যিক ঋণ", icon: Building2, adminOnly: true },
   { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp, adminOnly: false },
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
+  { to: "/audit-report", label: "অডিট রিপোর্ট", icon: FileCheck2, adminOnly: false },
   { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
   { to: "/users", label: "ইউজার ও পারমিশন", icon: UserCog, adminOnly: true },
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
 ] as const;
+
 
 type Profile = { full_name: string | null };
 type Role = "admin" | "manager" | "cashier";

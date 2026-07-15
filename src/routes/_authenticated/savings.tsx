@@ -32,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/savings")({
 });
 
 type Member = { id: string; member_no: string; full_name: string };
+type ProductType = "savings" | "dps" | "fdr";
 type Account = {
   id: string;
   account_no: string;
@@ -40,6 +41,11 @@ type Account = {
   interest_rate: number;
   is_active: boolean;
   opened_date: string;
+  product_type: ProductType;
+  monthly_installment: number | null;
+  tenure_months: number | null;
+  maturity_date: string | null;
+  principal: number | null;
   member?: Member | null;
 };
 type TxnType = "deposit" | "withdrawal" | "interest" | "adjustment";
@@ -55,11 +61,25 @@ type Txn = {
   created_at: string;
 };
 
+const productLabel: Record<ProductType, string> = {
+  savings: "সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর",
+};
+const productColor: Record<ProductType, string> = {
+  savings: "bg-emerald-500/20 text-emerald-700",
+  dps: "bg-blue-500/20 text-blue-700",
+  fdr: "bg-purple-500/20 text-purple-700",
+};
+
 const openSchema = z.object({
   member_id: z.string().uuid("সদস্য নির্বাচন করুন"),
   account_no: z.string().trim().min(1, "অ্যাকাউন্ট নং দিন"),
   interest_rate: z.number().min(0).max(100),
   opened_date: z.string().min(1),
+  product_type: z.enum(["savings", "dps", "fdr"]),
+  monthly_installment: z.number().nullable().optional(),
+  tenure_months: z.number().int().nullable().optional(),
+  maturity_date: z.string().nullable().optional(),
+  principal: z.number().nullable().optional(),
 });
 
 const txnSchema = z.object({
@@ -69,6 +89,7 @@ const txnSchema = z.object({
   reference: z.string().optional(),
   remarks: z.string().optional(),
 });
+
 
 function SavingsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -85,6 +106,11 @@ function SavingsPage() {
   const [accountNo, setAccountNo] = useState("");
   const [interestRate, setInterestRate] = useState("6");
   const [openedDate, setOpenedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [productType, setProductType] = useState<ProductType>("savings");
+  const [monthlyInstallment, setMonthlyInstallment] = useState("");
+  const [tenureMonths, setTenureMonths] = useState("");
+  const [principal, setPrincipal] = useState("");
+  const [productFilter, setProductFilter] = useState<ProductType | "all">("all");
   const [submitting, setSubmitting] = useState(false);
 
   // Txn form
@@ -116,13 +142,15 @@ function SavingsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return accounts;
-    return accounts.filter((a) =>
-      a.account_no.toLowerCase().includes(q) ||
-      a.member?.member_no.toLowerCase().includes(q) ||
-      a.member?.full_name.toLowerCase().includes(q),
-    );
-  }, [accounts, search]);
+    return accounts.filter((a) => {
+      if (productFilter !== "all" && a.product_type !== productFilter) return false;
+      if (!q) return true;
+      return a.account_no.toLowerCase().includes(q) ||
+        a.member?.member_no.toLowerCase().includes(q) ||
+        a.member?.full_name.toLowerCase().includes(q);
+    });
+  }, [accounts, search, productFilter]);
+
 
   const totalBalance = useMemo(
     () => accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0),
@@ -148,28 +176,46 @@ function SavingsPage() {
     setAccountNo("");
     setInterestRate("6");
     setOpenedDate(new Date().toISOString().slice(0, 10));
+    setProductType("savings");
+    setMonthlyInstallment("");
+    setTenureMonths("");
+    setPrincipal("");
   };
 
   const handleOpen = async () => {
+    const tenure = tenureMonths ? Number(tenureMonths) : null;
+    const maturity = tenure && openedDate
+      ? new Date(new Date(openedDate).setMonth(new Date(openedDate).getMonth() + tenure)).toISOString().slice(0, 10)
+      : null;
     const parsed = openSchema.safeParse({
       member_id: memberId,
       account_no: accountNo,
       interest_rate: Number(interestRate),
       opened_date: openedDate,
+      product_type: productType,
+      monthly_installment: productType === "dps" && monthlyInstallment ? Number(monthlyInstallment) : null,
+      tenure_months: productType !== "savings" ? tenure : null,
+      maturity_date: productType !== "savings" ? maturity : null,
+      principal: productType === "fdr" && principal ? Number(principal) : null,
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
       return;
     }
+    // FDR: initial balance = principal (deposited at opening)
+    const insertData = productType === "fdr" && parsed.data.principal
+      ? { ...parsed.data, balance: parsed.data.principal }
+      : parsed.data;
     setSubmitting(true);
-    const res = await insertOrQueue("savings_accounts", parsed.data, { invalidate: ["savings_accounts"] });
+    const res = await insertOrQueue("savings_accounts", insertData, { invalidate: ["savings_accounts"] });
     setSubmitting(false);
     if (!res.ok) { toast.error(res.error); return; }
-    offlineToast(toast, "সঞ্চয় অ্যাকাউন্ট খোলা হয়েছে", res.queued);
+    offlineToast(toast, `${productLabel[productType]} অ্যাকাউন্ট খোলা হয়েছে`, res.queued);
     setOpenDialog(false);
     resetOpenForm();
     loadAll();
   };
+
 
   const resetTxnForm = () => {
     setTxnAmount("");
@@ -270,6 +316,20 @@ function SavingsPage() {
         </CardContent></Card>
       </div>
 
+      {/* Product filter tabs */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {(["all", "savings", "dps", "fdr"] as const).map((p) => (
+          <Button
+            key={p}
+            size="sm"
+            variant={productFilter === p ? "default" : "outline"}
+            onClick={() => setProductFilter(p)}
+          >
+            {p === "all" ? "সব প্রকার" : productLabel[p]}
+          </Button>
+        ))}
+      </div>
+
       {/* Search */}
       <div className="mb-4 relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -280,6 +340,7 @@ function SavingsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
 
       {/* Table */}
       <Card>
@@ -302,6 +363,7 @@ function SavingsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>অ্যাকাউন্ট</TableHead>
+                    <TableHead>প্রকার</TableHead>
                     <TableHead>সদস্য</TableHead>
                     <TableHead>খোলার তারিখ</TableHead>
                     <TableHead>সুদের হার</TableHead>
@@ -310,14 +372,19 @@ function SavingsPage() {
                     <TableHead className="text-right">অ্যাকশন</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
                   {filtered.map((a) => (
                     <TableRow key={a.id}>
                       <TableCell className="font-mono text-xs">{a.account_no}</TableCell>
                       <TableCell>
+                        <Badge className={productColor[a.product_type]}>{productLabel[a.product_type]}</Badge>
+                      </TableCell>
+                      <TableCell>
                         <div className="text-sm font-medium">{a.member?.full_name ?? "—"}</div>
                         <div className="text-xs text-muted-foreground">{a.member?.member_no}</div>
                       </TableCell>
+
                       <TableCell className="text-sm">{formatBanglaDate(a.opened_date)}</TableCell>
                       <TableCell className="text-sm">{toBanglaNumber(a.interest_rate)}%</TableCell>
                       <TableCell className="text-right font-semibold">{formatBDT(Number(a.balance))}</TableCell>
@@ -360,10 +427,21 @@ function SavingsPage() {
       <Dialog open={openDialog} onOpenChange={setOpenDialog}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>নতুন সঞ্চয় অ্যাকাউন্ট</DialogTitle>
-            <DialogDescription>সদস্যের জন্য সঞ্চয় অ্যাকাউন্ট খুলুন</DialogDescription>
+            <DialogTitle>নতুন অ্যাকাউন্ট</DialogTitle>
+            <DialogDescription>সঞ্চয় / ডিপিএস / এফডিআর — প্রকার নির্বাচন করুন</DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
+            <div>
+              <Label>প্রকার *</Label>
+              <Select value={productType} onValueChange={(v) => setProductType(v as ProductType)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="savings">সাধারণ সঞ্চয়</SelectItem>
+                  <SelectItem value="dps">ডিপিএস (মাসিক কিস্তি)</SelectItem>
+                  <SelectItem value="fdr">এফডিআর (স্থায়ী আমানত)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div>
               <Label>সদস্য *</Label>
               <Select value={memberId} onValueChange={setMemberId}>
@@ -385,11 +463,32 @@ function SavingsPage() {
                 <Input type="number" step="0.01" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
               </div>
             </div>
-            <div>
-              <Label>খোলার তারিখ</Label>
-              <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>খোলার তারিখ</Label>
+                <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+              </div>
+              {productType !== "savings" && (
+                <div>
+                  <Label>মেয়াদ (মাস)</Label>
+                  <Input type="number" value={tenureMonths} onChange={(e) => setTenureMonths(e.target.value)} placeholder="যেমন: ৩৬" />
+                </div>
+              )}
             </div>
+            {productType === "dps" && (
+              <div>
+                <Label>মাসিক কিস্তি (৳)</Label>
+                <Input type="number" step="0.01" value={monthlyInstallment} onChange={(e) => setMonthlyInstallment(e.target.value)} />
+              </div>
+            )}
+            {productType === "fdr" && (
+              <div>
+                <Label>আসল টাকা (৳) *</Label>
+                <Input type="number" step="0.01" value={principal} onChange={(e) => setPrincipal(e.target.value)} placeholder="একবারে জমাকৃত টাকা" />
+              </div>
+            )}
           </div>
+
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpenDialog(false)}>বাতিল</Button>
             <Button onClick={handleOpen} disabled={submitting}>
