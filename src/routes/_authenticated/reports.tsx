@@ -144,7 +144,7 @@ function ReportsPage() {
   const runFullBackup = async () => {
     setBusy("backup");
     try {
-      const [members, loans, installments, savings, savingsTxns, vouchers, entries, accounts, shares, dividends, insurance] = await Promise.all([
+      const [members, loans, installments, savings, savingsTxns, vouchers, entries, accounts, dividends, capital, extLoans] = await Promise.all([
         supabase.from("members").select("*"),
         supabase.from("loans").select("*"),
         supabase.from("loan_installments").select("*"),
@@ -153,9 +153,9 @@ function ReportsPage() {
         supabase.from("vouchers").select("*"),
         supabase.from("voucher_entries").select("*"),
         supabase.from("chart_of_accounts").select("*"),
-        supabase.from("share_capital").select("*"),
         supabase.from("dividends").select("*"),
-        supabase.from("insurance").select("*"),
+        supabase.from("capital_contributions").select("*"),
+        supabase.from("external_loans").select("*"),
       ]);
       const backup = {
         meta: {
@@ -172,9 +172,9 @@ function ReportsPage() {
           vouchers: vouchers.data ?? [],
           voucher_entries: entries.data ?? [],
           chart_of_accounts: accounts.data ?? [],
-          share_capital: shares.data ?? [],
           dividends: dividends.data ?? [],
-          insurance: insurance.data ?? [],
+          capital_contributions: capital.data ?? [],
+          external_loans: extLoans.data ?? [],
         },
       };
       const date = new Date().toISOString().slice(0, 10);
