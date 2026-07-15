@@ -9,6 +9,10 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
+import { registerPWA } from "@/lib/pwa-register";
+import { persistQueryClient } from "@tanstack/react-query-persist-client";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -85,6 +89,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট।",
       },
       { name: "theme-color", content: "#3b2a6b" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "বিদ্যানিধি" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { property: "og:title", content: "বিদ্যানিধি ERP" },
       {
         property: "og:description",
@@ -96,6 +104,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/icon-512.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -124,15 +134,49 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+let persistWired = false;
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
   useEffect(() => {
+    // Register service worker (guarded — only in prod on deployed origin).
+    registerPWA();
+
+    // Persist react-query cache to localStorage so screens render offline
+    // from the last successful fetch.
+    if (!persistWired && typeof window !== "undefined") {
+      persistWired = true;
+      const persister = createSyncStoragePersister({
+        storage: window.localStorage,
+        key: "bidyanidhi-query-cache-v1",
+      });
+      persistQueryClient({
+        queryClient,
+        persister,
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      });
+      // Give cached data a stale time so it renders instantly offline.
+      queryClient.setDefaultOptions({
+        queries: { staleTime: 1000 * 30, gcTime: 1000 * 60 * 60 * 24 * 7 },
+      });
+    }
+  }, [queryClient]);
+
+  useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      if (event === "SIGNED_OUT") {
+        // Clear cached data on sign-out to prevent stale/private data leakage.
+        queryClient.clear();
+        try {
+          window.localStorage.removeItem("bidyanidhi-query-cache-v1");
+        } catch {}
+      } else {
+        queryClient.invalidateQueries();
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
@@ -140,6 +184,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
+      <OfflineIndicator />
       <Toaster richColors position="top-center" />
     </QueryClientProvider>
   );
