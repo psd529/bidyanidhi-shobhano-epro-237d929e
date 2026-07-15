@@ -110,7 +110,7 @@ function DividendsPage() {
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
     const [sharesRes, membersRes] = await Promise.all([
-      supabase.from("share_capital").select("member_id, amount").eq("is_active", true),
+      supabase.from("share_capital").select("member_id, amount"),
       supabase.from("members").select("id, member_no, full_name").eq("status", "active"),
     ]);
     if (sharesRes.error || membersRes.error) {
