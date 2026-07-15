@@ -209,7 +209,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const [inc, exp, sav, inst, disb] = await Promise.all([
       supabase.from("income_entries").select("amount").gte("entry_date", start).lte("entry_date", end),
       supabase.from("expense_entries").select("amount").gte("entry_date", start).lte("entry_date", end),
-      supabase.from("savings_transactions").select("amount, transaction_type").gte("transaction_date", start).lte("transaction_date", end),
+      supabase.from("savings_transactions").select("amount, txn_type").gte("txn_date", start).lte("txn_date", end),
       supabase.from("loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
       supabase.from("loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
     ]);
