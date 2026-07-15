@@ -74,13 +74,14 @@ function AuditReportPage() {
   const generate = async () => {
     setLoading(true);
     try {
-      const [inc, exp, sav, savTxns, loansAll, instAll, extL, capL, memCount] = await Promise.all([
+      const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, capL, memCount] = await Promise.all([
         supabase.from("income_entries").select("income_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
         supabase.from("expense_entries").select("expense_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
         supabase.from("savings_accounts").select("balance, product_type, is_active"),
         supabase.from("savings_transactions").select("amount, txn_type, txn_date").gte("txn_date", from).lte("txn_date", to),
-        supabase.from("loans").select("principal, status, disburse_date"),
+        supabase.from("loans").select("id, principal, status, disburse_date"),
         supabase.from("loan_installments").select("paid_amount, paid_date").gte("paid_date", from).lte("paid_date", to),
+        supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid"),
         supabase.from("external_loans").select("principal, status, disburse_date"),
         supabase.from("capital_contributions").select("amount, contribution_date").lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
@@ -100,7 +101,17 @@ function AuditReportPage() {
       const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0);
 
       const activeLoans = (loansAll.data ?? []).filter((r) => r.status === "active");
-      const loansReceivable = activeLoans.reduce((s, r) => s + Number(r.principal), 0);
+      const activeLoanIds = new Set(activeLoans.map((r) => r.id));
+      // Outstanding principal = sum(principal_due) − sum(paid_amount × principal_due/total_due) for active loans
+      const loansReceivable = ((instAllPrincipal.data ?? []) as any[])
+        .filter((row) => activeLoanIds.has(row.loan_id))
+        .reduce((s, row) => {
+          const principalDue = Number(row.principal_due);
+          const totalDue = Number(row.total_due) || 1;
+          const paid = Number(row.paid_amount);
+          const principalPaid = paid * (principalDue / totalDue);
+          return s + Math.max(0, principalDue - principalPaid);
+        }, 0);
 
       const externalLoansPayable = (extL.data ?? []).filter((r) => r.status === "active").reduce((s, r) => s + Number(r.principal), 0);
       const capitalBalance = (capL.data ?? []).reduce((s, r) => s + Number(r.amount), 0);

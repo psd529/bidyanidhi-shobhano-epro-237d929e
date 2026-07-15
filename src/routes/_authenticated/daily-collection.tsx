@@ -126,7 +126,22 @@ function DailyCollectionPage() {
         await supabase.from("savings_accounts").update({ balance: newBal }).eq("id", savings.id);
       }
 
-      // 2) Loan installment payment
+      // Helper — book loan_profit income when an installment transitions to fully paid
+      const bookProfitIfFullyPaid = async (
+        instRow: Installment, wasPaid: boolean, nowPaid: boolean,
+      ) => {
+        if (!wasPaid && nowPaid && Number(instRow.profit_due) > 0 && loan) {
+          await supabase.from("income_entries").insert({
+            income_type: "loan_profit",
+            loan_id: loan.id, member_id: memberId,
+            amount: Number(instRow.profit_due),
+            entry_date: date, created_by: uid,
+            remarks: `কিস্তি ${instRow.installment_no} — ঋণের লাভ`,
+          });
+        }
+      };
+
+      // 2) Loan installment payment (current due)
       const instPay = n(form.installment_payment);
       if (instPay > 0) {
         if (!nextInst) throw new Error("বকেয়া কিস্তি নেই");
@@ -137,12 +152,12 @@ function DailyCollectionPage() {
           paid_date: fullyPaid ? date : null,
         }).eq("id", nextInst.id);
         if (e2) throw e2;
+        await bookProfitIfFullyPaid(nextInst, nextInst.is_paid, fullyPaid);
       }
 
-      // 3) Advance installment — pay ahead on next unpaid installment beyond current
+      // 3) Advance installment — pay ahead on next unpaid installments beyond current
       const advInst = n(form.advance_installment);
       if (advInst > 0 && loan) {
-        // find next-next installment (or same if current already covered)
         const { data: futures } = await supabase.from("loan_installments")
           .select("*").eq("loan_id", loan.id).eq("is_paid", false)
           .order("installment_no");
@@ -158,6 +173,7 @@ function DailyCollectionPage() {
           await supabase.from("loan_installments").update({
             paid_amount: newPaid, is_paid: fully, paid_date: fully ? date : null,
           }).eq("id", inst.id);
+          await bookProfitIfFullyPaid(inst, false, fully);
           remaining -= pay;
         }
       }

@@ -210,6 +210,26 @@ function SavingsPage() {
     const res = await insertOrQueue("savings_accounts", insertData, { invalidate: ["savings_accounts"] });
     setSubmitting(false);
     if (!res.ok) { toast.error(res.error); return; }
+
+    // Book opening deposit as savings_transactions row so cash-in flow is captured
+    if (productType === "fdr" && parsed.data.principal && !res.queued) {
+      const { data: userRes } = await supabase.auth.getUser();
+      const { data: newAcc } = await supabase.from("savings_accounts")
+        .select("id").eq("member_id", parsed.data.member_id)
+        .eq("account_no", parsed.data.account_no).maybeSingle();
+      if (newAcc?.id) {
+        await supabase.from("savings_transactions").insert({
+          account_id: newAcc.id,
+          txn_type: "deposit",
+          amount: parsed.data.principal,
+          balance_after: parsed.data.principal,
+          txn_date: openedDate,
+          remarks: "এফডিআর প্রারম্ভিক জমা",
+          created_by: userRes.user?.id ?? null,
+        });
+      }
+    }
+
     offlineToast(toast, `${productLabel[productType]} অ্যাকাউন্ট খোলা হয়েছে`, res.queued);
     setOpenDialog(false);
     resetOpenForm();

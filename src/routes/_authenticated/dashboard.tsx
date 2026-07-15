@@ -35,17 +35,20 @@ function Dashboard() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return;
 
-      const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll] = await Promise.all([
+      const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll, capAll, extLoans, extInst] = await Promise.all([
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
         supabase.from("loans").select("principal", { count: "exact" }).eq("status", "active"),
         supabase.from("savings_accounts").select("balance").eq("is_active", true),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin"),
         supabase.from("closing_periods").select("closing_cash, period_end").order("period_end", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("income_entries").select("amount, entry_date"),
-        supabase.from("expense_entries").select("amount, entry_date"),
+        supabase.from("expense_entries").select("amount, entry_date, expense_type"),
         supabase.from("loans").select("principal, disburse_date"),
         supabase.from("savings_transactions").select("amount, txn_type, txn_date"),
         supabase.from("loan_installments").select("paid_amount, paid_date"),
+        supabase.from("capital_contributions").select("amount, contribution_date"),
+        supabase.from("external_loans").select("principal, disburse_date"),
+        supabase.from("external_loan_installments").select("paid_amount, paid_date"),
       ]);
 
       const loanOutstanding = (l.data ?? []).reduce(
@@ -59,13 +62,19 @@ function Dashboard() {
       const since = lastClose.data?.period_end ?? null;
       const after = (d: string | null) => (since ? (d ?? "") > since : true);
       const income = (incAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
-      const expense = (expAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
+      // Exclude non-cash interest expenses (interest credited to savings balance, not cash-out)
+      const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
+        .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+        .reduce((a, b) => a + Number(b.amount), 0);
       const disbursed = (dispAll.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
       const savNet = (savTxns.data ?? []).filter((r) => after(r.txn_date)).reduce(
-        (a, b) => a + (b.txn_type === "deposit" ? Number(b.amount) : -Number(b.amount)), 0);
+        (a, b) => a + (b.txn_type === "deposit" ? Number(b.amount) : b.txn_type === "withdrawal" ? -Number(b.amount) : 0), 0);
       const instTotal = (instAll.data ?? []).filter((r) => after(r.paid_date)).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
+      const capitalIn = (capAll.data ?? []).filter((r) => after(r.contribution_date)).reduce((a, b) => a + Number(b.amount), 0);
+      const extLoanIn = (extLoans.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
+      const extInstOut = (extInst.data ?? []).filter((r) => after(r.paid_date)).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
       const opening = Number(lastClose.data?.closing_cash ?? 0);
-      const cashInHand = opening + income + savNet + instTotal - expense - disbursed;
+      const cashInHand = opening + capitalIn + extLoanIn + income + savNet + instTotal - expense - disbursed - extInstOut;
 
       setStats({
         members: m.count ?? 0,
