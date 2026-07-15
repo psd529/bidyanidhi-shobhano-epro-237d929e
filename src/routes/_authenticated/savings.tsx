@@ -378,9 +378,13 @@ function SavingsPage() {
                     <TableRow key={a.id}>
                       <TableCell className="font-mono text-xs">{a.account_no}</TableCell>
                       <TableCell>
+                        <Badge className={productColor[a.product_type]}>{productLabel[a.product_type]}</Badge>
+                      </TableCell>
+                      <TableCell>
                         <div className="text-sm font-medium">{a.member?.full_name ?? "—"}</div>
                         <div className="text-xs text-muted-foreground">{a.member?.member_no}</div>
                       </TableCell>
+
                       <TableCell className="text-sm">{formatBanglaDate(a.opened_date)}</TableCell>
                       <TableCell className="text-sm">{toBanglaNumber(a.interest_rate)}%</TableCell>
                       <TableCell className="text-right font-semibold">{formatBDT(Number(a.balance))}</TableCell>
