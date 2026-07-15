@@ -1,22 +1,494 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
 import { AppShell, PageHeader } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Construction } from "lucide-react";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Tabs, TabsContent, TabsList, TabsTrigger,
+} from "@/components/ui/tabs";
+import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History } from "lucide-react";
+import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/savings")({
   head: () => ({ meta: [{ title: "সঞ্চয় ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
-  component: () => (
+  component: SavingsPage,
+});
+
+type Member = { id: string; member_no: string; full_name: string };
+type Account = {
+  id: string;
+  account_no: string;
+  member_id: string;
+  balance: number;
+  interest_rate: number;
+  is_active: boolean;
+  opened_date: string;
+  member?: Member | null;
+};
+type TxnType = "deposit" | "withdrawal" | "interest" | "adjustment";
+type Txn = {
+  id: string;
+  account_id: string;
+  txn_type: TxnType;
+  amount: number;
+  balance_after: number;
+  txn_date: string;
+  reference: string | null;
+  remarks: string | null;
+  created_at: string;
+};
+
+const openSchema = z.object({
+  member_id: z.string().uuid("সদস্য নির্বাচন করুন"),
+  account_no: z.string().trim().min(1, "অ্যাকাউন্ট নং দিন"),
+  interest_rate: z.number().min(0).max(100),
+  opened_date: z.string().min(1),
+});
+
+const txnSchema = z.object({
+  amount: z.number().positive("পরিমাণ ০ এর বেশি হতে হবে"),
+  txn_type: z.enum(["deposit", "withdrawal"]),
+  txn_date: z.string().min(1),
+  reference: z.string().optional(),
+  remarks: z.string().optional(),
+});
+
+function SavingsPage() {
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [openDialog, setOpenDialog] = useState(false);
+  const [txnDialog, setTxnDialog] = useState<{ account: Account; type: "deposit" | "withdrawal" } | null>(null);
+  const [historyFor, setHistoryFor] = useState<Account | null>(null);
+  const [txns, setTxns] = useState<Txn[]>([]);
+
+  // Open form state
+  const [memberId, setMemberId] = useState("");
+  const [accountNo, setAccountNo] = useState("");
+  const [interestRate, setInterestRate] = useState("6");
+  const [openedDate, setOpenedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [submitting, setSubmitting] = useState(false);
+
+  // Txn form
+  const [txnAmount, setTxnAmount] = useState("");
+  const [txnDate, setTxnDate] = useState(new Date().toISOString().slice(0, 10));
+  const [txnRef, setTxnRef] = useState("");
+  const [txnRemarks, setTxnRemarks] = useState("");
+
+  const loadAll = async () => {
+    setLoading(true);
+    const [a, m] = await Promise.all([
+      supabase.from("savings_accounts").select("*, member:members(id, member_no, full_name)").order("created_at", { ascending: false }),
+      supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+    ]);
+    if (a.error) toast.error(a.error.message);
+    else setAccounts((a.data ?? []) as Account[]);
+    if (m.data) setMembers(m.data);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadAll();
+    const ch = supabase
+      .channel("savings-sync")
+      .on("postgres_changes", { event: "*", schema: "public", table: "savings_accounts" }, loadAll)
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return accounts;
+    return accounts.filter((a) =>
+      a.account_no.toLowerCase().includes(q) ||
+      a.member?.member_no.toLowerCase().includes(q) ||
+      a.member?.full_name.toLowerCase().includes(q),
+    );
+  }, [accounts, search]);
+
+  const totalBalance = useMemo(
+    () => accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0),
+    [accounts],
+  );
+
+  const generateAccountNo = async () => {
+    const year = new Date().getFullYear();
+    const prefix = `S-${year}-`;
+    const { data } = await supabase
+      .from("savings_accounts")
+      .select("account_no")
+      .like("account_no", `${prefix}%`)
+      .order("account_no", { ascending: false })
+      .limit(1);
+    const last = data?.[0]?.account_no;
+    const n = last ? Number(last.split("-")[2]) + 1 : 1;
+    setAccountNo(`${prefix}${String(n).padStart(4, "0")}`);
+  };
+
+  const resetOpenForm = () => {
+    setMemberId("");
+    setAccountNo("");
+    setInterestRate("6");
+    setOpenedDate(new Date().toISOString().slice(0, 10));
+  };
+
+  const handleOpen = async () => {
+    const parsed = openSchema.safeParse({
+      member_id: memberId,
+      account_no: accountNo,
+      interest_rate: Number(interestRate),
+      opened_date: openedDate,
+    });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await supabase.from("savings_accounts").insert(parsed.data);
+    setSubmitting(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("সঞ্চয় অ্যাকাউন্ট খোলা হয়েছে");
+    setOpenDialog(false);
+    resetOpenForm();
+    loadAll();
+  };
+
+  const resetTxnForm = () => {
+    setTxnAmount("");
+    setTxnDate(new Date().toISOString().slice(0, 10));
+    setTxnRef("");
+    setTxnRemarks("");
+  };
+
+  const handleTxn = async () => {
+    if (!txnDialog) return;
+    const parsed = txnSchema.safeParse({
+      amount: Number(txnAmount),
+      txn_type: txnDialog.type,
+      txn_date: txnDate,
+      reference: txnRef,
+      remarks: txnRemarks,
+    });
+    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+
+    const acc = txnDialog.account;
+    const amt = parsed.data.amount;
+    if (parsed.data.txn_type === "withdrawal" && amt > Number(acc.balance)) {
+      toast.error("ব্যালেন্স অপর্যাপ্ত");
+      return;
+    }
+    const newBalance = parsed.data.txn_type === "deposit"
+      ? Number(acc.balance) + amt
+      : Number(acc.balance) - amt;
+
+    setSubmitting(true);
+    const { data: userRes } = await supabase.auth.getUser();
+    const { error: txnErr } = await supabase.from("savings_transactions").insert({
+      account_id: acc.id,
+      txn_type: parsed.data.txn_type,
+      amount: amt,
+      balance_after: newBalance,
+      txn_date: parsed.data.txn_date,
+      reference: parsed.data.reference || null,
+      remarks: parsed.data.remarks || null,
+      created_by: userRes.user?.id ?? null,
+    });
+    if (txnErr) { setSubmitting(false); toast.error(txnErr.message); return; }
+
+    const { error: updErr } = await supabase
+      .from("savings_accounts")
+      .update({ balance: newBalance })
+      .eq("id", acc.id);
+    setSubmitting(false);
+    if (updErr) { toast.error(updErr.message); return; }
+
+    toast.success(parsed.data.txn_type === "deposit" ? "জমা সফল" : "উত্তোলন সফল");
+    setTxnDialog(null);
+    resetTxnForm();
+    loadAll();
+  };
+
+  const openHistory = async (acc: Account) => {
+    setHistoryFor(acc);
+    const { data, error } = await supabase
+      .from("savings_transactions")
+      .select("*")
+      .eq("account_id", acc.id)
+      .order("txn_date", { ascending: false })
+      .order("created_at", { ascending: false });
+    if (error) toast.error(error.message);
+    else setTxns((data ?? []) as Txn[]);
+  };
+
+  const txnLabel: Record<TxnType, string> = {
+    deposit: "জমা", withdrawal: "উত্তোলন", interest: "সুদ", adjustment: "সমন্বয়",
+  };
+
+  return (
     <AppShell title="সঞ্চয়">
-      <PageHeader title="সঞ্চয় ব্যবস্থাপনা" subtitle="জমা, উত্তোলন, DPS, লভ্যাংশ" />
-      <Card className="border-dashed border-border/60 bg-card/60">
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sacred/10">
-            <Construction className="h-6 w-6 text-sacred" />
-          </div>
-          <p className="mt-4 font-display text-lg font-bold text-foreground">সঞ্চয় মডিউল শীঘ্রই আসছে</p>
-          <p className="mt-1 max-w-md text-sm text-muted-foreground">পরের ধাপে যুক্ত হবে।</p>
+      <PageHeader
+        title="সঞ্চয় ব্যবস্থাপনা"
+        subtitle="অ্যাকাউন্ট, জমা ও উত্তোলন লেনদেন"
+        action={
+          <Button onClick={() => { resetOpenForm(); generateAccountNo(); setOpenDialog(true); }}>
+            <Plus className="mr-2 h-4 w-4" /> নতুন অ্যাকাউন্ট
+          </Button>
+        }
+      />
+
+      {/* Summary */}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Card><CardContent className="p-4">
+          <p className="text-xs text-muted-foreground">মোট অ্যাকাউন্ট</p>
+          <p className="mt-1 font-display text-2xl font-bold">{toBanglaNumber(accounts.length)}</p>
+        </CardContent></Card>
+        <Card><CardContent className="p-4">
+          <p className="text-xs text-muted-foreground">সক্রিয়</p>
+          <p className="mt-1 font-display text-2xl font-bold text-sacred">
+            {toBanglaNumber(accounts.filter((a) => a.is_active).length)}
+          </p>
+        </CardContent></Card>
+        <Card><CardContent className="p-4">
+          <p className="text-xs text-muted-foreground">মোট সঞ্চয় ব্যালেন্স</p>
+          <p className="mt-1 font-display text-2xl font-bold">{formatBDT(totalBalance)}</p>
+        </CardContent></Card>
+      </div>
+
+      {/* Search */}
+      <div className="mb-4 relative">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="অ্যাকাউন্ট নং, সদস্য নং বা নাম দিয়ে খুঁজুন..."
+          className="pl-9"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      {/* Table */}
+      <Card>
+        <CardContent className="p-0">
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sacred/10">
+                <PiggyBank className="h-6 w-6 text-sacred" />
+              </div>
+              <p className="mt-3 font-semibold">কোনো অ্যাকাউন্ট নেই</p>
+              <p className="mt-1 text-sm text-muted-foreground">নতুন সঞ্চয় অ্যাকাউন্ট খুলে শুরু করুন।</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>অ্যাকাউন্ট</TableHead>
+                    <TableHead>সদস্য</TableHead>
+                    <TableHead>খোলার তারিখ</TableHead>
+                    <TableHead>সুদের হার</TableHead>
+                    <TableHead className="text-right">ব্যালেন্স</TableHead>
+                    <TableHead>স্ট্যাটাস</TableHead>
+                    <TableHead className="text-right">অ্যাকশন</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((a) => (
+                    <TableRow key={a.id}>
+                      <TableCell className="font-mono text-xs">{a.account_no}</TableCell>
+                      <TableCell>
+                        <div className="text-sm font-medium">{a.member?.full_name ?? "—"}</div>
+                        <div className="text-xs text-muted-foreground">{a.member?.member_no}</div>
+                      </TableCell>
+                      <TableCell className="text-sm">{formatBanglaDate(a.opened_date)}</TableCell>
+                      <TableCell className="text-sm">{toBanglaNumber(a.interest_rate)}%</TableCell>
+                      <TableCell className="text-right font-semibold">{formatBDT(Number(a.balance))}</TableCell>
+                      <TableCell>
+                        {a.is_active
+                          ? <Badge className="bg-sacred/20 text-sacred hover:bg-sacred/30">সক্রিয়</Badge>
+                          : <Badge variant="secondary">নিষ্ক্রিয়</Badge>}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            size="sm" variant="outline"
+                            onClick={() => { resetTxnForm(); setTxnDialog({ account: a, type: "deposit" }); }}
+                            disabled={!a.is_active}
+                          >
+                            <ArrowDownCircle className="mr-1 h-3.5 w-3.5" /> জমা
+                          </Button>
+                          <Button
+                            size="sm" variant="outline"
+                            onClick={() => { resetTxnForm(); setTxnDialog({ account: a, type: "withdrawal" }); }}
+                            disabled={!a.is_active || Number(a.balance) <= 0}
+                          >
+                            <ArrowUpCircle className="mr-1 h-3.5 w-3.5" /> উত্তোলন
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => openHistory(a)}>
+                            <History className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      {/* Open Account Dialog */}
+      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>নতুন সঞ্চয় অ্যাকাউন্ট</DialogTitle>
+            <DialogDescription>সদস্যের জন্য সঞ্চয় অ্যাকাউন্ট খুলুন</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>সদস্য *</Label>
+              <Select value={memberId} onValueChange={setMemberId}>
+                <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন করুন" /></SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>অ্যাকাউন্ট নং *</Label>
+                <Input value={accountNo} onChange={(e) => setAccountNo(e.target.value)} />
+              </div>
+              <div>
+                <Label>সুদের হার (%)</Label>
+                <Input type="number" step="0.01" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <Label>খোলার তারিখ</Label>
+              <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpenDialog(false)}>বাতিল</Button>
+            <Button onClick={handleOpen} disabled={submitting}>
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} অ্যাকাউন্ট খুলুন
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Transaction Dialog */}
+      <Dialog open={!!txnDialog} onOpenChange={(v) => !v && setTxnDialog(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {txnDialog?.type === "deposit" ? "জমা" : "উত্তোলন"} — {txnDialog?.account.account_no}
+            </DialogTitle>
+            <DialogDescription>
+              বর্তমান ব্যালেন্স: <span className="font-semibold">{txnDialog && formatBDT(Number(txnDialog.account.balance))}</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>পরিমাণ (৳) *</Label>
+              <Input type="number" step="0.01" value={txnAmount} onChange={(e) => setTxnAmount(e.target.value)} autoFocus />
+            </div>
+            <div>
+              <Label>তারিখ</Label>
+              <Input type="date" value={txnDate} onChange={(e) => setTxnDate(e.target.value)} />
+            </div>
+            <div>
+              <Label>রেফারেন্স</Label>
+              <Input value={txnRef} onChange={(e) => setTxnRef(e.target.value)} placeholder="রশিদ/চেক নং" />
+            </div>
+            <div>
+              <Label>মন্তব্য</Label>
+              <Textarea rows={2} value={txnRemarks} onChange={(e) => setTxnRemarks(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTxnDialog(null)}>বাতিল</Button>
+            <Button onClick={handleTxn} disabled={submitting}>
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} নিশ্চিত করুন
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* History Dialog */}
+      <Dialog open={!!historyFor} onOpenChange={(v) => !v && setHistoryFor(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>লেনদেন ইতিহাস — {historyFor?.account_no}</DialogTitle>
+            <DialogDescription>{historyFor?.member?.full_name}</DialogDescription>
+          </DialogHeader>
+          <Tabs defaultValue="all">
+            <TabsList>
+              <TabsTrigger value="all">সব</TabsTrigger>
+              <TabsTrigger value="deposit">জমা</TabsTrigger>
+              <TabsTrigger value="withdrawal">উত্তোলন</TabsTrigger>
+            </TabsList>
+            {(["all", "deposit", "withdrawal"] as const).map((tab) => (
+              <TabsContent key={tab} value={tab} className="max-h-[50vh] overflow-y-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>তারিখ</TableHead>
+                      <TableHead>ধরন</TableHead>
+                      <TableHead className="text-right">পরিমাণ</TableHead>
+                      <TableHead className="text-right">ব্যালেন্স</TableHead>
+                      <TableHead>রেফ.</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {txns.filter((t) => tab === "all" || t.txn_type === tab).map((t) => (
+                      <TableRow key={t.id}>
+                        <TableCell className="text-sm">{formatBanglaDate(t.txn_date)}</TableCell>
+                        <TableCell>
+                          <Badge variant={t.txn_type === "deposit" ? "default" : "secondary"}>
+                            {txnLabel[t.txn_type]}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          {t.txn_type === "withdrawal" ? "- " : "+ "}{formatBDT(Number(t.amount))}
+                        </TableCell>
+                        <TableCell className="text-right">{formatBDT(Number(t.balance_after))}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{t.reference ?? "—"}</TableCell>
+                      </TableRow>
+                    ))}
+                    {txns.filter((t) => tab === "all" || t.txn_type === tab).length === 0 && (
+                      <TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">কোনো লেনদেন নেই</TableCell></TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </DialogContent>
+      </Dialog>
     </AppShell>
-  ),
-});
+  );
+}
