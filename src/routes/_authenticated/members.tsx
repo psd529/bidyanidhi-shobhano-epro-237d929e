@@ -1,0 +1,394 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { z } from "zod";
+import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Plus, Search, Pencil, Trash2, Users as UsersIcon, Loader2 } from "lucide-react";
+import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/_authenticated/members")({
+  head: () => ({ meta: [{ title: "সদস্য ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
+  component: MembersPage,
+});
+
+type MemberStatus = "active" | "inactive" | "suspended" | "closed";
+type Member = {
+  id: string;
+  member_no: string;
+  full_name: string;
+  father_name: string | null;
+  mother_name: string | null;
+  spouse_name: string | null;
+  gender: string | null;
+  date_of_birth: string | null;
+  nid: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  occupation: string | null;
+  join_date: string;
+  status: MemberStatus;
+  nominee_name: string | null;
+  nominee_relation: string | null;
+  nominee_phone: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+const memberSchema = z.object({
+  member_no: z.string().trim().min(1, "সদস্য নং দিন").max(30),
+  full_name: z.string().trim().min(2, "পূর্ণ নাম দিন").max(100),
+  father_name: z.string().trim().max(100).optional().or(z.literal("")),
+  mother_name: z.string().trim().max(100).optional().or(z.literal("")),
+  spouse_name: z.string().trim().max(100).optional().or(z.literal("")),
+  gender: z.string().optional().or(z.literal("")),
+  date_of_birth: z.string().optional().or(z.literal("")),
+  nid: z.string().trim().max(30).optional().or(z.literal("")),
+  phone: z.string().trim().max(20).optional().or(z.literal("")),
+  email: z.string().trim().email("সঠিক ইমেইল").optional().or(z.literal("")),
+  address: z.string().trim().max(500).optional().or(z.literal("")),
+  occupation: z.string().trim().max(100).optional().or(z.literal("")),
+  join_date: z.string().min(1, "যোগদান তারিখ দিন"),
+  status: z.enum(["active", "inactive", "suspended", "closed"]),
+  nominee_name: z.string().trim().max(100).optional().or(z.literal("")),
+  nominee_relation: z.string().trim().max(50).optional().or(z.literal("")),
+  nominee_phone: z.string().trim().max(20).optional().or(z.literal("")),
+  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+});
+
+const statusLabel: Record<MemberStatus, string> = {
+  active: "সক্রিয়", inactive: "নিষ্ক্রিয়", suspended: "স্থগিত", closed: "বন্ধ",
+};
+const statusColor: Record<MemberStatus, string> = {
+  active: "bg-success/15 text-success hover:bg-success/25",
+  inactive: "bg-muted text-muted-foreground",
+  suspended: "bg-warning/20 text-warning-foreground",
+  closed: "bg-destructive/15 text-destructive",
+};
+
+function MembersPage() {
+  const { isAdmin } = useUserRoles();
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Member | null>(null);
+  const [deleting, setDeleting] = useState<Member | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("members")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) toast.error("সদস্য লোড ব্যর্থ: " + error.message);
+    setMembers((data ?? []) as Member[]);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("members-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => load())
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return members;
+    return members.filter(
+      (m) =>
+        m.full_name.toLowerCase().includes(q) ||
+        m.member_no.toLowerCase().includes(q) ||
+        (m.phone ?? "").toLowerCase().includes(q) ||
+        (m.nid ?? "").toLowerCase().includes(q),
+    );
+  }, [members, search]);
+
+  const openNew = () => { setEditing(null); setDialogOpen(true); };
+  const openEdit = (m: Member) => { setEditing(m); setDialogOpen(true); };
+
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const raw = Object.fromEntries(fd.entries());
+    const parsed = memberSchema.safeParse(raw);
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
+    setSaving(true);
+    // Empty strings → null so DB stays clean
+    const payload: Record<string, unknown> = { ...parsed.data };
+    for (const k of Object.keys(payload)) {
+      if (payload[k] === "") payload[k] = null;
+    }
+
+    if (editing) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await supabase.from("members").update(payload as any).eq("id", editing.id);
+      setSaving(false);
+      if (error) return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
+      toast.success("সদস্য আপডেট হয়েছে");
+    } else {
+      const { data: u } = await supabase.auth.getUser();
+      payload.created_by = u.user?.id;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await supabase.from("members").insert(payload as any);
+      setSaving(false);
+      if (error) {
+        if (error.code === "23505")
+          return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
+        return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
+      }
+      toast.success("নতুন সদস্য যুক্ত হয়েছে");
+    }
+    setDialogOpen(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    const { error } = await supabase.from("members").delete().eq("id", deleting.id);
+    if (error) return toast.error("ডিলিট ব্যর্থ: " + error.message);
+    toast.success("সদস্য ডিলিট হয়েছে");
+    setDeleting(null);
+  };
+
+  return (
+    <AppShell title="সদস্য">
+      <PageHeader
+        title="সদস্য ব্যবস্থাপনা"
+        subtitle={`মোট ${toBanglaNumber(members.length)} জন সদস্য`}
+        action={
+          <Button onClick={openNew} className="gap-1.5">
+            <Plus className="h-4 w-4" /> নতুন সদস্য
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-64">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="নাম, সদস্য নং, ফোন বা NID দিয়ে খুঁজুন..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-card">
+        {loading ? (
+          <div className="flex items-center justify-center py-16">
+            <Loader2 className="h-6 w-6 animate-spin text-sacred" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+              <UsersIcon className="h-6 w-6 text-muted-foreground" />
+            </div>
+            <p className="mt-4 font-medium text-foreground">
+              {search ? "কোনো সদস্য পাওয়া যায়নি" : "এখনও কোনো সদস্য নেই"}
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {search ? "অন্য শব্দ দিয়ে চেষ্টা করুন" : 'উপরের "নতুন সদস্য" বাটনে ক্লিক করে শুরু করুন'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>সদস্য নং</TableHead>
+                  <TableHead>নাম</TableHead>
+                  <TableHead>পিতা/স্বামী</TableHead>
+                  <TableHead>ফোন</TableHead>
+                  <TableHead>যোগদান</TableHead>
+                  <TableHead>অবস্থা</TableHead>
+                  <TableHead className="text-right">ক্রিয়া</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.map((m) => (
+                  <TableRow key={m.id}>
+                    <TableCell className="font-mono text-xs">{m.member_no}</TableCell>
+                    <TableCell className="font-medium">{m.full_name}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {m.father_name ?? m.spouse_name ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-sm">{m.phone ?? "—"}</TableCell>
+                    <TableCell className="text-sm">{formatBanglaDate(m.join_date)}</TableCell>
+                    <TableCell>
+                      <Badge className={statusColor[m.status]}>{statusLabel[m.status]}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      {isAdmin && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleting(m)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Add/Edit dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">
+              {editing ? "সদস্য সম্পাদনা" : "নতুন সদস্য যুক্ত করুন"}
+            </DialogTitle>
+            <DialogDescription>
+              সদস্যের তথ্য পূরণ করুন। * চিহ্নিত ঘরগুলো আবশ্যক।
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="সদস্য নং *" name="member_no" defaultValue={editing?.member_no} required />
+              <Field label="পূর্ণ নাম *" name="full_name" defaultValue={editing?.full_name} required />
+              <Field label="পিতার নাম" name="father_name" defaultValue={editing?.father_name ?? ""} />
+              <Field label="মাতার নাম" name="mother_name" defaultValue={editing?.mother_name ?? ""} />
+              <Field label="স্বামী/স্ত্রীর নাম" name="spouse_name" defaultValue={editing?.spouse_name ?? ""} />
+              <div className="space-y-1.5">
+                <Label>লিঙ্গ</Label>
+                <Select name="gender" defaultValue={editing?.gender ?? ""}>
+                  <SelectTrigger><SelectValue placeholder="নির্বাচন করুন" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">পুরুষ</SelectItem>
+                    <SelectItem value="female">মহিলা</SelectItem>
+                    <SelectItem value="other">অন্যান্য</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Field label="জন্ম তারিখ" name="date_of_birth" type="date" defaultValue={editing?.date_of_birth ?? ""} />
+              <Field label="NID" name="nid" defaultValue={editing?.nid ?? ""} />
+              <Field label="ফোন" name="phone" type="tel" defaultValue={editing?.phone ?? ""} />
+              <Field label="ইমেইল" name="email" type="email" defaultValue={editing?.email ?? ""} />
+              <Field label="পেশা" name="occupation" defaultValue={editing?.occupation ?? ""} />
+              <Field label="যোগদান তারিখ *" name="join_date" type="date"
+                defaultValue={editing?.join_date ?? new Date().toISOString().slice(0, 10)} required />
+              <div className="space-y-1.5">
+                <Label>অবস্থা</Label>
+                <Select name="status" defaultValue={editing?.status ?? "active"}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">সক্রিয়</SelectItem>
+                    <SelectItem value="inactive">নিষ্ক্রিয়</SelectItem>
+                    <SelectItem value="suspended">স্থগিত</SelectItem>
+                    <SelectItem value="closed">বন্ধ</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>ঠিকানা</Label>
+              <Textarea name="address" rows={2} defaultValue={editing?.address ?? ""} />
+            </div>
+
+            <div className="border-t border-border/60 pt-4">
+              <p className="mb-3 text-sm font-medium text-foreground">নমিনি তথ্য</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="নমিনির নাম" name="nominee_name" defaultValue={editing?.nominee_name ?? ""} />
+                <Field label="সম্পর্ক" name="nominee_relation" defaultValue={editing?.nominee_relation ?? ""} />
+                <Field label="নমিনির ফোন" name="nominee_phone" defaultValue={editing?.nominee_phone ?? ""} />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>মন্তব্য</Label>
+              <Textarea name="notes" rows={2} defaultValue={editing?.notes ?? ""} />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                বাতিল
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "সংরক্ষণ"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete confirm */}
+      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>সদস্য ডিলিট করবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <b>{deleting?.full_name}</b> ({deleting?.member_no}) সদস্যকে ডিলিট করা হবে।
+              এই কাজটি ফিরিয়ে আনা যাবে না। সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              ডিলিট করুন
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </AppShell>
+  );
+}
+
+function Field({
+  label, name, defaultValue, type, required,
+}: {
+  label: string; name: string; defaultValue?: string | null; type?: string; required?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={name}>{label}</Label>
+      <Input
+        id={name}
+        name={name}
+        type={type ?? "text"}
+        defaultValue={defaultValue ?? ""}
+        required={required}
+      />
+    </div>
+  );
+}

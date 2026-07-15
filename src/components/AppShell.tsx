@@ -1,0 +1,207 @@
+import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+import {
+  LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
+  FileText, TrendingUp, Shield, LogOut, Menu, X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+
+const nav = [
+  { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { to: "/members", label: "সদস্য", icon: Users },
+  { to: "/loans", label: "ঋণ", icon: Wallet },
+  { to: "/savings", label: "সঞ্চয়", icon: PiggyBank },
+  { to: "/vouchers", label: "ভাউচার", icon: Receipt },
+  { to: "/accounts", label: "হিসাব খাত", icon: BookOpen },
+  { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp },
+  { to: "/reports", label: "রিপোর্ট", icon: FileText },
+] as const;
+
+type Profile = { full_name: string | null };
+type Role = "admin" | "manager" | "cashier";
+
+export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      if (!userRes.user) return;
+      const [p, r] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
+      ]);
+      setProfile(p.data);
+      setRoles((r.data ?? []).map((x) => x.role as Role));
+    })();
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    toast.success("লগআউট সম্পন্ন");
+    navigate({ to: "/auth", replace: true });
+  };
+
+  const roleLabel: Record<Role, string> = {
+    admin: "অ্যাডমিন", manager: "ম্যানেজার", cashier: "ক্যাশিয়ার",
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-hero">
+      {/* Mobile top bar */}
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <button onClick={() => setOpen(true)} className="rounded-md p-2 hover:bg-accent">
+          <Menu className="h-5 w-5" />
+        </button>
+        <p className="font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
+        <div className="w-9" />
+      </div>
+
+      <div className="flex">
+        {/* Sidebar */}
+        <aside
+          className={cn(
+            "fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+            open ? "translate-x-0" : "-translate-x-full",
+          )}
+        >
+          <div className="flex h-full flex-col">
+            {/* Header */}
+            <div className="border-b border-sidebar-border p-4">
+              <div className="flex items-center justify-between">
+                <Link to="/dashboard" className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-sacred shadow-elegant">
+                    <span className="text-lg font-bold text-sacred-foreground">বি</span>
+                  </div>
+                  <div className="leading-tight">
+                    <p className="text-[9px] uppercase tracking-widest text-sacred">
+                      শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ
+                    </p>
+                    <p className="font-display text-sm font-bold text-sidebar-foreground">
+                      বিদ্যানিধি সমিতি
+                    </p>
+                  </div>
+                </Link>
+                <button
+                  onClick={() => setOpen(false)}
+                  className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent lg:hidden"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Nav */}
+            <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
+              {nav.map((item) => {
+                const active = location.pathname.startsWith(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                      active
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                    )}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+
+            {/* User */}
+            <div className="border-t border-sidebar-border p-3">
+              <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/40 p-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sidebar-primary text-sidebar-primary-foreground">
+                  <Shield className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-sidebar-foreground">
+                    {profile?.full_name ?? "কর্মকর্তা"}
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap gap-1">
+                    {roles.map((r) => (
+                      <Badge key={r} className="h-4 bg-sacred/20 px-1.5 text-[9px] text-sacred hover:bg-sacred/30">
+                        {roleLabel[r]}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+                <button
+                  onClick={handleSignOut}
+                  title="লগআউট"
+                  className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* Backdrop */}
+        {open && (
+          <div
+            className="fixed inset-0 z-40 bg-foreground/40 backdrop-blur-sm lg:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+
+        {/* Main */}
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function PageHeader({
+  title, subtitle, action,
+}: { title: string; subtitle?: string; action?: ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border/60 pb-4">
+      <div>
+        <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function useUserRoles(): { roles: Role[]; isAdmin: boolean; isManager: boolean } {
+  const [roles, setRoles] = useState<Role[]>([]);
+  useEffect(() => {
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
+      setRoles((data ?? []).map((x) => x.role as Role));
+    })();
+  }, []);
+  return {
+    roles,
+    isAdmin: roles.includes("admin"),
+    isManager: roles.includes("admin") || roles.includes("manager"),
+  };
+}
+
+// Re-export Button for consistency
+export { Button };
