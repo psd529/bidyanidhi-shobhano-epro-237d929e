@@ -339,7 +339,7 @@ function LoanForm({
     }
     setSaving(true);
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("loans").insert({
+    const res = await insertOrQueue("loans", {
       loan_no: form.loan_no,
       member_id: parsed.data.member_id,
       principal: parsed.data.principal,
@@ -353,10 +353,10 @@ function LoanForm({
       guarantor_phone: parsed.data.guarantor_phone || null,
       status: "pending",
       created_by: u.user?.id ?? null,
-    });
+    }, { invalidate: ["loans"] });
     setSaving(false);
-    if (error) {
-      toast.error(error.message);
+    if (!res.ok) {
+      toast.error(res.error);
       return;
     }
     toast.success("ঋণ আবেদন যুক্ত হয়েছে");
