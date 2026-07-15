@@ -26,6 +26,7 @@ const nav = [
   { to: "/external-loans", label: "বাহ্যিক ঋণ", icon: Building2, adminOnly: true },
   { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp, adminOnly: false },
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
+  { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
   { to: "/users", label: "ইউজার ও পারমিশন", icon: UserCog, adminOnly: true },
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
 ] as const;
