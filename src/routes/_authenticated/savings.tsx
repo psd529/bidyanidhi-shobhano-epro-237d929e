@@ -32,6 +32,7 @@ export const Route = createFileRoute("/_authenticated/savings")({
 });
 
 type Member = { id: string; member_no: string; full_name: string };
+type ProductType = "savings" | "dps" | "fdr";
 type Account = {
   id: string;
   account_no: string;
@@ -40,6 +41,11 @@ type Account = {
   interest_rate: number;
   is_active: boolean;
   opened_date: string;
+  product_type: ProductType;
+  monthly_installment: number | null;
+  tenure_months: number | null;
+  maturity_date: string | null;
+  principal: number | null;
   member?: Member | null;
 };
 type TxnType = "deposit" | "withdrawal" | "interest" | "adjustment";
@@ -55,11 +61,25 @@ type Txn = {
   created_at: string;
 };
 
+const productLabel: Record<ProductType, string> = {
+  savings: "সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর",
+};
+const productColor: Record<ProductType, string> = {
+  savings: "bg-emerald-500/20 text-emerald-700",
+  dps: "bg-blue-500/20 text-blue-700",
+  fdr: "bg-purple-500/20 text-purple-700",
+};
+
 const openSchema = z.object({
   member_id: z.string().uuid("সদস্য নির্বাচন করুন"),
   account_no: z.string().trim().min(1, "অ্যাকাউন্ট নং দিন"),
   interest_rate: z.number().min(0).max(100),
   opened_date: z.string().min(1),
+  product_type: z.enum(["savings", "dps", "fdr"]),
+  monthly_installment: z.number().nullable().optional(),
+  tenure_months: z.number().int().nullable().optional(),
+  maturity_date: z.string().nullable().optional(),
+  principal: z.number().nullable().optional(),
 });
 
 const txnSchema = z.object({
@@ -69,6 +89,7 @@ const txnSchema = z.object({
   reference: z.string().optional(),
   remarks: z.string().optional(),
 });
+
 
 function SavingsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
