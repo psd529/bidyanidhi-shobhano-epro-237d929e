@@ -89,10 +89,10 @@ function Dashboard() {
       <div className="mx-auto max-w-2xl space-y-6">
         {/* Ceremonial masthead */}
         <header className="text-center space-y-1.5 pt-2">
-          <p className="text-[11px] tracking-[0.2em] text-sacred/70 font-medium">
+          <p className="text-[11px] tracking-[0.2em] text-primary/70 font-medium">
             শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ
           </p>
-          <h1 className="font-display text-2xl font-bold leading-tight text-sacred sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold leading-tight text-primary sm:text-3xl">
             বিদ্যানিধি ঋণদান ও সমবায় সমিতি
           </h1>
           <div className="flex justify-center items-center gap-2 pt-1">
@@ -103,10 +103,10 @@ function Dashboard() {
         </header>
 
         {/* Hero: হাতে নগদ */}
-        <div className="relative overflow-hidden rounded-2xl bg-sacred p-6 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-primary p-6 text-primary-foreground shadow-xl">
           <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-orange-500/25 blur-xl" />
           <div className="relative z-10">
-            <p className="text-orange-200 text-sm font-medium mb-1">হাতে নগদ</p>
+            <p className="text-sacred-foreground/80 text-sm font-medium mb-1">হাতে নগদ</p>
             <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
               {formatBDT(stats.cashInHand, { decimals: 0 })}
             </p>
@@ -178,10 +178,10 @@ function Dashboard() {
 function LedgerStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border-b-4 border-orange-400 bg-card p-4 shadow-sm">
-      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-sacred/60">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-primary/60">
         {label}
       </p>
-      <p className="font-display text-lg font-bold text-sacred sm:text-xl">{value}</p>
+      <p className="font-display text-lg font-bold text-primary sm:text-xl">{value}</p>
     </div>
   );
 }
@@ -194,10 +194,10 @@ function QuickCircle({
       onClick={onClick}
       className="group flex flex-col items-center gap-2"
     >
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sacred/5 bg-card text-sacred shadow-md transition-transform group-active:scale-95 group-hover:-translate-y-0.5">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-primary/5 bg-card text-primary shadow-md transition-transform group-active:scale-95 group-hover:-translate-y-0.5">
         <Icon className="h-6 w-6" />
       </div>
-      <span className="text-[11px] font-bold text-sacred/80 text-center leading-tight">
+      <span className="text-[11px] font-bold text-primary/80 text-center leading-tight">
         {label}
       </span>
     </button>
