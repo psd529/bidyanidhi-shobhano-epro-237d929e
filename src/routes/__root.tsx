@@ -14,6 +14,7 @@ import { registerPWA } from "@/lib/pwa-register";
 import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { wireRealtimeSync } from "@/lib/realtime-sync";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
