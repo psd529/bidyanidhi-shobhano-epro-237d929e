@@ -165,6 +165,53 @@ export type Database = {
           },
         ]
       }
+      expense_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          entry_date: string
+          expense_type: Database["public"]["Enums"]["expense_type"]
+          id: string
+          paid_to: string | null
+          remarks: string | null
+          updated_at: string
+          voucher_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          expense_type: Database["public"]["Enums"]["expense_type"]
+          id?: string
+          paid_to?: string | null
+          remarks?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          expense_type?: Database["public"]["Enums"]["expense_type"]
+          id?: string
+          paid_to?: string | null
+          remarks?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_entries_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       external_loan_installments: {
         Row: {
           created_at: string
@@ -268,6 +315,70 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      income_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          entry_date: string
+          id: string
+          income_type: Database["public"]["Enums"]["income_type"]
+          loan_id: string | null
+          member_id: string | null
+          remarks: string | null
+          updated_at: string
+          voucher_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          income_type: Database["public"]["Enums"]["income_type"]
+          loan_id?: string | null
+          member_id?: string | null
+          remarks?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          entry_date?: string
+          id?: string
+          income_type?: Database["public"]["Enums"]["income_type"]
+          loan_id?: string | null
+          member_id?: string | null
+          remarks?: string | null
+          updated_at?: string
+          voucher_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "income_entries_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "income_entries_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "income_entries_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       loan_installments: {
         Row: {
@@ -772,6 +883,14 @@ export type Database = {
     Enums: {
       account_type: "asset" | "liability" | "equity" | "income" | "expense"
       app_role: "admin" | "manager" | "cashier"
+      expense_type:
+        | "office_rent"
+        | "staff_salary"
+        | "meeting"
+        | "audit_fee"
+        | "stationery"
+        | "other"
+      income_type: "admission_fee" | "insurance" | "late_fee" | "other"
       loan_frequency: "daily" | "weekly" | "monthly"
       loan_status:
         | "pending"
@@ -912,6 +1031,15 @@ export const Constants = {
     Enums: {
       account_type: ["asset", "liability", "equity", "income", "expense"],
       app_role: ["admin", "manager", "cashier"],
+      expense_type: [
+        "office_rent",
+        "staff_salary",
+        "meeting",
+        "audit_fee",
+        "stationery",
+        "other",
+      ],
+      income_type: ["admission_fee", "insurance", "late_fee", "other"],
       loan_frequency: ["daily", "weekly", "monthly"],
       loan_status: [
         "pending",
