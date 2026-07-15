@@ -216,7 +216,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const income = (inc.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
     const expense = (exp.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
     const savingsNet = (sav.data ?? []).reduce((s, r) =>
-      s + (r.transaction_type === "deposit" ? Number(r.amount) : -Number(r.amount)), 0);
+      s + (r.txn_type === "deposit" ? Number(r.amount) : -Number(r.amount)), 0);
     const instTotal = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
     const disbursed = (disb.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
     setComputed({
