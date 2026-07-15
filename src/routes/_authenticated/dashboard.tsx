@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   Users, Wallet, PiggyBank, Receipt, TrendingUp, FileText,
-  Shield, BookOpen, ArrowRight,
+  Shield, BookOpen, ArrowRight, Coins,
 } from "lucide-react";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
 
