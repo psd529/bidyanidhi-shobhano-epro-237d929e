@@ -48,15 +48,21 @@ const MODULES = [
 type Profile = { id: string; full_name: string; phone: string | null; designation: string | null };
 type RoleRow = { id: string; user_id: string; role: Role };
 type Perm = { id?: string; user_id: string; module: string; can_view: boolean; can_edit: boolean; can_delete: boolean };
+type AuthUser = { id: string; email: string | null; last_sign_in_at: string | null };
 
 function UsersPage() {
   const { isAdmin } = useUserRoles();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [roles, setRoles] = useState<RoleRow[]>([]);
+  const [emails, setEmails] = useState<Map<string, AuthUser>>(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [permsUser, setPermsUser] = useState<Profile | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editUser, setEditUser] = useState<Profile | null>(null);
+
+  const fetchAuthUsers = useServerFn(listAuthUsers);
 
   const load = async () => {
     setLoading(true);
@@ -67,6 +73,14 @@ function UsersPage() {
     if (p.error) toast.error(p.error.message);
     else setProfiles((p.data ?? []) as Profile[]);
     if (!r.error) setRoles((r.data ?? []) as RoleRow[]);
+    try {
+      const users = await fetchAuthUsers();
+      const map = new Map<string, AuthUser>();
+      for (const u of users) map.set(u.id, u);
+      setEmails(map);
+    } catch (e: any) {
+      // non-admin path never reaches here
+    }
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
