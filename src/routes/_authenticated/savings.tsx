@@ -106,6 +106,11 @@ function SavingsPage() {
   const [accountNo, setAccountNo] = useState("");
   const [interestRate, setInterestRate] = useState("6");
   const [openedDate, setOpenedDate] = useState(new Date().toISOString().slice(0, 10));
+  const [productType, setProductType] = useState<ProductType>("savings");
+  const [monthlyInstallment, setMonthlyInstallment] = useState("");
+  const [tenureMonths, setTenureMonths] = useState("");
+  const [principal, setPrincipal] = useState("");
+  const [productFilter, setProductFilter] = useState<ProductType | "all">("all");
   const [submitting, setSubmitting] = useState(false);
 
   // Txn form
@@ -137,13 +142,15 @@ function SavingsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return accounts;
-    return accounts.filter((a) =>
-      a.account_no.toLowerCase().includes(q) ||
-      a.member?.member_no.toLowerCase().includes(q) ||
-      a.member?.full_name.toLowerCase().includes(q),
-    );
-  }, [accounts, search]);
+    return accounts.filter((a) => {
+      if (productFilter !== "all" && a.product_type !== productFilter) return false;
+      if (!q) return true;
+      return a.account_no.toLowerCase().includes(q) ||
+        a.member?.member_no.toLowerCase().includes(q) ||
+        a.member?.full_name.toLowerCase().includes(q);
+    });
+  }, [accounts, search, productFilter]);
+
 
   const totalBalance = useMemo(
     () => accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0),
