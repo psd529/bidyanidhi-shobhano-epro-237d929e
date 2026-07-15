@@ -148,46 +148,87 @@ function ReportsPage() {
   const runFullBackup = async () => {
     setBusy("backup");
     try {
-      const [members, loans, installments, savings, savingsTxns, vouchers, entries, accounts, dividends, capital, extLoans] = await Promise.all([
-        supabase.from("members").select("*"),
-        supabase.from("loans").select("*"),
-        supabase.from("loan_installments").select("*"),
-        supabase.from("savings_accounts").select("*"),
-        supabase.from("savings_transactions").select("*"),
-        supabase.from("vouchers").select("*"),
-        supabase.from("voucher_entries").select("*"),
-        supabase.from("chart_of_accounts").select("*"),
-        supabase.from("dividends").select("*"),
-        supabase.from("capital_contributions").select("*"),
-        supabase.from("external_loans").select("*"),
-      ]);
+      const results = await Promise.all(BACKUP_TABLES.map(t => supabase.from(t as never).select("*")));
+      const data: Record<string, unknown[]> = {};
+      results.forEach((r, i) => {
+        if (r.error) throw new Error(`${BACKUP_TABLES[i]}: ${r.error.message}`);
+        data[BACKUP_TABLES[i]] = r.data ?? [];
+      });
       const backup = {
         meta: {
           app: "বিদ্যানিধি ERP",
-          version: "1.0",
+          version: "2.0",
           exported_at: new Date().toISOString(),
+          tables: BACKUP_TABLES,
         },
-        data: {
-          members: members.data ?? [],
-          loans: loans.data ?? [],
-          loan_installments: installments.data ?? [],
-          savings_accounts: savings.data ?? [],
-          savings_transactions: savingsTxns.data ?? [],
-          vouchers: vouchers.data ?? [],
-          voucher_entries: entries.data ?? [],
-          chart_of_accounts: accounts.data ?? [],
-          dividends: dividends.data ?? [],
-          capital_contributions: capital.data ?? [],
-          external_loans: extLoans.data ?? [],
-        },
+        data,
       };
       const date = new Date().toISOString().slice(0, 10);
       exportJSON(`বিদ্যানিধি-ব্যাকআপ-${date}`, backup);
-      toast.success("সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে");
+      toast.success("সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে", {
+        description: `${toBanglaNumber(Object.values(data).reduce((s, r) => s + r.length, 0))} টি রেকর্ড`,
+      });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
       setBusy(null);
+    }
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingRestore, setPendingRestore] = useState<{ data: Record<string, unknown[]>; total: number } | null>(null);
+
+  const onFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed?.data || typeof parsed.data !== "object") {
+        throw new Error("অবৈধ ব্যাকআপ ফাইল — 'data' ফিল্ড নেই");
+      }
+      const data = parsed.data as Record<string, unknown[]>;
+      const total = Object.values(data).reduce((s, r) => s + (Array.isArray(r) ? r.length : 0), 0);
+      if (total === 0) throw new Error("ফাইলে কোনো ডাটা নেই");
+      setPendingRestore({ data, total });
+    } catch (err) {
+      toast.error("ফাইল পড়া যায়নি: " + (err as Error).message);
+    }
+  };
+
+  const confirmRestore = async () => {
+    if (!pendingRestore) return;
+    setBusy("restore");
+    let restored = 0;
+    let skipped = 0;
+    try {
+      // Restore in dependency order (parents before children)
+      for (const table of BACKUP_TABLES) {
+        const rows = pendingRestore.data[table];
+        if (!Array.isArray(rows) || rows.length === 0) continue;
+        // Batch upserts (500 rows at a time)
+        for (let i = 0; i < rows.length; i += 500) {
+          const batch = rows.slice(i, i + 500);
+          const { error } = await supabase
+            .from(table as never)
+            .upsert(batch as never, { onConflict: "id" });
+          if (error) {
+            console.error(`[restore] ${table}:`, error);
+            skipped += batch.length;
+          } else {
+            restored += batch.length;
+          }
+        }
+      }
+      toast.success("রিস্টোর সম্পন্ন", {
+        description: `${toBanglaNumber(restored)} টি রেকর্ড পুনরুদ্ধার হয়েছে${skipped ? ` — ${toBanglaNumber(skipped)} টি বাদ পড়েছে (কনসোল দেখুন)` : ""}`,
+      });
+    } catch (err) {
+      toast.error("রিস্টোর ব্যর্থ: " + (err as Error).message);
+    } finally {
+      setBusy(null);
+      setPendingRestore(null);
     }
   };
 
