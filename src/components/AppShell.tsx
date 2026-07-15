@@ -73,7 +73,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           <Menu className="h-5 w-5" />
         </button>
         <p className="font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
-        <PendingSyncBadge />
+        <div className="flex items-center gap-2">
+          <OnlineStatus compact />
+          <PendingSyncBadge />
+        </div>
       </div>
 
       <div className="flex">
