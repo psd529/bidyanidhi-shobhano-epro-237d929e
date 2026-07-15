@@ -147,14 +147,16 @@ function MembersPage() {
     }
 
     if (editing) {
-      const { error } = await supabase.from("members").update(payload as never).eq("id", editing.id);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await supabase.from("members").update(payload as any).eq("id", editing.id);
       setSaving(false);
       if (error) return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
       toast.success("সদস্য আপডেট হয়েছে");
     } else {
       const { data: u } = await supabase.auth.getUser();
       payload.created_by = u.user?.id;
-      const { error } = await supabase.from("members").insert(payload as never);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await supabase.from("members").insert(payload as any);
       setSaving(false);
       if (error) {
         if (error.code === "23505")
