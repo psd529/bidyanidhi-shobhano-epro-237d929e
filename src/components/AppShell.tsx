@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
-  FileText, TrendingUp, Shield, LogOut, Menu, X,
+  FileText, TrendingUp, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
