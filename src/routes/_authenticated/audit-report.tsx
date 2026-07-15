@@ -101,7 +101,17 @@ function AuditReportPage() {
       const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0);
 
       const activeLoans = (loansAll.data ?? []).filter((r) => r.status === "active");
-      const loansReceivable = activeLoans.reduce((s, r) => s + Number(r.principal), 0);
+      const activeLoanIds = new Set(activeLoans.map((r) => r.id));
+      // Outstanding principal = sum(principal_due) − sum(paid_amount × principal_due/total_due) for active loans
+      const loansReceivable = ((instAllPrincipal.data ?? []) as any[])
+        .filter((row) => activeLoanIds.has(row.loan_id))
+        .reduce((s, row) => {
+          const principalDue = Number(row.principal_due);
+          const totalDue = Number(row.total_due) || 1;
+          const paid = Number(row.paid_amount);
+          const principalPaid = paid * (principalDue / totalDue);
+          return s + Math.max(0, principalDue - principalPaid);
+        }, 0);
 
       const externalLoansPayable = (extL.data ?? []).filter((r) => r.status === "active").reduce((s, r) => s + Number(r.principal), 0);
       const capitalBalance = (capL.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
