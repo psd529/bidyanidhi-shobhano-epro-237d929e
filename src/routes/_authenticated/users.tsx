@@ -333,3 +333,147 @@ function PermissionsDialog({ user, onClose }: { user: Profile; onClose: () => vo
     </Dialog>
   );
 }
+
+function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const create = useServerFn(adminCreateUser);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    full_name: "", email: "", password: "", phone: "", designation: "", role: "cashier" as Role,
+  });
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await create({ data: {
+        full_name: form.full_name, email: form.email, password: form.password,
+        phone: form.phone || null, designation: form.designation || null, role: form.role,
+      } });
+      toast.success("ইউজার তৈরি হয়েছে");
+      onDone();
+    } catch (e: any) { toast.error(e.message ?? "ব্যর্থ"); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>নতুন ইউজার তৈরি</DialogTitle>
+          <DialogDescription>ম্যানেজার/ক্যাশিয়ার/অ্যাডমিন অ্যাকাউন্ট তৈরি করুন</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>পূর্ণ নাম *</Label>
+            <Input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>ইমেইল *</Label>
+            <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>পাসওয়ার্ড (৮+) *</Label>
+            <Input type="text" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label>ফোন</Label>
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>পদবি</Label>
+              <Input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>ভূমিকা *</Label>
+            <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as Role })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="admin">অ্যাডমিন</SelectItem>
+                <SelectItem value="manager">ম্যানেজার</SelectItem>
+                <SelectItem value="cashier">ক্যাশিয়ার</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>বাতিল</Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "তৈরি করুন"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function EditUserDialog({ user, email, onClose, onDone }: { user: Profile; email: string; onClose: () => void; onDone: () => void }) {
+  const update = useServerFn(adminUpdateUser);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    full_name: user.full_name,
+    email,
+    phone: user.phone ?? "",
+    designation: user.designation ?? "",
+    password: "",
+  });
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const patch: any = { user_id: user.id };
+      if (form.full_name !== user.full_name) patch.full_name = form.full_name;
+      if (form.email && form.email !== email) patch.email = form.email;
+      if (form.phone !== (user.phone ?? "")) patch.phone = form.phone || null;
+      if (form.designation !== (user.designation ?? "")) patch.designation = form.designation || null;
+      if (form.password) patch.password = form.password;
+      await update({ data: patch });
+      toast.success("আপডেট হয়েছে");
+      onDone();
+    } catch (e: any) { toast.error(e.message ?? "ব্যর্থ"); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{user.full_name} — এডিট</DialogTitle>
+          <DialogDescription>নাম, ইমেইল, পাসওয়ার্ড পরিবর্তন করুন</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>পূর্ণ নাম</Label>
+            <Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>ইমেইল</Label>
+            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label>ফোন</Label>
+              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>পদবি</Label>
+              <Input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>নতুন পাসওয়ার্ড (খালি রাখলে পরিবর্তন হবে না)</Label>
+            <Input type="text" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="৮+ অক্ষর" />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>বাতিল</Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "সেভ"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
