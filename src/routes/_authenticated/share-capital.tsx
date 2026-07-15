@@ -131,10 +131,10 @@ function SharePage() {
 
   const doPrint = () => {
     const columns: ReportColumn<Share>[] = [
-      { key: "member", header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
-      { key: "txn_date", header: "তারিখ", accessor: (r) => formatBanglaDate(r.txn_date) },
-      { key: "shares", header: "শেয়ার", accessor: (r) => toBanglaNumber(r.shares), align: "right" },
-      { key: "amount", header: "টাকা", accessor: (r) => formatBDT(r.amount), align: "right" },
+      { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+      { header: "তারিখ", accessor: (r) => formatBanglaDate(r.txn_date) },
+      { header: "শেয়ার", accessor: (r) => toBanglaNumber(r.shares), align: "right" },
+      { header: "টাকা", accessor: (r) => formatBDT(r.amount), align: "right" },
     ];
     printReport({ title: "শেয়ার মূলধন", columns, rows: filtered });
   };

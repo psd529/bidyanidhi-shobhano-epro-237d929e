@@ -146,11 +146,11 @@ function InsurancePage() {
 
   const doPrint = () => {
     const columns: ReportColumn<Insurance>[] = [
-      { key: "member", header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
-      { key: "premium_date", header: "প্রিমিয়াম তারিখ", accessor: (r) => formatBanglaDate(r.premium_date) },
-      { key: "premium_amount", header: "প্রিমিয়াম", accessor: (r) => formatBDT(r.premium_amount), align: "right" },
-      { key: "claim_amount", header: "দাবি", accessor: (r) => formatBDT(r.claim_amount ?? 0), align: "right" },
-      { key: "status", header: "অবস্থা" },
+      { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+      { header: "প্রিমিয়াম তারিখ", accessor: (r) => formatBanglaDate(r.premium_date) },
+      { header: "প্রিমিয়াম", accessor: (r) => formatBDT(r.premium_amount), align: "right" },
+      { header: "দাবি", accessor: (r) => formatBDT(r.claim_amount ?? 0), align: "right" },
+      { header: "অবস্থা" },
     ];
     printReport({ title: "বীমা তালিকা", columns, rows: filtered });
   };
