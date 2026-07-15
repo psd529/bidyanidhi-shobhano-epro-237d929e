@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, TrendingUp, Shield, LogOut, Menu, X,
+  ShieldAlert, Coins, UserCog, FileClock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,14 +14,18 @@ import { toast } from "sonner";
 import { PendingSyncBadge } from "@/components/PendingSyncBadge";
 
 const nav = [
-  { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
-  { to: "/members", label: "সদস্য", icon: Users },
-  { to: "/loans", label: "ঋণ", icon: Wallet },
-  { to: "/savings", label: "সঞ্চয়", icon: PiggyBank },
-  { to: "/vouchers", label: "ভাউচার", icon: Receipt },
-  { to: "/accounts", label: "হিসাব খাত", icon: BookOpen },
-  { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp },
-  { to: "/reports", label: "রিপোর্ট", icon: FileText },
+  { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, adminOnly: false },
+  { to: "/members", label: "সদস্য", icon: Users, adminOnly: false },
+  { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
+  { to: "/savings", label: "সঞ্চয়", icon: PiggyBank, adminOnly: false },
+  { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
+  { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
+  { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp, adminOnly: false },
+  { to: "/share-capital", label: "শেয়ার মূলধন", icon: Coins, adminOnly: false },
+  { to: "/insurance", label: "বীমা", icon: ShieldAlert, adminOnly: false },
+  { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
+  { to: "/users", label: "ইউজার", icon: UserCog, adminOnly: true },
+  { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
 ] as const;
 
 type Profile = { full_name: string | null };
@@ -103,7 +108,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
             {/* Nav */}
             <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
-              {nav.map((item) => {
+              {nav.filter((i) => !i.adminOnly || roles.includes("admin")).map((item) => {
                 const active = location.pathname.startsWith(item.to);
                 return (
                   <Link
