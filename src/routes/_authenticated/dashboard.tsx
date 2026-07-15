@@ -91,6 +91,7 @@ function Dashboard() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard icon={Coins} label="হাতে নগদ" value={formatBDT(stats.cashInHand, { decimals: 0 })} tint="bg-sacred/15 text-sacred" />
         <StatCard icon={Users} label="মোট সক্রিয় সদস্য" value={toBanglaNumber(stats.members)} tint="bg-blue-500/10 text-blue-600" />
         <StatCard icon={Wallet} label="সক্রিয় ঋণ সংখ্যা" value={toBanglaNumber(stats.activeLoans)} tint="bg-emerald-500/10 text-emerald-600" />
         <StatCard icon={TrendingUp} label="ঋণ বকেয়া" value={formatBDT(stats.loanOutstanding, { decimals: 0 })} tint="bg-purple-500/10 text-purple-600" />
