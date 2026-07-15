@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -156,8 +157,10 @@ function VouchersPage() {
     setSubmitting(true);
     const voucher_no = await generateVoucherNo(vType);
     const { data: userRes } = await supabase.auth.getUser();
+    const voucherId = crypto.randomUUID();
 
-    const { data: v, error: vErr } = await supabase.from("vouchers").insert({
+    const vRes = await insertOrQueue("vouchers", {
+      id: voucherId,
       voucher_no,
       voucher_type: vType,
       voucher_date: vDate,
@@ -165,24 +168,25 @@ function VouchersPage() {
       narration: vNarration || null,
       total_amount: totals.dr,
       created_by: userRes.user?.id ?? null,
-    }).select().single();
+    }, { invalidate: ["vouchers"] });
 
-    if (vErr || !v) { setSubmitting(false); toast.error(vErr?.message ?? "ব্যর্থ"); return; }
+    if (!vRes.ok) { setSubmitting(false); toast.error(vRes.error); return; }
 
     const entries = validLines.map((l) => ({
-      voucher_id: v.id,
+      voucher_id: voucherId,
       account_id: l.account_id,
       debit: Number(l.debit) || 0,
       credit: Number(l.credit) || 0,
       narration: l.narration || null,
     }));
-    const { error: eErr } = await supabase.from("voucher_entries").insert(entries);
+    const eRes = await insertOrQueue("voucher_entries", entries, { invalidate: ["vouchers"] });
     setSubmitting(false);
-    if (eErr) {
-      await supabase.from("vouchers").delete().eq("id", v.id);
-      toast.error(eErr.message); return;
+    if (!eRes.ok) {
+      // Rollback voucher header if we saved it online.
+      if (!vRes.queued) await supabase.from("vouchers").delete().eq("id", voucherId);
+      toast.error(eRes.error); return;
     }
-    toast.success(`ভাউচার ${voucher_no} সংরক্ষিত`);
+    offlineToast(toast, `ভাউচার ${voucher_no} সংরক্ষিত`, vRes.queued || eRes.queued);
     setDialog(false);
     resetForm();
     load();

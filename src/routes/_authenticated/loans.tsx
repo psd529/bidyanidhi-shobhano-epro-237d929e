@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -339,7 +340,7 @@ function LoanForm({
     }
     setSaving(true);
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("loans").insert({
+    const res = await insertOrQueue("loans", {
       loan_no: form.loan_no,
       member_id: parsed.data.member_id,
       principal: parsed.data.principal,
@@ -353,13 +354,13 @@ function LoanForm({
       guarantor_phone: parsed.data.guarantor_phone || null,
       status: "pending",
       created_by: u.user?.id ?? null,
-    });
+    }, { invalidate: ["loans"] });
     setSaving(false);
-    if (error) {
-      toast.error(error.message);
+    if (!res.ok) {
+      toast.error(res.error);
       return;
     }
-    toast.success("ঋণ আবেদন যুক্ত হয়েছে");
+    offlineToast(toast, "ঋণ আবেদন যুক্ত হয়েছে", res.queued);
     onSaved();
     onClose();
   };
@@ -491,16 +492,13 @@ function LoanDetail({
     const { data: u } = await supabase.auth.getUser();
 
     // Update loan status
-    const { error: e1 } = await supabase
-      .from("loans")
-      .update({
-        status: "active",
-        disburse_date: today,
-        approved_at: new Date().toISOString(),
-        approved_by: u.user?.id ?? null,
-      })
-      .eq("id", loan.id);
-    if (e1) { toast.error(e1.message); setBusy(false); return; }
+    const upd = await updateOrQueue("loans", { id: loan.id }, {
+      status: "active",
+      disburse_date: today,
+      approved_at: new Date().toISOString(),
+      approved_by: u.user?.id ?? null,
+    }, { invalidate: ["loans"] });
+    if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
 
     // Generate installments
     const calc = calcLoan(
@@ -521,32 +519,29 @@ function LoanDetail({
         total_due: Number(calc.installment.toFixed(2)),
       };
     });
-    const { error: e2 } = await supabase.from("loan_installments").insert(rows);
+    const res = await insertOrQueue("loan_installments", rows, { invalidate: ["loan_installments", "loans"] });
     setBusy(false);
-    if (e2) { toast.error(e2.message); return; }
-    toast.success("ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন");
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, "ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন", res.queued);
     onChanged();
     loadInst();
   };
 
   const payInstallment = async (i: Installment) => {
     if (!isManager) return;
-    const { error } = await supabase
-      .from("loan_installments")
-      .update({
-        paid_amount: i.total_due,
-        paid_date: new Date().toISOString().slice(0, 10),
-        is_paid: true,
-      })
-      .eq("id", i.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(`কিস্তি ${toBanglaNumber(i.installment_no)} আদায় হয়েছে`);
+    const res = await updateOrQueue("loan_installments", { id: i.id }, {
+      paid_amount: i.total_due,
+      paid_date: new Date().toISOString().slice(0, 10),
+      is_paid: true,
+    }, { invalidate: ["loan_installments"] });
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, `কিস্তি ${toBanglaNumber(i.installment_no)} আদায় হয়েছে`, res.queued);
     loadInst();
 
     // If all paid, close loan
     const remaining = inst.filter((x) => x.id !== i.id && !x.is_paid).length;
     if (remaining === 0) {
-      await supabase.from("loans").update({ status: "closed" }).eq("id", loan.id);
+      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
       onChanged();
     }
   };
