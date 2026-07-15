@@ -176,28 +176,46 @@ function SavingsPage() {
     setAccountNo("");
     setInterestRate("6");
     setOpenedDate(new Date().toISOString().slice(0, 10));
+    setProductType("savings");
+    setMonthlyInstallment("");
+    setTenureMonths("");
+    setPrincipal("");
   };
 
   const handleOpen = async () => {
+    const tenure = tenureMonths ? Number(tenureMonths) : null;
+    const maturity = tenure && openedDate
+      ? new Date(new Date(openedDate).setMonth(new Date(openedDate).getMonth() + tenure)).toISOString().slice(0, 10)
+      : null;
     const parsed = openSchema.safeParse({
       member_id: memberId,
       account_no: accountNo,
       interest_rate: Number(interestRate),
       opened_date: openedDate,
+      product_type: productType,
+      monthly_installment: productType === "dps" && monthlyInstallment ? Number(monthlyInstallment) : null,
+      tenure_months: productType !== "savings" ? tenure : null,
+      maturity_date: productType !== "savings" ? maturity : null,
+      principal: productType === "fdr" && principal ? Number(principal) : null,
     });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0].message);
       return;
     }
+    // FDR: initial balance = principal (deposited at opening)
+    const insertData = productType === "fdr" && parsed.data.principal
+      ? { ...parsed.data, balance: parsed.data.principal }
+      : parsed.data;
     setSubmitting(true);
-    const res = await insertOrQueue("savings_accounts", parsed.data, { invalidate: ["savings_accounts"] });
+    const res = await insertOrQueue("savings_accounts", insertData, { invalidate: ["savings_accounts"] });
     setSubmitting(false);
     if (!res.ok) { toast.error(res.error); return; }
-    offlineToast(toast, "সঞ্চয় অ্যাকাউন্ট খোলা হয়েছে", res.queued);
+    offlineToast(toast, `${productLabel[productType]} অ্যাকাউন্ট খোলা হয়েছে`, res.queued);
     setOpenDialog(false);
     resetOpenForm();
     loadAll();
   };
+
 
   const resetTxnForm = () => {
     setTxnAmount("");
