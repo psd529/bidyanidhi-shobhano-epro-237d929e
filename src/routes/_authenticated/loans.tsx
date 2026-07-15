@@ -522,10 +522,10 @@ function LoanDetail({
         total_due: Number(calc.installment.toFixed(2)),
       };
     });
-    const { error: e2 } = await supabase.from("loan_installments").insert(rows);
+    const res = await insertOrQueue("loan_installments", rows, { invalidate: ["loan_installments", "loans"] });
     setBusy(false);
-    if (e2) { toast.error(e2.message); return; }
-    toast.success("ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন");
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, "ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন", res.queued);
     onChanged();
     loadInst();
   };
