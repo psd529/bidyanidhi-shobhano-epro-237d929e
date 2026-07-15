@@ -101,10 +101,12 @@ export async function deleteOrQueue(
   }
 }
 
-export function offlineToast(t: { success: (m: string, opts?: unknown) => void }, onlineMsg: string, queued: boolean) {
+import { toast as sonnerToast } from "sonner";
+
+export function offlineToast(_t: typeof sonnerToast, onlineMsg: string, queued: boolean) {
   if (queued) {
-    t.success(onlineMsg, { description: "অফলাইন — নেট এলে অটো সিঙ্ক হবে" } as unknown);
+    sonnerToast.success(onlineMsg, { description: "অফলাইন — নেট এলে অটো সিঙ্ক হবে" });
   } else {
-    t.success(onlineMsg);
+    sonnerToast.success(onlineMsg);
   }
 }
