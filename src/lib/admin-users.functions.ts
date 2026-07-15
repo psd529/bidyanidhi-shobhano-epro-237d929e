@@ -89,7 +89,7 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, authPatch);
       if (error) throw new Error(error.message);
     }
-    const profilePatch: Record<string, unknown> = {};
+    const profilePatch: { full_name?: string; phone?: string | null; designation?: string | null } = {};
     if (data.full_name !== undefined) profilePatch.full_name = data.full_name;
     if (data.phone !== undefined) profilePatch.phone = data.phone;
     if (data.designation !== undefined) profilePatch.designation = data.designation;
