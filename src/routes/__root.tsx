@@ -147,6 +147,8 @@ function RootComponent() {
   useEffect(() => {
     // Register service worker (guarded — only in prod on deployed origin).
     registerPWA();
+    // Auto-flush offline write queue when connection returns.
+    wireQueueAutoFlush(queryClient);
 
     // Persist react-query cache to localStorage so screens render offline
     // from the last successful fetch.
