@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/dividends")({
 });
 
 type Member = { id: string; member_no: string; full_name: string };
-type Share = { id: string; member_id: string; amount: number; is_active: boolean };
+
 type Dividend = {
   id: string;
   member_id: string;
