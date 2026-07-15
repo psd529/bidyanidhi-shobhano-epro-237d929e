@@ -1,11 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck, Upload, AlertTriangle } from "lucide-react";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
 import { printReport, exportCSV, exportJSON, type ReportColumn } from "@/lib/reports";
 import { toast } from "sonner";
@@ -16,6 +20,25 @@ export const Route = createFileRoute("/_authenticated/reports")({
 });
 
 type ReportKey = "members" | "loans" | "savings" | "vouchers";
+
+// Parents first, then children — order matters for restore (FK dependencies)
+const BACKUP_TABLES = [
+  "chart_of_accounts",
+  "members",
+  "savings_accounts",
+  "savings_transactions",
+  "loans",
+  "loan_installments",
+  "external_loans",
+  "external_loan_installments",
+  "vouchers",
+  "voucher_entries",
+  "income_entries",
+  "expense_entries",
+  "capital_contributions",
+  "dividends",
+  "closing_periods",
+] as const;
 
 function ReportsPage() {
   const { isAdmin } = useUserRoles();
@@ -144,46 +167,87 @@ function ReportsPage() {
   const runFullBackup = async () => {
     setBusy("backup");
     try {
-      const [members, loans, installments, savings, savingsTxns, vouchers, entries, accounts, dividends, capital, extLoans] = await Promise.all([
-        supabase.from("members").select("*"),
-        supabase.from("loans").select("*"),
-        supabase.from("loan_installments").select("*"),
-        supabase.from("savings_accounts").select("*"),
-        supabase.from("savings_transactions").select("*"),
-        supabase.from("vouchers").select("*"),
-        supabase.from("voucher_entries").select("*"),
-        supabase.from("chart_of_accounts").select("*"),
-        supabase.from("dividends").select("*"),
-        supabase.from("capital_contributions").select("*"),
-        supabase.from("external_loans").select("*"),
-      ]);
+      const results = await Promise.all(BACKUP_TABLES.map(t => supabase.from(t as never).select("*")));
+      const data: Record<string, unknown[]> = {};
+      results.forEach((r, i) => {
+        if (r.error) throw new Error(`${BACKUP_TABLES[i]}: ${r.error.message}`);
+        data[BACKUP_TABLES[i]] = r.data ?? [];
+      });
       const backup = {
         meta: {
           app: "বিদ্যানিধি ERP",
-          version: "1.0",
+          version: "2.0",
           exported_at: new Date().toISOString(),
+          tables: BACKUP_TABLES,
         },
-        data: {
-          members: members.data ?? [],
-          loans: loans.data ?? [],
-          loan_installments: installments.data ?? [],
-          savings_accounts: savings.data ?? [],
-          savings_transactions: savingsTxns.data ?? [],
-          vouchers: vouchers.data ?? [],
-          voucher_entries: entries.data ?? [],
-          chart_of_accounts: accounts.data ?? [],
-          dividends: dividends.data ?? [],
-          capital_contributions: capital.data ?? [],
-          external_loans: extLoans.data ?? [],
-        },
+        data,
       };
       const date = new Date().toISOString().slice(0, 10);
       exportJSON(`বিদ্যানিধি-ব্যাকআপ-${date}`, backup);
-      toast.success("সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে");
+      toast.success("সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে", {
+        description: `${toBanglaNumber(Object.values(data).reduce((s, r) => s + r.length, 0))} টি রেকর্ড`,
+      });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {
       setBusy(null);
+    }
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingRestore, setPendingRestore] = useState<{ data: Record<string, unknown[]>; total: number } | null>(null);
+
+  const onFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed?.data || typeof parsed.data !== "object") {
+        throw new Error("অবৈধ ব্যাকআপ ফাইল — 'data' ফিল্ড নেই");
+      }
+      const data = parsed.data as Record<string, unknown[]>;
+      const total = Object.values(data).reduce((s, r) => s + (Array.isArray(r) ? r.length : 0), 0);
+      if (total === 0) throw new Error("ফাইলে কোনো ডাটা নেই");
+      setPendingRestore({ data, total });
+    } catch (err) {
+      toast.error("ফাইল পড়া যায়নি: " + (err as Error).message);
+    }
+  };
+
+  const confirmRestore = async () => {
+    if (!pendingRestore) return;
+    setBusy("restore");
+    let restored = 0;
+    let skipped = 0;
+    try {
+      // Restore in dependency order (parents before children)
+      for (const table of BACKUP_TABLES) {
+        const rows = pendingRestore.data[table];
+        if (!Array.isArray(rows) || rows.length === 0) continue;
+        // Batch upserts (500 rows at a time)
+        for (let i = 0; i < rows.length; i += 500) {
+          const batch = rows.slice(i, i + 500);
+          const { error } = await supabase
+            .from(table as never)
+            .upsert(batch as never, { onConflict: "id" });
+          if (error) {
+            console.error(`[restore] ${table}:`, error);
+            skipped += batch.length;
+          } else {
+            restored += batch.length;
+          }
+        }
+      }
+      toast.success("রিস্টোর সম্পন্ন", {
+        description: `${toBanglaNumber(restored)} টি রেকর্ড পুনরুদ্ধার হয়েছে${skipped ? ` — ${toBanglaNumber(skipped)} টি বাদ পড়েছে (কনসোল দেখুন)` : ""}`,
+      });
+    } catch (err) {
+      toast.error("রিস্টোর ব্যর্থ: " + (err as Error).message);
+    } finally {
+      setBusy(null);
+      setPendingRestore(null);
     }
   };
 
@@ -271,6 +335,71 @@ function ReportsPage() {
           </div>
         </CardContent>
       </Card>
+
+
+
+      {/* Restore */}
+      <Card className="mt-4 border-destructive/30 bg-destructive/5">
+        <CardHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-destructive/15">
+              <Upload className="h-5 w-5 text-destructive" />
+            </div>
+            <div>
+              <CardTitle className="text-base">ব্যাকআপ থেকে রিস্টোর</CardTitle>
+              <p className="text-xs text-muted-foreground">JSON ব্যাকআপ ফাইল থেকে ডাটা পুনরুদ্ধার — সাবধানে ব্যবহার করুন</p>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2 text-xs text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
+              <span>একই ID এর রেকর্ড আপডেট হবে, নতুন রেকর্ড যুক্ত হবে। এই কাজ undo করা যাবে না।</span>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={onFilePicked}
+            />
+            <Button
+              variant="destructive"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={busy === "restore" || !isAdmin}
+              title={!isAdmin ? "শুধু অ্যাডমিন" : ""}
+            >
+              {busy === "restore"
+                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                : <Upload className="mr-2 h-4 w-4" />}
+              JSON ফাইল বাছাই করুন
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={!!pendingRestore} onOpenChange={(o) => !o && setPendingRestore(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>রিস্টোর নিশ্চিত করবেন?</AlertDialogTitle>
+            <AlertDialogDescription>
+              এই ফাইল থেকে <b>{toBanglaNumber(pendingRestore?.total ?? 0)}</b> টি রেকর্ড পুনরুদ্ধার হবে।
+              একই ID এর বর্তমান ডাটা <b>overwrite</b> হবে। এই কাজ ফিরিয়ে আনা যাবে না।
+              নিশ্চিত হলে "রিস্টোর করুন" চাপুন।
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>বাতিল</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmRestore}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              রিস্টোর করুন
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
