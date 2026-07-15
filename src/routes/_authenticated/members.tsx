@@ -279,6 +279,7 @@ function MembersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-12">ছবি</TableHead>
                   <TableHead>সদস্য নং</TableHead>
                   <TableHead>নাম</TableHead>
                   <TableHead>পিতা/স্বামী</TableHead>
@@ -291,6 +292,19 @@ function MembersPage() {
               <TableBody>
                 {filtered.map((m) => (
                   <TableRow key={m.id}>
+                    <TableCell>
+                      {photos[m.id] ? (
+                        <img
+                          src={photos[m.id]}
+                          alt={m.full_name}
+                          className="h-9 w-9 rounded-full object-cover ring-1 ring-primary/20"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                          {m.full_name.slice(0, 1)}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-mono text-xs">{m.member_no}</TableCell>
                     <TableCell className="font-medium">{m.full_name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
