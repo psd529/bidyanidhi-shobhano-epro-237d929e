@@ -134,7 +134,7 @@ function UsersPage() {
       <PageHeader
         title="ইউজার, ভূমিকা ও পারমিশন"
         subtitle="নতুন ম্যানেজার/ক্যাশিয়ার তৈরি করুন, পাসওয়ার্ড রিসেট করুন এবং মডিউল-পারমিশন সেট করুন"
-        actions={
+        action={
           <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5">
             <UserPlus className="h-4 w-4" /> নতুন ইউজার
           </Button>
