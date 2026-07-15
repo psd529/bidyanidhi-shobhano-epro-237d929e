@@ -316,6 +316,20 @@ function SavingsPage() {
         </CardContent></Card>
       </div>
 
+      {/* Product filter tabs */}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {(["all", "savings", "dps", "fdr"] as const).map((p) => (
+          <Button
+            key={p}
+            size="sm"
+            variant={productFilter === p ? "default" : "outline"}
+            onClick={() => setProductFilter(p)}
+          >
+            {p === "all" ? "সব প্রকার" : productLabel[p]}
+          </Button>
+        ))}
+      </div>
+
       {/* Search */}
       <div className="mb-4 relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -326,6 +340,7 @@ function SavingsPage() {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
 
       {/* Table */}
       <Card>
