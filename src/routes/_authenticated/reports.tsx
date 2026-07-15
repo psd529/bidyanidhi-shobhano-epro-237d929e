@@ -1,21 +1,286 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AppShell, PageHeader } from "@/components/AppShell";
-import { Card, CardContent } from "@/components/ui/card";
-import { Construction } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck } from "lucide-react";
+import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
+import { printReport, exportCSV, exportJSON, type ReportColumn } from "@/lib/reports";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/reports")({
-  head: () => ({ meta: [{ title: "রিপোর্ট — বিদ্যানিধি ERP" }] }),
-  component: () => (
+  head: () => ({ meta: [{ title: "রিপোর্ট ও ব্যাকআপ — বিদ্যানিধি ERP" }] }),
+  component: ReportsPage,
+});
+
+type ReportKey = "members" | "loans" | "savings" | "vouchers";
+
+function ReportsPage() {
+  const { isAdmin } = useUserRoles();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [counts, setCounts] = useState({ members: 0, loans: 0, savings: 0, vouchers: 0 });
+
+  useEffect(() => {
+    (async () => {
+      const [m, l, s, v] = await Promise.all([
+        supabase.from("members").select("id", { count: "exact", head: true }),
+        supabase.from("loans").select("id", { count: "exact", head: true }),
+        supabase.from("savings_accounts").select("id", { count: "exact", head: true }),
+        supabase.from("vouchers").select("id", { count: "exact", head: true }),
+      ]);
+      setCounts({
+        members: m.count ?? 0, loans: l.count ?? 0,
+        savings: s.count ?? 0, vouchers: v.count ?? 0,
+      });
+    })();
+  }, []);
+
+  const runReport = async (key: ReportKey, mode: "print" | "csv") => {
+    setBusy(`${key}-${mode}`);
+    try {
+      if (key === "members") {
+        const { data, error } = await supabase.from("members").select("*").order("member_no");
+        if (error) throw error;
+        const cols: ReportColumn<typeof data[number]>[] = [
+          { header: "সদস্য নং", accessor: (r) => r.member_no },
+          { header: "নাম", accessor: (r) => r.full_name },
+          { header: "পিতা", accessor: (r) => r.father_name ?? "—" },
+          { header: "ফোন", accessor: (r) => r.phone ?? "—" },
+          { header: "যোগদান", accessor: (r) => formatBanglaDate(r.join_date) },
+          { header: "স্ট্যাটাস", accessor: (r) => statusLabel(r.status) },
+        ];
+        if (mode === "print") {
+          printReport({
+            title: "সদস্য তালিকা",
+            subtitle: `মোট সদস্য: ${toBanglaNumber(data?.length ?? 0)}`,
+            columns: cols, rows: data ?? [],
+          });
+        } else {
+          exportCSV("সদস্য-তালিকা", cols, data ?? []);
+        }
+      } else if (key === "loans") {
+        const { data, error } = await supabase
+          .from("loans")
+          .select("*, member:members(member_no, full_name)")
+          .order("loan_no");
+        if (error) throw error;
+        const cols: ReportColumn<typeof data[number]>[] = [
+          { header: "ঋণ নং", accessor: (r) => r.loan_no },
+          { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+          { header: "মূলধন", accessor: (r) => formatBDT(Number(r.principal_amount)), align: "right" },
+          { header: "মেয়াদ", accessor: (r) => `${toBanglaNumber(r.term_months)} মাস` },
+          { header: "মাসিক", accessor: (r) => formatBDT(Number(r.monthly_installment)), align: "right" },
+          { header: "স্ট্যাটাস", accessor: (r) => loanStatusLabel(r.status) },
+        ];
+        const total = (data ?? []).reduce((s, r) => s + Number(r.principal_amount), 0);
+        if (mode === "print") {
+          printReport({
+            title: "ঋণ স্টেটমেন্ট",
+            subtitle: `মোট ঋণ: ${toBanglaNumber(data?.length ?? 0)}`,
+            columns: cols, rows: data ?? [],
+            totals: [{ label: "মোট মূলধন", value: formatBDT(total) }],
+          });
+        } else {
+          exportCSV("ঋণ-তালিকা", cols, data ?? []);
+        }
+      } else if (key === "savings") {
+        const { data, error } = await supabase
+          .from("savings_accounts")
+          .select("*, member:members(member_no, full_name)")
+          .order("account_no");
+        if (error) throw error;
+        const cols: ReportColumn<typeof data[number]>[] = [
+          { header: "অ্যাকাউন্ট", accessor: (r) => r.account_no },
+          { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+          { header: "খোলার তারিখ", accessor: (r) => formatBanglaDate(r.opened_date) },
+          { header: "সুদ হার", accessor: (r) => `${toBanglaNumber(r.interest_rate)}%` },
+          { header: "ব্যালেন্স", accessor: (r) => formatBDT(Number(r.balance)), align: "right" },
+        ];
+        const total = (data ?? []).reduce((s, r) => s + Number(r.balance), 0);
+        if (mode === "print") {
+          printReport({
+            title: "সঞ্চয় স্টেটমেন্ট",
+            subtitle: `মোট অ্যাকাউন্ট: ${toBanglaNumber(data?.length ?? 0)}`,
+            columns: cols, rows: data ?? [],
+            totals: [{ label: "মোট সঞ্চয়", value: formatBDT(total) }],
+          });
+        } else {
+          exportCSV("সঞ্চয়-তালিকা", cols, data ?? []);
+        }
+      } else if (key === "vouchers") {
+        const { data, error } = await supabase
+          .from("vouchers")
+          .select("*")
+          .order("voucher_date", { ascending: false });
+        if (error) throw error;
+        const cols: ReportColumn<typeof data[number]>[] = [
+          { header: "নং", accessor: (r) => r.voucher_no },
+          { header: "তারিখ", accessor: (r) => formatBanglaDate(r.voucher_date) },
+          { header: "ধরন", accessor: (r) => voucherTypeLabel(r.voucher_type) },
+          { header: "বিবরণ", accessor: (r) => r.narration ?? "—" },
+          { header: "পরিমাণ", accessor: (r) => formatBDT(Number(r.total_amount)), align: "right" },
+        ];
+        const total = (data ?? []).reduce((s, r) => s + Number(r.total_amount), 0);
+        if (mode === "print") {
+          printReport({
+            title: "ভাউচার রেজিস্টার",
+            subtitle: `মোট ভাউচার: ${toBanglaNumber(data?.length ?? 0)}`,
+            columns: cols, rows: data ?? [],
+            totals: [{ label: "মোট পরিমাণ", value: formatBDT(total) }],
+          });
+        } else {
+          exportCSV("ভাউচার-তালিকা", cols, data ?? []);
+        }
+      }
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runFullBackup = async () => {
+    setBusy("backup");
+    try {
+      const [members, loans, installments, savings, savingsTxns, vouchers, entries, accounts, shares, dividends, insurance] = await Promise.all([
+        supabase.from("members").select("*"),
+        supabase.from("loans").select("*"),
+        supabase.from("loan_installments").select("*"),
+        supabase.from("savings_accounts").select("*"),
+        supabase.from("savings_transactions").select("*"),
+        supabase.from("vouchers").select("*"),
+        supabase.from("voucher_entries").select("*"),
+        supabase.from("chart_of_accounts").select("*"),
+        supabase.from("share_capital").select("*"),
+        supabase.from("dividends").select("*"),
+        supabase.from("insurance").select("*"),
+      ]);
+      const backup = {
+        meta: {
+          app: "বিদ্যানিধি ERP",
+          version: "1.0",
+          exported_at: new Date().toISOString(),
+        },
+        data: {
+          members: members.data ?? [],
+          loans: loans.data ?? [],
+          loan_installments: installments.data ?? [],
+          savings_accounts: savings.data ?? [],
+          savings_transactions: savingsTxns.data ?? [],
+          vouchers: vouchers.data ?? [],
+          voucher_entries: entries.data ?? [],
+          chart_of_accounts: accounts.data ?? [],
+          share_capital: shares.data ?? [],
+          dividends: dividends.data ?? [],
+          insurance: insurance.data ?? [],
+        },
+      };
+      const date = new Date().toISOString().slice(0, 10);
+      exportJSON(`বিদ্যানিধি-ব্যাকআপ-${date}`, backup);
+      toast.success("সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const reports = [
+    { key: "members" as const, title: "সদস্য তালিকা", desc: "সব নিবন্ধিত সদস্যের বিবরণ", icon: Users, count: counts.members },
+    { key: "loans" as const, title: "ঋণ স্টেটমেন্ট", desc: "সব ঋণের সারাংশ ও স্ট্যাটাস", icon: Wallet, count: counts.loans },
+    { key: "savings" as const, title: "সঞ্চয় স্টেটমেন্ট", desc: "সঞ্চয় অ্যাকাউন্ট ও ব্যালেন্স", icon: PiggyBank, count: counts.savings },
+    { key: "vouchers" as const, title: "ভাউচার রেজিস্টার", desc: "সব ভাউচারের রেজিস্টার", icon: Receipt, count: counts.vouchers },
+  ];
+
+  return (
     <AppShell title="রিপোর্ট">
-      <PageHeader title="রিপোর্ট" subtitle="PDF রিপোর্ট, লেজার, ট্রায়াল ব্যালেন্স" />
-      <Card className="border-dashed border-border/60 bg-card/60">
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-sacred/10">
-            <Construction className="h-6 w-6 text-sacred" />
+      <PageHeader title="রিপোর্ট ও ব্যাকআপ" subtitle="PDF এক্সপোর্ট, CSV ডাউনলোড ও পূর্ণ ডাটা ব্যাকআপ" />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {reports.map((r) => (
+          <Card key={r.key}>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sacred/10">
+                  <r.icon className="h-5 w-5 text-sacred" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">{r.title}</CardTitle>
+                  <p className="text-xs text-muted-foreground">{r.desc}</p>
+                </div>
+              </div>
+              <Badge variant="secondary">{toBanglaNumber(r.count)}</Badge>
+            </CardHeader>
+            <CardContent className="flex gap-2 pt-2">
+              <Button
+                size="sm" variant="outline" className="flex-1"
+                onClick={() => runReport(r.key, "print")}
+                disabled={busy === `${r.key}-print`}
+              >
+                {busy === `${r.key}-print`
+                  ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  : <Printer className="mr-1.5 h-3.5 w-3.5" />}
+                প্রিন্ট / PDF
+              </Button>
+              <Button
+                size="sm" variant="outline" className="flex-1"
+                onClick={() => runReport(r.key, "csv")}
+                disabled={busy === `${r.key}-csv`}
+              >
+                {busy === `${r.key}-csv`
+                  ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  : <Download className="mr-1.5 h-3.5 w-3.5" />}
+                CSV
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Backup */}
+      <Card className="mt-6 border-sacred/30 bg-sacred/5">
+        <CardHeader>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sacred/20">
+              <Database className="h-5 w-5 text-sacred" />
+            </div>
+            <div>
+              <CardTitle className="text-base">সম্পূর্ণ ডাটা ব্যাকআপ</CardTitle>
+              <p className="text-xs text-muted-foreground">সব টেবিলের JSON এক্সপোর্ট — নিরাপদ স্থানে সংরক্ষণ করুন</p>
+            </div>
           </div>
-          <p className="mt-4 font-display text-lg font-bold text-foreground">রিপোর্ট মডিউল শীঘ্রই আসছে</p>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-sacred" />
+              সদস্য, ঋণ, কিস্তি, সঞ্চয়, লেনদেন, ভাউচার, খাত সহ সব ডাটা
+            </div>
+            <Button
+              onClick={runFullBackup}
+              disabled={busy === "backup" || !isAdmin}
+              title={!isAdmin ? "শুধু অ্যাডমিন" : ""}
+            >
+              {busy === "backup"
+                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                : <FileText className="mr-2 h-4 w-4" />}
+              JSON ব্যাকআপ ডাউনলোড
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </AppShell>
-  ),
-});
+  );
+}
+
+function statusLabel(s: string): string {
+  return ({ active: "সক্রিয়", inactive: "নিষ্ক্রিয়", suspended: "স্থগিত", closed: "বন্ধ" } as Record<string, string>)[s] ?? s;
+}
+function loanStatusLabel(s: string): string {
+  return ({ pending: "অপেক্ষমাণ", active: "সক্রিয়", closed: "পরিশোধিত", defaulted: "খেলাপি", written_off: "মাফ" } as Record<string, string>)[s] ?? s;
+}
+function voucherTypeLabel(s: string): string {
+  return ({ receipt: "রসিদ", payment: "পেমেন্ট", journal: "জার্নাল", contra: "কন্ট্রা" } as Record<string, string>)[s] ?? s;
+}
