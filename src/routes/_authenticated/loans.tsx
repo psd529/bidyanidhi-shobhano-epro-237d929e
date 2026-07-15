@@ -492,16 +492,13 @@ function LoanDetail({
     const { data: u } = await supabase.auth.getUser();
 
     // Update loan status
-    const { error: e1 } = await supabase
-      .from("loans")
-      .update({
-        status: "active",
-        disburse_date: today,
-        approved_at: new Date().toISOString(),
-        approved_by: u.user?.id ?? null,
-      })
-      .eq("id", loan.id);
-    if (e1) { toast.error(e1.message); setBusy(false); return; }
+    const upd = await updateOrQueue("loans", { id: loan.id }, {
+      status: "active",
+      disburse_date: today,
+      approved_at: new Date().toISOString(),
+      approved_by: u.user?.id ?? null,
+    }, { invalidate: ["loans"] });
+    if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
 
     // Generate installments
     const calc = calcLoan(
