@@ -98,6 +98,10 @@ function MembersPage() {
   const [editing, setEditing] = useState<Member | null>(null);
   const [deleting, setDeleting] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [photoDraft, setPhotoDraft] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
     setLoading(true);
@@ -106,7 +110,9 @@ function MembersPage() {
       .select("*")
       .order("created_at", { ascending: false });
     if (error) toast.error("সদস্য লোড ব্যর্থ: " + error.message);
-    setMembers((data ?? []) as Member[]);
+    const list = (data ?? []) as Member[];
+    setMembers(list);
+    setPhotos(await loadMemberPhotos(list.map((m) => m.id)));
     setLoading(false);
   };
 
@@ -116,7 +122,13 @@ function MembersPage() {
       .channel("members-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => load())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const unsubPhotos = subscribePhotos(() => {
+      setMembers((cur) => {
+        loadMemberPhotos(cur.map((m) => m.id)).then(setPhotos);
+        return cur;
+      });
+    });
+    return () => { supabase.removeChannel(channel); unsubPhotos(); };
   }, []);
 
   const filtered = useMemo(() => {
@@ -131,8 +143,34 @@ function MembersPage() {
     );
   }, [members, search]);
 
-  const openNew = () => { setEditing(null); setDialogOpen(true); };
-  const openEdit = (m: Member) => { setEditing(m); setDialogOpen(true); };
+  const openNew = () => {
+    setEditing(null);
+    setPhotoDraft(null);
+    setDialogOpen(true);
+  };
+  const openEdit = async (m: Member) => {
+    setEditing(m);
+    setPhotoDraft((await getMemberPhoto(m.id)) ?? null);
+    setDialogOpen(true);
+  };
+
+  const handlePickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("ছবি ফাইল দিন");
+    setPhotoBusy(true);
+    try {
+      // Compress preview immediately
+      const { compressImage } = await import("@/lib/member-photos");
+      const dataUrl = await compressImage(file);
+      setPhotoDraft(dataUrl);
+    } catch (err) {
+      toast.error("ছবি প্রসেস ব্যর্থ: " + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -154,9 +192,20 @@ function MembersPage() {
       const res = await updateOrQueue("members", { id: editing.id }, payload, { invalidate: ["members"] });
       setSaving(false);
       if (!res.ok) return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
+      // Save/remove photo locally (IndexedDB only)
+      if (photoDraft) {
+        await saveMemberPhoto(editing.id, await (await fetch(photoDraft)).blob());
+      } else {
+        await deleteMemberPhoto(editing.id);
+      }
       offlineToast(toast, "সদস্য আপডেট হয়েছে", res.queued);
     } else {
       const { data: u } = await supabase.auth.getUser();
+      // Generate client-side id so we can key the local photo before server round-trip.
+      const newId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      payload.id = newId;
       payload.created_by = u.user?.id;
       const res = await insertOrQueue("members", payload, { invalidate: ["members"] });
       setSaving(false);
@@ -165,8 +214,12 @@ function MembersPage() {
           return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
         return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
       }
+      if (photoDraft) {
+        await saveMemberPhoto(newId, await (await fetch(photoDraft)).blob());
+      }
       offlineToast(toast, "নতুন সদস্য যুক্ত হয়েছে", res.queued);
     }
+    setPhotoDraft(null);
     setDialogOpen(false);
   };
 
@@ -174,9 +227,11 @@ function MembersPage() {
     if (!deleting) return;
     const res = await deleteOrQueue("members", { id: deleting.id }, { invalidate: ["members"] });
     if (!res.ok) return toast.error("ডিলিট ব্যর্থ: " + res.error);
+    await deleteMemberPhoto(deleting.id);
     offlineToast(toast, "সদস্য ডিলিট হয়েছে", res.queued);
     setDeleting(null);
   };
+
 
   return (
     <AppShell title="সদস্য">
