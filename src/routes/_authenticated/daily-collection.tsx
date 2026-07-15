@@ -60,8 +60,8 @@ function DailyCollectionPage() {
   });
 
   useEffect(() => {
-    supabase.from("members").select("id, member_code, full_name")
-      .eq("status", "active").order("member_code")
+    supabase.from("members").select("id, member_no, full_name")
+      .eq("status", "active").order("member_no")
       .then(({ data }) => setMembers((data ?? []) as Member[]));
   }, []);
 
@@ -71,7 +71,7 @@ function DailyCollectionPage() {
       setLoadingMember(true);
       const [s, l] = await Promise.all([
         supabase.from("savings_accounts").select("id, balance").eq("member_id", memberId).maybeSingle(),
-        supabase.from("loans").select("id, loan_no, principal_amount, total_installments, loan_sequence")
+        supabase.from("loans").select("id, loan_no, total_installments, loan_sequence")
           .eq("member_id", memberId).eq("status", "active")
           .order("created_at", { ascending: false }).limit(1).maybeSingle(),
       ]);
@@ -216,7 +216,7 @@ function DailyCollectionPage() {
                 <SelectContent className="max-h-72">
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
-                      {toBanglaNumber(m.member_code)} — {m.full_name}
+                      {toBanglaNumber(m.member_no)} — {m.full_name}
                     </SelectItem>
                   ))}
                 </SelectContent>
