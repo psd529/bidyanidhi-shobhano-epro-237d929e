@@ -540,22 +540,25 @@ function LoanDetail({
     }, { invalidate: ["loans"] });
     if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
 
-    // Generate installments
+    // Generate installments (frequency-aware)
+    const totalInst = loan.total_installments || loan.term_months;
     const calc = calcLoan(
       Number(loan.principal), Number(loan.profit_rate),
-      Number(loan.insurance_rate), loan.term_months,
+      Number(loan.insurance_rate), totalInst,
     );
     const start = new Date(loan.first_installment_date ?? today);
-    const rows = Array.from({ length: loan.term_months }, (_, i) => {
+    const rows = Array.from({ length: totalInst }, (_, i) => {
       const due = new Date(start);
-      due.setMonth(due.getMonth() + i);
+      if (loan.frequency === "daily") due.setDate(due.getDate() + i);
+      else if (loan.frequency === "weekly") due.setDate(due.getDate() + i * 7);
+      else due.setMonth(due.getMonth() + i);
       return {
         loan_id: loan.id,
         installment_no: i + 1,
         due_date: due.toISOString().slice(0, 10),
         principal_due: Number(calc.principalPerInstallment.toFixed(2)),
         profit_due: Number(calc.profitPerInstallment.toFixed(2)),
-        insurance_due: Number(calc.insurancePerInstallment.toFixed(2)),
+        insurance_due: 0,
         total_due: Number(calc.installment.toFixed(2)),
       };
     });
@@ -604,15 +607,16 @@ function LoanDetail({
 
         <div className="grid gap-3 sm:grid-cols-4">
           <Info label="মূলধন" value={`৳ ${toBanglaNumber(Number(loan.principal).toFixed(0))}`} />
-          <Info label="মেয়াদ" value={`${toBanglaNumber(loan.term_months)} মাস`} />
-          <Info label="কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
-          <Info label="মুনাফা %" value={toBanglaNumber(Number(loan.profit_rate))} />
+          <Info label="কিস্তি ধরন" value={frequencyLabel[loan.frequency ?? "monthly"]} />
+          <Info label={`মোট কিস্তি (${frequencyLabel[loan.frequency ?? "monthly"]})`} value={toBanglaNumber(loan.total_installments || loan.term_months)} />
+          <Info label="প্রতি কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
+          <Info label="কততম ঋণ" value={toBanglaNumber(loan.loan_sequence || 1)} />
         </div>
 
         {loan.status === "pending" && isManager && (
           <div className="rounded-lg border border-sacred/30 bg-sacred/5 p-4">
             <p className="mb-2 text-sm">
-              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.term_months)} মাসের কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে।
+              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে। বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} আলাদা নগদ আদায় করুন।
             </p>
             <Button onClick={approveDisburse} disabled={busy} className="gap-2">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
