@@ -28,6 +28,7 @@ export const Route = createFileRoute("/_authenticated/loans")({
 });
 
 type LoanStatus = "pending" | "approved" | "active" | "closed" | "defaulted";
+type LoanFrequency = "daily" | "weekly" | "monthly";
 type Loan = {
   id: string;
   loan_no: string;
@@ -36,6 +37,9 @@ type Loan = {
   profit_rate: number;
   insurance_rate: number;
   term_months: number;
+  total_installments: number;
+  frequency: LoanFrequency;
+  loan_sequence: number;
   installment_amount: number;
   status: LoanStatus;
   disburse_date: string | null;
@@ -68,27 +72,38 @@ const loanSchema = z.object({
   profit_rate: z.coerce.number().min(0).max(100),
   insurance_rate: z.coerce.number().min(0).max(100),
   term_months: z.coerce.number().int().positive().max(240),
+  total_installments: z.coerce.number().int().positive().max(1000),
+  frequency: z.enum(["daily", "weekly", "monthly"]),
+  loan_sequence: z.coerce.number().int().positive().max(50),
   purpose: z.string().max(500).optional(),
   guarantor_name: z.string().max(200).optional(),
   guarantor_phone: z.string().max(20).optional(),
   first_installment_date: z.string().min(1, "প্রথম কিস্তির তারিখ"),
 });
 
-function calcLoan(principal: number, profitRate: number, insuranceRate: number, termMonths: number) {
-  const totalProfit = (principal * profitRate * termMonths) / (100 * 12);
+// Flat 12% profit on principal (or custom profit_rate).
+// Insurance is collected SEPARATELY as cash — NOT part of installment.
+function calcLoan(principal: number, profitRate: number, insuranceRate: number, totalInstallments: number) {
+  const totalProfit = (principal * profitRate) / 100;
   const totalInsurance = (principal * insuranceRate) / 100;
-  const totalPayable = principal + totalProfit + totalInsurance;
-  const installment = termMonths > 0 ? totalPayable / termMonths : 0;
+  const totalPayable = principal + totalProfit; // insurance separate
+  const installment = totalInstallments > 0 ? totalPayable / totalInstallments : 0;
   return {
     totalProfit,
     totalInsurance,
     totalPayable,
     installment,
-    principalPerInstallment: termMonths > 0 ? principal / termMonths : 0,
-    profitPerInstallment: termMonths > 0 ? totalProfit / termMonths : 0,
-    insurancePerInstallment: termMonths > 0 ? totalInsurance / termMonths : 0,
+    principalPerInstallment: totalInstallments > 0 ? principal / totalInstallments : 0,
+    profitPerInstallment: totalInstallments > 0 ? totalProfit / totalInstallments : 0,
+    insurancePerInstallment: 0, // NOT bundled in installment
   };
 }
+
+const frequencyLabel: Record<LoanFrequency, string> = {
+  daily: "দৈনিক",
+  weekly: "সাপ্তাহিক",
+  monthly: "মাসিক",
+};
 
 const statusMeta: Record<LoanStatus, { label: string; className: string }> = {
   pending: { label: "অপেক্ষমাণ", className: "bg-muted text-foreground" },
