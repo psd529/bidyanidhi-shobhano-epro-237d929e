@@ -572,12 +572,28 @@ function LoanDetail({
 
   const payInstallment = async (i: Installment) => {
     if (!isManager) return;
+    const today = new Date().toISOString().slice(0, 10);
     const res = await updateOrQueue("loan_installments", { id: i.id }, {
       paid_amount: i.total_due,
-      paid_date: new Date().toISOString().slice(0, 10),
+      paid_date: today,
       is_paid: true,
     }, { invalidate: ["loan_installments"] });
     if (!res.ok) { toast.error(res.error); return; }
+
+    // Double-entry: book profit portion as loan_profit income (only when it transitions to paid)
+    if (!i.is_paid && Number(i.profit_due) > 0) {
+      const { data: u } = await supabase.auth.getUser();
+      await supabase.from("income_entries").insert({
+        income_type: "loan_profit",
+        loan_id: loan.id,
+        member_id: loan.member_id ?? null,
+        amount: Number(i.profit_due),
+        entry_date: today,
+        remarks: `কিস্তি ${i.installment_no} — ঋণের লাভ`,
+        created_by: u.user?.id ?? null,
+      });
+    }
+
     offlineToast(toast, `কিস্তি ${toBanglaNumber(i.installment_no)} আদায় হয়েছে`, res.queued);
     loadInst();
 
