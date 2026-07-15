@@ -133,16 +133,21 @@ function UsersPage() {
     <AppShell title="ইউজার ও পারমিশন">
       <PageHeader
         title="ইউজার, ভূমিকা ও পারমিশন"
-        subtitle="ভূমিকা যুক্ত/সরান এবং ম্যানেজারের জন্য মডিউল-ভিত্তিক পারমিশন সেট করুন"
+        subtitle="নতুন ম্যানেজার/ক্যাশিয়ার তৈরি করুন, পাসওয়ার্ড রিসেট করুন এবং মডিউল-পারমিশন সেট করুন"
+        actions={
+          <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5">
+            <UserPlus className="h-4 w-4" /> নতুন ইউজার
+          </Button>
+        }
       />
 
       <div className="mb-4 relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="নাম/ফোন খুঁজুন" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="pl-9" placeholder="নাম/ফোন/ইমেইল খুঁজুন" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           {loading ? (
             <div className="flex items-center justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
           ) : filtered.length === 0 ? (
@@ -154,29 +159,30 @@ function UsersPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>নাম</TableHead>
-                  <TableHead>ফোন</TableHead>
-                  <TableHead>ভূমিকা</TableHead>
+                  <TableHead>ইমেইল / ফোন</TableHead>
                   <TableHead>ভূমিকা টগল</TableHead>
-                  <TableHead className="text-right">পারমিশন</TableHead>
+                  <TableHead className="text-right">অ্যাকশন</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((p) => {
                   const has = rolesByUser.get(p.id) ?? [];
                   const isManager = has.includes("manager") || has.includes("cashier");
+                  const au = emails.get(p.id);
                   return (
                     <TableRow key={p.id}>
                       <TableCell>
                         <div className="font-medium">{p.full_name}</div>
                         {p.designation && <div className="text-xs text-muted-foreground">{p.designation}</div>}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{p.phone ?? "—"}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
+                        <div className="mt-1 flex flex-wrap gap-1">
                           {has.length === 0
-                            ? <span className="text-xs text-muted-foreground">নেই</span>
+                            ? <span className="text-xs text-muted-foreground">ভূমিকা নেই</span>
                             : has.map((r) => <Badge key={r} variant="secondary">{roleLabel[r]}</Badge>)}
                         </div>
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        <div className="flex items-center gap-1 text-muted-foreground"><Mail className="h-3 w-3" />{au?.email ?? "—"}</div>
+                        <div className="text-xs text-muted-foreground">{p.phone ?? "—"}</div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1.5">
@@ -198,11 +204,19 @@ function UsersPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
-                        {isManager && !has.includes("admin") && (
-                          <Button size="sm" variant="outline" onClick={() => setPermsUser(p)} className="gap-1">
-                            <KeyRound className="h-3.5 w-3.5" />সেট করুন
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          <Button size="sm" variant="outline" onClick={() => setEditUser(p)} className="gap-1">
+                            <Pencil className="h-3.5 w-3.5" />এডিট
                           </Button>
-                        )}
+                          {isManager && !has.includes("admin") && (
+                            <Button size="sm" variant="outline" onClick={() => setPermsUser(p)} className="gap-1">
+                              <KeyRound className="h-3.5 w-3.5" />পারমিশন
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(p)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -215,6 +229,12 @@ function UsersPage() {
 
       {permsUser && (
         <PermissionsDialog user={permsUser} onClose={() => setPermsUser(null)} />
+      )}
+      {createOpen && (
+        <CreateUserDialog onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); load(); }} />
+      )}
+      {editUser && (
+        <EditUserDialog user={editUser} email={emails.get(editUser.id)?.email ?? ""} onClose={() => setEditUser(null)} onDone={() => { setEditUser(null); load(); }} />
       )}
     </AppShell>
   );
