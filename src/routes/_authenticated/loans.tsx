@@ -529,22 +529,19 @@ function LoanDetail({
 
   const payInstallment = async (i: Installment) => {
     if (!isManager) return;
-    const { error } = await supabase
-      .from("loan_installments")
-      .update({
-        paid_amount: i.total_due,
-        paid_date: new Date().toISOString().slice(0, 10),
-        is_paid: true,
-      })
-      .eq("id", i.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(`কিস্তি ${toBanglaNumber(i.installment_no)} আদায় হয়েছে`);
+    const res = await updateOrQueue("loan_installments", { id: i.id }, {
+      paid_amount: i.total_due,
+      paid_date: new Date().toISOString().slice(0, 10),
+      is_paid: true,
+    }, { invalidate: ["loan_installments"] });
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, `কিস্তি ${toBanglaNumber(i.installment_no)} আদায় হয়েছে`, res.queued);
     loadInst();
 
     // If all paid, close loan
     const remaining = inst.filter((x) => x.id !== i.id && !x.is_paid).length;
     if (remaining === 0) {
-      await supabase.from("loans").update({ status: "closed" }).eq("id", loan.id);
+      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
       onChanged();
     }
   };
