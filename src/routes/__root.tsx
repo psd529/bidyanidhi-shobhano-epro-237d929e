@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import { registerPWA } from "@/lib/pwa-register";
+import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 
