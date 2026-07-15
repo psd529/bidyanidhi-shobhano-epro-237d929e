@@ -24,14 +24,14 @@ export const Route = createFileRoute("/_authenticated/income-expense")({
 });
 
 type IncomeType = "admission_fee" | "insurance" | "late_fee" | "other";
-type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "other";
+type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "interest_expense" | "other";
 
 const INCOME_LABEL: Record<IncomeType, string> = {
   admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", other: "অন্যান্য",
 };
 const EXPENSE_LABEL: Record<ExpenseType, string> = {
   office_rent: "অফিস ভাড়া", staff_salary: "স্টাফ বেতন", meeting: "মিটিং খরচ",
-  audit_fee: "অডিট ফি", stationery: "মনিহারী", other: "অন্যান্য",
+  audit_fee: "অডিট ফি", stationery: "মনিহারী", interest_expense: "সুদ ব্যয়", other: "অন্যান্য",
 };
 
 type Income = { id: string; income_type: IncomeType; amount: number; entry_date: string; remarks: string | null; member_id: string | null };
