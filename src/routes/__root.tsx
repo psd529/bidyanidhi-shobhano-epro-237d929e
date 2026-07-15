@@ -14,6 +14,7 @@ import { registerPWA } from "@/lib/pwa-register";
 import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { wireRealtimeSync } from "@/lib/realtime-sync";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -149,6 +150,8 @@ function RootComponent() {
     registerPWA();
     // Auto-flush offline write queue when connection returns.
     wireQueueAutoFlush(queryClient);
+    // Real-time sync: pushes changes from any device to all connected devices.
+    wireRealtimeSync(queryClient);
 
     // Persist react-query cache to localStorage so screens render offline
     // from the last successful fetch.
