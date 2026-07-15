@@ -14,16 +14,689 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_logs: {
+        Row: {
+          action: string
+          changes: Json | null
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          ip_address: string | null
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          changes?: Json | null
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          changes?: Json | null
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          ip_address?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      chart_of_accounts: {
+        Row: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          parent_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          parent_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chart_of_accounts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dividends: {
+        Row: {
+          amount: number
+          created_at: string
+          distributed_date: string | null
+          fiscal_year: number
+          id: string
+          is_paid: boolean
+          member_id: string
+          remarks: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          distributed_date?: string | null
+          fiscal_year: number
+          id?: string
+          is_paid?: boolean
+          member_id: string
+          remarks?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          distributed_date?: string | null
+          fiscal_year?: number
+          id?: string
+          is_paid?: boolean
+          member_id?: string
+          remarks?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dividends_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      insurance: {
+        Row: {
+          claim_amount: number | null
+          claim_date: string | null
+          created_at: string
+          id: string
+          loan_id: string | null
+          member_id: string
+          premium_amount: number
+          premium_date: string
+          remarks: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          claim_amount?: number | null
+          claim_date?: string | null
+          created_at?: string
+          id?: string
+          loan_id?: string | null
+          member_id: string
+          premium_amount?: number
+          premium_date?: string
+          remarks?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          claim_amount?: number | null
+          claim_date?: string | null
+          created_at?: string
+          id?: string
+          loan_id?: string | null
+          member_id?: string
+          premium_amount?: number
+          premium_date?: string
+          remarks?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "insurance_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "insurance_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loan_installments: {
+        Row: {
+          created_at: string
+          due_date: string
+          id: string
+          installment_no: number
+          insurance_due: number
+          is_paid: boolean
+          loan_id: string
+          paid_amount: number
+          paid_date: string | null
+          principal_due: number
+          profit_due: number
+          total_due: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          due_date: string
+          id?: string
+          installment_no: number
+          insurance_due?: number
+          is_paid?: boolean
+          loan_id: string
+          paid_amount?: number
+          paid_date?: string | null
+          principal_due?: number
+          profit_due?: number
+          total_due?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string
+          id?: string
+          installment_no?: number
+          insurance_due?: number
+          is_paid?: boolean
+          loan_id?: string
+          paid_amount?: number
+          paid_date?: string | null
+          principal_due?: number
+          profit_due?: number
+          total_due?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loan_installments_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: false
+            referencedRelation: "loans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loans: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string | null
+          disburse_date: string | null
+          first_installment_date: string | null
+          guarantor_name: string | null
+          guarantor_phone: string | null
+          id: string
+          installment_amount: number
+          insurance_rate: number
+          loan_no: string
+          member_id: string
+          principal: number
+          profit_rate: number
+          purpose: string | null
+          status: Database["public"]["Enums"]["loan_status"]
+          term_months: number
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          disburse_date?: string | null
+          first_installment_date?: string | null
+          guarantor_name?: string | null
+          guarantor_phone?: string | null
+          id?: string
+          installment_amount?: number
+          insurance_rate?: number
+          loan_no: string
+          member_id: string
+          principal: number
+          profit_rate?: number
+          purpose?: string | null
+          status?: Database["public"]["Enums"]["loan_status"]
+          term_months: number
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          disburse_date?: string | null
+          first_installment_date?: string | null
+          guarantor_name?: string | null
+          guarantor_phone?: string | null
+          id?: string
+          installment_amount?: number
+          insurance_rate?: number
+          loan_no?: string
+          member_id?: string
+          principal?: number
+          profit_rate?: number
+          purpose?: string | null
+          status?: Database["public"]["Enums"]["loan_status"]
+          term_months?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loans_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      members: {
+        Row: {
+          address: string | null
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          email: string | null
+          father_name: string | null
+          full_name: string
+          gender: string | null
+          id: string
+          join_date: string
+          member_no: string
+          mother_name: string | null
+          nid: string | null
+          nominee_name: string | null
+          nominee_phone: string | null
+          nominee_relation: string | null
+          notes: string | null
+          occupation: string | null
+          phone: string | null
+          photo_url: string | null
+          spouse_name: string | null
+          status: Database["public"]["Enums"]["member_status"]
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          father_name?: string | null
+          full_name: string
+          gender?: string | null
+          id?: string
+          join_date?: string
+          member_no: string
+          mother_name?: string | null
+          nid?: string | null
+          nominee_name?: string | null
+          nominee_phone?: string | null
+          nominee_relation?: string | null
+          notes?: string | null
+          occupation?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          spouse_name?: string | null
+          status?: Database["public"]["Enums"]["member_status"]
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          email?: string | null
+          father_name?: string | null
+          full_name?: string
+          gender?: string | null
+          id?: string
+          join_date?: string
+          member_no?: string
+          mother_name?: string | null
+          nid?: string | null
+          nominee_name?: string | null
+          nominee_phone?: string | null
+          nominee_relation?: string | null
+          notes?: string | null
+          occupation?: string | null
+          phone?: string | null
+          photo_url?: string | null
+          spouse_name?: string | null
+          status?: Database["public"]["Enums"]["member_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          designation: string | null
+          full_name: string
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          designation?: string | null
+          full_name: string
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          designation?: string | null
+          full_name?: string
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      savings_accounts: {
+        Row: {
+          account_no: string
+          balance: number
+          created_at: string
+          id: string
+          interest_rate: number
+          is_active: boolean
+          member_id: string
+          opened_date: string
+          updated_at: string
+        }
+        Insert: {
+          account_no: string
+          balance?: number
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          is_active?: boolean
+          member_id: string
+          opened_date?: string
+          updated_at?: string
+        }
+        Update: {
+          account_no?: string
+          balance?: number
+          created_at?: string
+          id?: string
+          interest_rate?: number
+          is_active?: boolean
+          member_id?: string
+          opened_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_accounts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      savings_transactions: {
+        Row: {
+          account_id: string
+          amount: number
+          balance_after: number
+          created_at: string
+          created_by: string | null
+          id: string
+          reference: string | null
+          remarks: string | null
+          txn_date: string
+          txn_type: Database["public"]["Enums"]["savings_txn_type"]
+          updated_at: string
+        }
+        Insert: {
+          account_id: string
+          amount: number
+          balance_after?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reference?: string | null
+          remarks?: string | null
+          txn_date?: string
+          txn_type: Database["public"]["Enums"]["savings_txn_type"]
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          reference?: string | null
+          remarks?: string | null
+          txn_date?: string
+          txn_type?: Database["public"]["Enums"]["savings_txn_type"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "savings_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      share_capital: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          member_id: string
+          remarks: string | null
+          shares: number
+          txn_date: string
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          member_id: string
+          remarks?: string | null
+          shares?: number
+          txn_date?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          member_id?: string
+          remarks?: string | null
+          shares?: number
+          txn_date?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_capital_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voucher_entries: {
+        Row: {
+          account_id: string
+          created_at: string
+          credit: number
+          debit: number
+          id: string
+          narration: string | null
+          voucher_id: string
+        }
+        Insert: {
+          account_id: string
+          created_at?: string
+          credit?: number
+          debit?: number
+          id?: string
+          narration?: string | null
+          voucher_id: string
+        }
+        Update: {
+          account_id?: string
+          created_at?: string
+          credit?: number
+          debit?: number
+          id?: string
+          narration?: string | null
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_entries_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "chart_of_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voucher_entries_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vouchers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          narration: string | null
+          reference: string | null
+          total_amount: number
+          updated_at: string
+          voucher_date: string
+          voucher_no: string
+          voucher_type: Database["public"]["Enums"]["voucher_type"]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          narration?: string | null
+          reference?: string | null
+          total_amount?: number
+          updated_at?: string
+          voucher_date?: string
+          voucher_no: string
+          voucher_type: Database["public"]["Enums"]["voucher_type"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          narration?: string | null
+          reference?: string | null
+          total_amount?: number
+          updated_at?: string
+          voucher_date?: string
+          voucher_no?: string
+          voucher_type?: Database["public"]["Enums"]["voucher_type"]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      account_type: "asset" | "liability" | "equity" | "income" | "expense"
+      app_role: "admin" | "manager" | "cashier"
+      loan_status:
+        | "pending"
+        | "approved"
+        | "active"
+        | "closed"
+        | "defaulted"
+        | "rejected"
+      member_status: "active" | "inactive" | "suspended" | "closed"
+      savings_txn_type: "deposit" | "withdrawal" | "interest" | "adjustment"
+      voucher_type: "receipt" | "payment" | "journal" | "contra"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +823,20 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      account_type: ["asset", "liability", "equity", "income", "expense"],
+      app_role: ["admin", "manager", "cashier"],
+      loan_status: [
+        "pending",
+        "approved",
+        "active",
+        "closed",
+        "defaulted",
+        "rejected",
+      ],
+      member_status: ["active", "inactive", "suspended", "closed"],
+      savings_txn_type: ["deposit", "withdrawal", "interest", "adjustment"],
+      voucher_type: ["receipt", "payment", "journal", "contra"],
+    },
   },
 } as const
