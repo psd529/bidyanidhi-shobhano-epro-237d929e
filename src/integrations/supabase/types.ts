@@ -121,6 +121,63 @@ export type Database = {
           },
         ]
       }
+      closing_periods: {
+        Row: {
+          closed_at: string
+          closed_by: string | null
+          closing_cash: number
+          created_at: string
+          id: string
+          is_locked: boolean
+          note: string | null
+          opening_cash: number
+          period_end: string
+          period_start: string
+          period_type: string
+          total_collection: number
+          total_expense: number
+          total_income: number
+          total_loan_disbursed: number
+          updated_at: string
+        }
+        Insert: {
+          closed_at?: string
+          closed_by?: string | null
+          closing_cash?: number
+          created_at?: string
+          id?: string
+          is_locked?: boolean
+          note?: string | null
+          opening_cash?: number
+          period_end: string
+          period_start: string
+          period_type: string
+          total_collection?: number
+          total_expense?: number
+          total_income?: number
+          total_loan_disbursed?: number
+          updated_at?: string
+        }
+        Update: {
+          closed_at?: string
+          closed_by?: string | null
+          closing_cash?: number
+          created_at?: string
+          id?: string
+          is_locked?: boolean
+          note?: string | null
+          opening_cash?: number
+          period_end?: string
+          period_start?: string
+          period_type?: string
+          total_collection?: number
+          total_expense?: number
+          total_income?: number
+          total_loan_disbursed?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       dividends: {
         Row: {
           amount: number
@@ -878,6 +935,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_date_locked: { Args: { _d: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
