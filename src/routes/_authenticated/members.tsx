@@ -351,6 +351,61 @@ function MembersPage() {
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
+            {/* Photo — offline only, kept in this device's IndexedDB */}
+            <div className="flex items-center gap-4 rounded-lg border border-dashed border-primary/25 bg-primary/5 p-3">
+              {photoDraft ? (
+                <img
+                  src={photoDraft}
+                  alt="ছবি"
+                  className="h-20 w-20 rounded-full object-cover ring-2 ring-primary/30"
+                />
+              ) : (
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Camera className="h-7 w-7" />
+                </div>
+              )}
+              <div className="flex-1">
+                <p className="text-sm font-medium">সদস্যের ছবি</p>
+                <p className="text-[11px] text-muted-foreground">
+                  শুধু এই ডিভাইসে সংরক্ষিত হবে (অফলাইন)। সার্ভারে যাবে না।
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={photoBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="gap-1.5"
+                  >
+                    {photoBusy
+                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      : <Camera className="h-3.5 w-3.5" />}
+                    {photoDraft ? "ছবি পরিবর্তন" : "ছবি যোগ করুন"}
+                  </Button>
+                  {photoDraft && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setPhotoDraft(null)}
+                    >
+                      <XIcon className="h-3.5 w-3.5" /> মুছে ফেলুন
+                    </Button>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  onChange={handlePickPhoto}
+                />
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="সদস্য নং *" name="member_no" defaultValue={editing?.member_no} required />
               <Field label="পূর্ণ নাম *" name="full_name" defaultValue={editing?.full_name} required />
