@@ -363,6 +363,7 @@ function SavingsPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>অ্যাকাউন্ট</TableHead>
+                    <TableHead>প্রকার</TableHead>
                     <TableHead>সদস্য</TableHead>
                     <TableHead>খোলার তারিখ</TableHead>
                     <TableHead>সুদের হার</TableHead>
@@ -371,6 +372,7 @@ function SavingsPage() {
                     <TableHead className="text-right">অ্যাকশন</TableHead>
                   </TableRow>
                 </TableHeader>
+
                 <TableBody>
                   {filtered.map((a) => (
                     <TableRow key={a.id}>
