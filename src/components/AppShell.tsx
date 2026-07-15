@@ -177,7 +177,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         {/* Main */}
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mb-3 hidden justify-end lg:flex">
+            <div className="mb-3 hidden items-center justify-end gap-2 lg:flex">
+              <OnlineStatus />
               <PendingSyncBadge />
             </div>
             {children}
