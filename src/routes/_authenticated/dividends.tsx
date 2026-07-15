@@ -174,15 +174,12 @@ function DividendsPage() {
   };
 
   const togglePaid = async (d: Dividend) => {
-    const { error } = await supabase
-      .from("dividends")
-      .update({
-        is_paid: !d.is_paid,
-        distributed_date: !d.is_paid ? new Date().toISOString().slice(0, 10) : null,
-      })
-      .eq("id", d.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(!d.is_paid ? "পরিশোধ চিহ্নিত" : "পরিশোধ বাতিল");
+    const res = await updateOrQueue("dividends", { id: d.id }, {
+      is_paid: !d.is_paid,
+      distributed_date: !d.is_paid ? new Date().toISOString().slice(0, 10) : null,
+    }, { invalidate: ["dividends"] });
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, !d.is_paid ? "পরিশোধ চিহ্নিত" : "পরিশোধ বাতিল", res.queued);
     load();
   };
 
