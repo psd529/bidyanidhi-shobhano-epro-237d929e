@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -162,10 +163,10 @@ function DividendsPage() {
       amount: p.dividend,
       is_paid: false,
     }));
-    const { error } = await supabase.from("dividends").insert(rows);
+    const res = await insertOrQueue("dividends", rows, { invalidate: ["dividends"] });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(`${toBanglaNumber(rows.length)} জন সদস্যের লভ্যাংশ বিতরণ করা হয়েছে`);
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, `${toBanglaNumber(rows.length)} জন সদস্যের লভ্যাংশ বিতরণ করা হয়েছে`, res.queued);
     setDistDialog(false);
     setPreview([]);
     setTotalProfit("");
@@ -173,15 +174,12 @@ function DividendsPage() {
   };
 
   const togglePaid = async (d: Dividend) => {
-    const { error } = await supabase
-      .from("dividends")
-      .update({
-        is_paid: !d.is_paid,
-        distributed_date: !d.is_paid ? new Date().toISOString().slice(0, 10) : null,
-      })
-      .eq("id", d.id);
-    if (error) { toast.error(error.message); return; }
-    toast.success(!d.is_paid ? "পরিশোধ চিহ্নিত" : "পরিশোধ বাতিল");
+    const res = await updateOrQueue("dividends", { id: d.id }, {
+      is_paid: !d.is_paid,
+      distributed_date: !d.is_paid ? new Date().toISOString().slice(0, 10) : null,
+    }, { invalidate: ["dividends"] });
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, !d.is_paid ? "পরিশোধ চিহ্নিত" : "পরিশোধ বাতিল", res.queued);
     load();
   };
 

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -119,12 +120,12 @@ function AccountsPage() {
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
     setSubmitting(true);
-    const { error } = editing
-      ? await supabase.from("chart_of_accounts").update(parsed.data).eq("id", editing.id)
-      : await supabase.from("chart_of_accounts").insert(parsed.data);
+    const res = editing
+      ? await updateOrQueue("chart_of_accounts", { id: editing.id }, parsed.data, { invalidate: ["chart_of_accounts"] })
+      : await insertOrQueue("chart_of_accounts", parsed.data, { invalidate: ["chart_of_accounts"] });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success(editing ? "খাত আপডেট" : "খাত যোগ হয়েছে");
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, editing ? "খাত আপডেট" : "খাত যোগ হয়েছে", res.queued);
     setDialog(false);
     resetForm();
     load();

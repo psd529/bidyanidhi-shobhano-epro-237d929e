@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, deleteOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -147,32 +148,30 @@ function MembersPage() {
     }
 
     if (editing) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await supabase.from("members").update(payload as any).eq("id", editing.id);
+      const res = await updateOrQueue("members", { id: editing.id }, payload, { invalidate: ["members"] });
       setSaving(false);
-      if (error) return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
-      toast.success("সদস্য আপডেট হয়েছে");
+      if (!res.ok) return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
+      offlineToast(toast, "সদস্য আপডেট হয়েছে", res.queued);
     } else {
       const { data: u } = await supabase.auth.getUser();
       payload.created_by = u.user?.id;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await supabase.from("members").insert(payload as any);
+      const res = await insertOrQueue("members", payload, { invalidate: ["members"] });
       setSaving(false);
-      if (error) {
-        if (error.code === "23505")
+      if (!res.ok) {
+        if (res.error.includes("23505"))
           return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
-        return toast.error("সংরক্ষণ ব্যর্থ: " + error.message);
+        return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
       }
-      toast.success("নতুন সদস্য যুক্ত হয়েছে");
+      offlineToast(toast, "নতুন সদস্য যুক্ত হয়েছে", res.queued);
     }
     setDialogOpen(false);
   };
 
   const handleDelete = async () => {
     if (!deleting) return;
-    const { error } = await supabase.from("members").delete().eq("id", deleting.id);
-    if (error) return toast.error("ডিলিট ব্যর্থ: " + error.message);
-    toast.success("সদস্য ডিলিট হয়েছে");
+    const res = await deleteOrQueue("members", { id: deleting.id }, { invalidate: ["members"] });
+    if (!res.ok) return toast.error("ডিলিট ব্যর্থ: " + res.error);
+    offlineToast(toast, "সদস্য ডিলিট হয়েছে", res.queued);
     setDeleting(null);
   };
 

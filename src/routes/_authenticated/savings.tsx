@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
 import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -161,10 +162,10 @@ function SavingsPage() {
       return;
     }
     setSubmitting(true);
-    const { error } = await supabase.from("savings_accounts").insert(parsed.data);
+    const res = await insertOrQueue("savings_accounts", parsed.data, { invalidate: ["savings_accounts"] });
     setSubmitting(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("সঞ্চয় অ্যাকাউন্ট খোলা হয়েছে");
+    if (!res.ok) { toast.error(res.error); return; }
+    offlineToast(toast, "সঞ্চয় অ্যাকাউন্ট খোলা হয়েছে", res.queued);
     setOpenDialog(false);
     resetOpenForm();
     loadAll();
@@ -200,7 +201,7 @@ function SavingsPage() {
 
     setSubmitting(true);
     const { data: userRes } = await supabase.auth.getUser();
-    const { error: txnErr } = await supabase.from("savings_transactions").insert({
+    const txnRes = await insertOrQueue("savings_transactions", {
       account_id: acc.id,
       txn_type: parsed.data.txn_type,
       amount: amt,
@@ -209,17 +210,15 @@ function SavingsPage() {
       reference: parsed.data.reference || null,
       remarks: parsed.data.remarks || null,
       created_by: userRes.user?.id ?? null,
-    });
-    if (txnErr) { setSubmitting(false); toast.error(txnErr.message); return; }
+    }, { invalidate: ["savings_transactions", "savings_accounts"] });
+    if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
 
-    const { error: updErr } = await supabase
-      .from("savings_accounts")
-      .update({ balance: newBalance })
-      .eq("id", acc.id);
+    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: newBalance }, { invalidate: ["savings_accounts"] });
     setSubmitting(false);
-    if (updErr) { toast.error(updErr.message); return; }
+    if (!updRes.ok) { toast.error(updRes.error); return; }
 
-    toast.success(parsed.data.txn_type === "deposit" ? "জমা সফল" : "উত্তোলন সফল");
+    const queued = txnRes.queued || updRes.queued;
+    offlineToast(toast, parsed.data.txn_type === "deposit" ? "জমা সফল" : "উত্তোলন সফল", queued);
     setTxnDialog(null);
     resetTxnForm();
     loadAll();
