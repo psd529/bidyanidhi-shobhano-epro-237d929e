@@ -1,12 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { AppShell, PageHeader } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
-  Users, Wallet, PiggyBank, Receipt, TrendingUp, FileText,
-  Shield, BookOpen, ArrowRight, Coins,
+  Users, Wallet, PiggyBank, Receipt, FileText,
+  Shield, BookOpen, HandCoins, TrendingDown, Coins,
 } from "lucide-react";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
 
@@ -58,11 +57,9 @@ function Dashboard() {
         (sum, row) => sum + Number(row.balance ?? 0), 0,
       );
 
-      // Cash-in-hand: from last locked close forward; else all-time
       const since = lastClose.data?.period_end ?? null;
       const after = (d: string | null) => (since ? (d ?? "") > since : true);
       const income = (incAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
-      // Exclude non-cash interest expenses (interest credited to savings balance, not cash-out)
       const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
         .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
@@ -89,98 +86,120 @@ function Dashboard() {
 
   return (
     <AppShell title="ড্যাশবোর্ড">
-      <div className="mb-6">
-        <p className="text-xs tracking-widest text-sacred">শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ</p>
-        <h1 className="mt-1 font-display text-2xl font-bold text-foreground sm:text-3xl">
-          ড্যাশবোর্ড
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          সমিতির সার্বিক অবস্থার এক নজরে চিত্র
-        </p>
-      </div>
+      <div className="mx-auto max-w-2xl space-y-6">
+        {/* Ceremonial masthead */}
+        <header className="text-center space-y-1.5 pt-2">
+          <p className="text-[11px] tracking-[0.2em] text-sacred/70 font-medium">
+            শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ
+          </p>
+          <h1 className="font-display text-2xl font-bold leading-tight text-sacred sm:text-3xl">
+            বিদ্যানিধি ঋণদান ও সমবায় সমিতি
+          </h1>
+          <div className="flex justify-center items-center gap-2 pt-1">
+            <div className="h-px w-10 bg-orange-400" />
+            <div className="w-2 h-2 rotate-45 border border-orange-400" />
+            <div className="h-px w-10 bg-orange-400" />
+          </div>
+        </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Coins} label="হাতে নগদ" value={formatBDT(stats.cashInHand, { decimals: 0 })} tint="bg-sacred/15 text-sacred" />
-        <StatCard icon={Users} label="মোট সক্রিয় সদস্য" value={toBanglaNumber(stats.members)} tint="bg-blue-500/10 text-blue-600" />
-        <StatCard icon={Wallet} label="সক্রিয় ঋণ সংখ্যা" value={toBanglaNumber(stats.activeLoans)} tint="bg-emerald-500/10 text-emerald-600" />
-        <StatCard icon={TrendingUp} label="ঋণ বকেয়া" value={formatBDT(stats.loanOutstanding, { decimals: 0 })} tint="bg-purple-500/10 text-purple-600" />
-        <StatCard icon={PiggyBank} label="মোট সঞ্চয়" value={formatBDT(stats.totalSavings, { decimals: 0 })} tint="bg-amber-500/10 text-amber-600" />
-      </div>
-
-      <div className="mt-8">
-        <h2 className="mb-4 font-display text-lg font-bold text-foreground">দ্রুত অ্যাক্সেস</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <QuickTile icon={Users} title="সদস্য ব্যবস্থাপনা" desc="সদস্য তালিকা, নতুন নিবন্ধন" ready onClick={() => navigate({ to: "/members" })} />
-          <QuickTile icon={Wallet} title="ঋণ ব্যবস্থাপনা" desc="ঋণ, কিস্তি, লাভ, বিমা" onClick={() => navigate({ to: "/loans" })} />
-          <QuickTile icon={PiggyBank} title="সঞ্চয় ব্যবস্থাপনা" desc="জমা, উত্তোলন, DPS" onClick={() => navigate({ to: "/savings" })} />
-          <QuickTile icon={Receipt} title="ভাউচার" desc="ডেবিট-ক্রেডিট এন্ট্রি" onClick={() => navigate({ to: "/vouchers" })} />
-          <QuickTile icon={BookOpen} title="হিসাব খাত" desc="Chart of Accounts" onClick={() => navigate({ to: "/accounts" })} />
-          <QuickTile icon={FileText} title="রিপোর্ট" desc="PDF রিপোর্ট, লেজার" onClick={() => navigate({ to: "/reports" })} />
+        {/* Hero: হাতে নগদ */}
+        <div className="relative overflow-hidden rounded-2xl bg-sacred p-6 text-white shadow-xl">
+          <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-orange-500/25 blur-xl" />
+          <div className="relative z-10">
+            <p className="text-orange-200 text-sm font-medium mb-1">হাতে নগদ</p>
+            <p className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              {formatBDT(stats.cashInHand, { decimals: 0 })}
+            </p>
+          </div>
+          <div className="absolute bottom-2 right-3 opacity-15">
+            <Coins className="h-16 w-16" />
+          </div>
         </div>
-      </div>
 
-      {isAdmin && stats.members === 0 && (
-        <Card className="mt-8 border-sacred/30 bg-sacred/5">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-3">
-              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sacred" />
-              <div>
-                <h3 className="font-semibold text-foreground">শুরু করুন</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  সিস্টেম প্রস্তুত। প্রথম সদস্য যুক্ত করে শুরু করুন —
-                  <button
-                    onClick={() => navigate({ to: "/members" })}
-                    className="ml-1 font-medium text-sacred hover:underline"
-                  >
-                    সদস্য পেজে যান
-                  </button>
-                </p>
+        {/* Secondary stats: 2×2 ledger cards */}
+        <div className="grid grid-cols-2 gap-3">
+          <LedgerStat label="সদস্য সংখ্যা" value={`${toBanglaNumber(stats.members)} জন`} />
+          <LedgerStat label="সক্রিয় ঋণ" value={`${toBanglaNumber(stats.activeLoans)} টি`} />
+          <LedgerStat label="ঋণ বকেয়া" value={formatBDT(stats.loanOutstanding, { decimals: 0 })} />
+          <LedgerStat label="মোট সঞ্চয়" value={formatBDT(stats.totalSavings, { decimals: 0 })} />
+        </div>
+
+        {/* Quick menu */}
+        <div className="pt-2">
+          <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-sacred">
+            <span className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+            দ্রুত মেনু
+          </h2>
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+            <QuickCircle icon={Users} label="সদস্য" onClick={() => navigate({ to: "/members" })} />
+            <QuickCircle icon={HandCoins} label="দৈনিক আদায়" onClick={() => navigate({ to: "/daily-collection" })} />
+            <QuickCircle icon={Wallet} label="ঋণ" onClick={() => navigate({ to: "/loans" })} />
+            <QuickCircle icon={PiggyBank} label="সঞ্চয়" onClick={() => navigate({ to: "/savings" })} />
+            <QuickCircle icon={Receipt} label="ভাউচার" onClick={() => navigate({ to: "/vouchers" })} />
+            <QuickCircle icon={TrendingDown} label="আয়/ব্যয়" onClick={() => navigate({ to: "/income-expense" })} />
+            <QuickCircle icon={BookOpen} label="হিসাব খাত" onClick={() => navigate({ to: "/accounts" })} />
+            <QuickCircle icon={FileText} label="রিপোর্ট" onClick={() => navigate({ to: "/reports" })} />
+          </div>
+        </div>
+
+        {/* Decorative footer rule */}
+        <div className="flex justify-center items-center opacity-25 py-3">
+          <div className="h-1.5 w-1.5 rounded-full bg-sacred" />
+          <div className="mx-1.5 h-px w-12 bg-sacred" />
+          <div className="h-1.5 w-1.5 rounded-full bg-sacred" />
+        </div>
+
+        {isAdmin && stats.members === 0 && (
+          <Card className="border-sacred/30 bg-sacred/5">
+            <CardContent className="p-5">
+              <div className="flex items-start gap-3">
+                <Shield className="mt-0.5 h-5 w-5 shrink-0 text-sacred" />
+                <div>
+                  <h3 className="font-semibold text-foreground">শুরু করুন</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    সিস্টেম প্রস্তুত। প্রথম সদস্য যুক্ত করে শুরু করুন —
+                    <button
+                      onClick={() => navigate({ to: "/members" })}
+                      className="ml-1 font-medium text-sacred hover:underline"
+                    >
+                      সদস্য পেজে যান
+                    </button>
+                  </p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
     </AppShell>
   );
 }
 
-function StatCard({
-  icon: Icon, label, value, tint,
-}: { icon: React.ElementType; label: string; value: string; tint: string }) {
+function LedgerStat({ label, value }: { label: string; value: string }) {
   return (
-    <Card className="border-border/60 shadow-card">
-      <CardContent className="flex items-center gap-4 p-5">
-        <div className={`flex h-11 w-11 items-center justify-center rounded-lg ${tint}`}>
-          <Icon className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
-          <p className="font-display text-xl font-bold text-foreground">{value}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border-b-4 border-orange-400 bg-card p-4 shadow-sm">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-sacred/60">
+        {label}
+      </p>
+      <p className="font-display text-lg font-bold text-sacred sm:text-xl">{value}</p>
+    </div>
   );
 }
 
-function QuickTile({
-  icon: Icon, title, desc, ready, onClick,
-}: { icon: React.ElementType; title: string; desc: string; ready?: boolean; onClick: () => void }) {
+function QuickCircle({
+  icon: Icon, label, onClick,
+}: { icon: React.ElementType; label: string; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="group flex items-start gap-3 rounded-xl border border-border/60 bg-card p-5 text-left shadow-card transition-all hover:-translate-y-0.5 hover:shadow-elegant"
+      className="group flex flex-col items-center gap-2"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="h-5 w-5" />
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sacred/5 bg-card text-sacred shadow-md transition-transform group-active:scale-95 group-hover:-translate-y-0.5">
+        <Icon className="h-6 w-6" />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <h3 className="font-semibold text-card-foreground">{title}</h3>
-          {!ready && <Badge variant="secondary" className="text-[10px]">শীঘ্রই</Badge>}
-        </div>
-        <p className="mt-1 text-xs text-muted-foreground">{desc}</p>
-      </div>
-      <ArrowRight className="mt-1 h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+      <span className="text-[11px] font-bold text-sacred/80 text-center leading-tight">
+        {label}
+      </span>
     </button>
   );
 }
