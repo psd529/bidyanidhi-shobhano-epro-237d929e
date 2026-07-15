@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -359,7 +360,7 @@ function LoanForm({
       toast.error(res.error);
       return;
     }
-    toast.success("ঋণ আবেদন যুক্ত হয়েছে");
+    offlineToast(toast, "ঋণ আবেদন যুক্ত হয়েছে", res.queued);
     onSaved();
     onClose();
   };
