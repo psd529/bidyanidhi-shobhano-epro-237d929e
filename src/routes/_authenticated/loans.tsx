@@ -463,10 +463,10 @@ function LoanForm({
             <Calc label="মোট লাভ (১২%)" value={calc.totalProfit} />
             <Calc label="মোট পরিশোধ্য (মূল+লাভ)" value={calc.totalPayable} highlight />
             <Calc label="প্রতি কিস্তি" value={calc.installment} highlight />
-            <Calc label="বীমা (আলাদা নগদ)" value={calc.totalInsurance} />
+            <Calc label="বীমা (বিতরণকালে স্বয়ংক্রিয় আদায়)" value={calc.totalInsurance} />
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            বীমা টাকা ঋণ প্রদানের সময় সদস্য আলাদা নগদ দিবেন — এটি দৈনিক আদায়ে "বীমা আয়" হিসাবে যাবে।
+            ঋণ অনুমোদন ও বিতরণ করলে বীমা টাকা স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে — আলাদা এন্ট্রির প্রয়োজন নেই।
           </p>
         </div>
 
