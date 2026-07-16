@@ -647,7 +647,7 @@ function LoanDetail({
         {loan.status === "pending" && isManager && (
           <div className="rounded-lg border border-sacred/30 bg-sacred/5 p-4">
             <p className="mb-2 text-sm">
-              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে। বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} আলাদা নগদ আদায় করুন।
+              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে এবং বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে।
             </p>
             <Button onClick={approveDisburse} disabled={busy} className="gap-2">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
