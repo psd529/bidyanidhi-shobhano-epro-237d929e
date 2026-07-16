@@ -321,6 +321,18 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
               <p className="text-[10px] text-muted-foreground">ঋণ বিতরণ</p>
               <p className="font-mono font-bold text-purple-600">{formatBDT(computed.disbursed, { decimals: 0 })}</p>
             </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">মূলধন প্রাপ্তি</p>
+              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.capitalIn, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">বহিঃঋণ প্রাপ্তি</p>
+              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.extLoanIn, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">বহিঃঋণ পরিশোধ</p>
+              <p className="font-mono font-bold text-destructive">{formatBDT(computed.extInstOut, { decimals: 0 })}</p>
+            </div>
             <div className="col-span-2 rounded-lg border border-sacred bg-sacred/10 p-2 md:col-span-4">
               <p className="text-[10px] text-muted-foreground">ক্লোজিং ব্যালেন্স (হাতে নগদ)</p>
               <p className="font-mono text-xl font-bold text-sacred">{formatBDT(closing, { decimals: 0 })}</p>
