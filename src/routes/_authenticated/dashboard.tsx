@@ -38,7 +38,7 @@ function Dashboard() {
   const [stats, setStats] = useState<Stats>({
     members: 0, activeLoans: 0, loanOutstanding: 0, totalSavings: 0, cashInHand: 0,
     opening: 0, capitalIn: 0, extLoanIn: 0, income: 0, insuranceIn: 0, savNet: 0,
-    instTotal: 0, expense: 0, disbursed: 0, extInstOut: 0,
+    instTotal: 0, expense: 0, disbursed: 0, extInstOut: 0, savingsInterestExp: 0,
   });
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -110,6 +110,7 @@ function Dashboard() {
         expense,
         disbursed,
         extInstOut,
+        savingsInterestExp,
       });
       setIsAdmin((r.data ?? []).length > 0);
     })();
