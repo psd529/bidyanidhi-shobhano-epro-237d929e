@@ -250,9 +250,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     setComputing(false);
   };
 
+  // Cash expense excludes savings interest (non-cash for balance credit; cash payout already deducted via withdrawal in collection)
   const closing = computed
     ? openingCash + computed.capitalIn + computed.extLoanIn + computed.income + computed.collection
-      - computed.expense - computed.disbursed - computed.extInstOut
+      - (computed.expense - computed.savingsInterestExp) - computed.disbursed - computed.extInstOut
     : 0;
 
   const submit = async () => {
