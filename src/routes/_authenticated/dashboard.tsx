@@ -171,7 +171,8 @@ function Dashboard() {
             <CashPart label="অন্যান্য আয়" value={stats.income - stats.insuranceIn} tone="in" />
             <CashPart label="সঞ্চয় নেট" value={stats.savNet} tone={stats.savNet >= 0 ? "in" : "out"} />
             <CashPart label="কিস্তি আদায়" value={stats.instTotal} tone="in" />
-            <CashPart label="ব্যয়" value={stats.expense} tone="out" />
+            <CashPart label="ব্যয় (মোট)" value={stats.expense} tone="out" />
+            <CashPart label="—তন্মধ্যে সঞ্চয় সুদ" value={stats.savingsInterestExp} tone="out" />
             <CashPart label="ঋণ বিতরণ" value={stats.disbursed} tone="out" />
             <CashPart label="বহিঃঋণ পরিশোধ" value={stats.extInstOut} tone="out" />
           </div>
