@@ -296,6 +296,65 @@ function SavingsPage() {
     loadAll();
   };
 
+  const resetIntForm = () => {
+    setIntAmount("");
+    setIntDate(new Date().toISOString().slice(0, 10));
+    setIntRemarks("");
+  };
+
+  // Suggest interest amount: yearly rate × current balance / 12 (monthly-ish accrual)
+  const suggestInterest = (acc: Account) => {
+    const monthly = (Number(acc.balance) * Number(acc.interest_rate)) / 100 / 12;
+    return monthly > 0 ? monthly.toFixed(2) : "";
+  };
+
+  const handleInterestPayout = async () => {
+    if (!interestDialog) return;
+    const amt = Number(intAmount);
+    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
+    const acc = interestDialog;
+    const newBalance = Number(acc.balance) + amt;
+
+    setSubmitting(true);
+    const { data: userRes } = await supabase.auth.getUser();
+    const uid = userRes.user?.id ?? null;
+
+    // 1) Credit member's savings account with interest
+    const txnRes = await insertOrQueue("savings_transactions", {
+      account_id: acc.id,
+      txn_type: "interest" as const,
+      amount: amt,
+      balance_after: newBalance,
+      txn_date: intDate,
+      remarks: intRemarks || `${productLabel[acc.product_type]} সুদ`,
+      created_by: uid,
+    }, { invalidate: ["savings_transactions", "savings_accounts"] });
+    if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
+
+    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: newBalance }, { invalidate: ["savings_accounts"] });
+    if (!updRes.ok) { setSubmitting(false); toast.error(updRes.error); return; }
+
+    // 2) Book same amount as expense (society's loss/payout)
+    const expType = acc.product_type === "dps" ? "dps_interest"
+                  : acc.product_type === "fdr" ? "fdr_interest"
+                  : "savings_interest";
+    const expRes = await insertOrQueue("expense_entries", {
+      expense_type: expType,
+      amount: amt,
+      entry_date: intDate,
+      paid_to: acc.member?.full_name ?? null,
+      remarks: `${productLabel[acc.product_type]} সুদ — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
+      created_by: uid,
+    }, { invalidate: ["expense_entries"] });
+    setSubmitting(false);
+    if (!expRes.ok) { toast.error(expRes.error); return; }
+
+    offlineToast(toast, `সুদ প্রদান সম্পন্ন — ${formatBDT(amt)}`, txnRes.queued || expRes.queued);
+    setInterestDialog(null);
+    resetIntForm();
+    loadAll();
+  };
+
   const openHistory = async (acc: Account) => {
     setHistoryFor(acc);
     const { data, error } = await supabase
