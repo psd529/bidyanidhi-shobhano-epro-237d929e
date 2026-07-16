@@ -475,6 +475,27 @@ function MembersPage() {
               </div>
             </div>
 
+            {/* ভর্তি ফি — শুধু নতুন সদস্যে; অটো income_entries এ যুক্ত হবে */}
+            {!editing && (
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                <Label className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  ভর্তি ফি (৳) — সদস্য যুক্ত হলে অটো "নগদ আয়" হিসাবে যোগ হবে
+                </Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="যেমন: ৫০০"
+                  value={admissionFee}
+                  onChange={(e) => setAdmissionFee(e.target.value)}
+                  className="mt-1.5"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  ফাঁকা / ০ রাখলে কোনো এন্ট্রি হবে না।
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label>মন্তব্য</Label>
               <Textarea name="notes" rows={2} defaultValue={editing?.notes ?? ""} />
