@@ -494,6 +494,15 @@ function SavingsPage() {
                           >
                             <ArrowUpCircle className="mr-1 h-3.5 w-3.5" /> উত্তোলন
                           </Button>
+                          <Button
+                            size="sm" variant="outline"
+                            className="border-amber-400/60 text-amber-700 hover:bg-amber-50 dark:text-amber-300"
+                            onClick={() => { resetIntForm(); setIntAmount(suggestInterest(a)); setInterestDialog(a); }}
+                            disabled={!a.is_active}
+                            title="সুদ প্রদান — সদস্যকে ক্রেডিট + সমিতির খরচ"
+                          >
+                            <Percent className="mr-1 h-3.5 w-3.5" /> সুদ
+                          </Button>
                           <Button size="sm" variant="ghost" onClick={() => openHistory(a)}>
                             <History className="h-3.5 w-3.5" />
                           </Button>
