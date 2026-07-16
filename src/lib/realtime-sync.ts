@@ -16,7 +16,7 @@ const TABLES = [
   "income_entries",
   "expense_entries",
   "capital_contributions",
-  "dividends",
+  
   "closing_periods",
   "chart_of_accounts",
   "audit_logs",

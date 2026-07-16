@@ -36,7 +36,7 @@ const BACKUP_TABLES = [
   "income_entries",
   "expense_entries",
   "capital_contributions",
-  "dividends",
+  
   "closing_periods",
 ] as const;
 
