@@ -510,6 +510,8 @@ function LoanDetail({
   const [inst, setInst] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [advAmount, setAdvAmount] = useState("");
+  const [advDate, setAdvDate] = useState(new Date().toISOString().slice(0, 10));
 
   const loadInst = async () => {
     setLoading(true);
