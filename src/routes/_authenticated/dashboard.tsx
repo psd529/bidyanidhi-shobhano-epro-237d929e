@@ -60,7 +60,7 @@ function Dashboard() {
         supabase.from("loan_installments").select("paid_amount, paid_date"),
         supabase.from("capital_contributions").select("amount, contribution_date"),
         supabase.from("external_loans").select("principal, disburse_date"),
-        supabase.from("external_loan_installments").select("paid_amount, paid_date"),
+        supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
       ]);
 
       const loanOutstanding = (l.data ?? []).reduce(
