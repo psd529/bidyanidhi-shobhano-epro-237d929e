@@ -186,6 +186,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const [computed, setComputed] = useState<null | {
     income: number; expense: number; collection: number; disbursed: number;
     capitalIn: number; extLoanIn: number; extInstOut: number; insuranceIn: number; loanProfitInInstallments: number;
+    savingsInterestExp: number;
   }>(null);
   const [computing, setComputing] = useState(false);
 
@@ -229,8 +230,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       .filter((r) => r.income_type === "loan_profit")
       .reduce((s, r) => s + Number(r.amount), 0);
     // Exclude savings/DPS/FDR interest — those are member-savings credits, not cash outflow
-    const expense = (exp.data ?? [])
-      .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+    // All expenses count as cash-out — including সঞ্চয় সুদ (সমিতির লস)
+    const expense = (exp.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+    const savingsInterestExp = (exp.data ?? [])
+      .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
       .reduce((s, r) => s + Number(r.amount), 0);
     const savingsNet = (sav.data ?? []).reduce((s, r) =>
       s + (r.txn_type === "deposit" ? Number(r.amount) : r.txn_type === "withdrawal" ? -Number(r.amount) : 0), 0);
@@ -242,6 +245,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
       capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,
+      savingsInterestExp,
     });
     setComputing(false);
   };
@@ -334,6 +338,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট ব্যয়</p>
               <p className="font-mono font-bold text-destructive">{formatBDT(computed.expense, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">—সঞ্চয় সুদ প্রদান</p>
+              <p className="font-mono font-bold text-destructive">{formatBDT(computed.savingsInterestExp, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">ঋণ বিতরণ</p>

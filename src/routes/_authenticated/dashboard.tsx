@@ -30,6 +30,7 @@ type Stats = {
   expense: number;
   disbursed: number;
   extInstOut: number;
+  savingsInterestExp: number;
 };
 
 function Dashboard() {
@@ -37,7 +38,7 @@ function Dashboard() {
   const [stats, setStats] = useState<Stats>({
     members: 0, activeLoans: 0, loanOutstanding: 0, totalSavings: 0, cashInHand: 0,
     opening: 0, capitalIn: 0, extLoanIn: 0, income: 0, insuranceIn: 0, savNet: 0,
-    instTotal: 0, expense: 0, disbursed: 0, extInstOut: 0,
+    instTotal: 0, expense: 0, disbursed: 0, extInstOut: 0, savingsInterestExp: 0,
   });
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -79,7 +80,9 @@ function Dashboard() {
         .filter((r) => r.income_type === "insurance")
         .reduce((a, b) => a + Number(b.amount), 0);
       const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
-        .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+        .reduce((a, b) => a + Number(b.amount), 0);
+      const savingsInterestExp = (expAll.data ?? []).filter((r) => after(r.entry_date))
+        .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
       const disbursed = (dispAll.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
       const savNet = (savTxns.data ?? []).filter((r) => after(r.txn_date)).reduce(
@@ -107,6 +110,7 @@ function Dashboard() {
         expense,
         disbursed,
         extInstOut,
+        savingsInterestExp,
       });
       setIsAdmin((r.data ?? []).length > 0);
     })();
@@ -167,7 +171,8 @@ function Dashboard() {
             <CashPart label="অন্যান্য আয়" value={stats.income - stats.insuranceIn} tone="in" />
             <CashPart label="সঞ্চয় নেট" value={stats.savNet} tone={stats.savNet >= 0 ? "in" : "out"} />
             <CashPart label="কিস্তি আদায়" value={stats.instTotal} tone="in" />
-            <CashPart label="ব্যয়" value={stats.expense} tone="out" />
+            <CashPart label="ব্যয় (মোট)" value={stats.expense} tone="out" />
+            <CashPart label="—তন্মধ্যে সঞ্চয় সুদ" value={stats.savingsInterestExp} tone="out" />
             <CashPart label="ঋণ বিতরণ" value={stats.disbursed} tone="out" />
             <CashPart label="বহিঃঋণ পরিশোধ" value={stats.extInstOut} tone="out" />
           </div>

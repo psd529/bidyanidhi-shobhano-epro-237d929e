@@ -10,7 +10,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, HandCoins, Save } from "lucide-react";
+import { Loader2, Save, Info } from "lucide-react";
 import { toast } from "sonner";
 import { formatBDT, toBanglaNumber } from "@/lib/bangla";
 
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/_authenticated/daily-collection")({
 });
 
 type Member = { id: string; member_no: string; full_name: string };
-type SavingsAcc = { id: string; balance: number };
 type Loan = {
   id: string;
   loan_no: string;
@@ -38,12 +37,10 @@ type Installment = {
   is_paid: boolean;
 };
 type DailySummary = {
-  savingsNet: number;
   installments: number;
-  cashIncome: number;
+  lateFee: number;
   insurance: number;
   admissionFee: number;
-  lateFee: number;
   loanProfit: number;
   totalCash: number;
 };
@@ -52,16 +49,13 @@ function DailyCollectionPage() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [members, setMembers] = useState<Member[]>([]);
   const [memberId, setMemberId] = useState<string>("");
-  const [savings, setSavings] = useState<SavingsAcc | null>(null);
   const [loan, setLoan] = useState<Loan | null>(null);
   const [nextInst, setNextInst] = useState<Installment | null>(null);
   const [summary, setSummary] = useState<DailySummary>({
-    savingsNet: 0,
     installments: 0,
-    cashIncome: 0,
+    lateFee: 0,
     insurance: 0,
     admissionFee: 0,
-    lateFee: 0,
     loanProfit: 0,
     totalCash: 0,
   });
@@ -69,12 +63,8 @@ function DailyCollectionPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
-    savings_deposit: "",
     installment_payment: "",
-    admission_fee: "",
     late_fee: "",
-    advance_savings: "",
-    advance_installment: "",
     remarks: "",
   });
 
@@ -85,61 +75,40 @@ function DailyCollectionPage() {
   }, []);
 
   const loadDailySummary = async () => {
-    const [sav, inst, inc] = await Promise.all([
-      supabase.from("savings_transactions").select("amount, txn_type").eq("txn_date", date),
+    const [inst, inc] = await Promise.all([
       supabase.from("loan_installments").select("paid_amount").eq("paid_date", date),
       supabase.from("income_entries").select("amount, income_type").eq("entry_date", date),
     ]);
     const incomeRows = inc.data ?? [];
-    const savingsNet = (sav.data ?? []).reduce(
-      (s, r) => s + (r.txn_type === "deposit" ? Number(r.amount) : r.txn_type === "withdrawal" ? -Number(r.amount) : 0),
-      0,
-    );
     const installments = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
-    const cashIncome = incomeRows
-      .filter((r) => r.income_type !== "loan_profit")
-      .reduce((s, r) => s + Number(r.amount), 0);
-    const insurance = incomeRows
-      .filter((r) => r.income_type === "insurance")
-      .reduce((s, r) => s + Number(r.amount), 0);
-    const admissionFee = incomeRows
-      .filter((r) => r.income_type === "admission_fee")
-      .reduce((s, r) => s + Number(r.amount), 0);
-    const lateFee = incomeRows
-      .filter((r) => r.income_type === "late_fee")
-      .reduce((s, r) => s + Number(r.amount), 0);
-    const loanProfit = incomeRows
-      .filter((r) => r.income_type === "loan_profit")
-      .reduce((s, r) => s + Number(r.amount), 0);
+    const insurance = incomeRows.filter((r) => r.income_type === "insurance").reduce((s, r) => s + Number(r.amount), 0);
+    const admissionFee = incomeRows.filter((r) => r.income_type === "admission_fee").reduce((s, r) => s + Number(r.amount), 0);
+    const lateFee = incomeRows.filter((r) => r.income_type === "late_fee").reduce((s, r) => s + Number(r.amount), 0);
+    const loanProfit = incomeRows.filter((r) => r.income_type === "loan_profit").reduce((s, r) => s + Number(r.amount), 0);
     setSummary({
-      savingsNet,
       installments,
-      cashIncome,
+      lateFee,
       insurance,
       admissionFee,
-      lateFee,
       loanProfit,
-      totalCash: savingsNet + installments + cashIncome,
+      totalCash: installments + insurance + admissionFee + lateFee,
     });
   };
 
   useEffect(() => { loadDailySummary(); }, [date]);
 
   useEffect(() => {
-    if (!memberId) { setSavings(null); setLoan(null); setNextInst(null); return; }
+    if (!memberId) { setLoan(null); setNextInst(null); return; }
     (async () => {
       setLoadingMember(true);
-      const [s, l] = await Promise.all([
-        supabase.from("savings_accounts").select("id, balance").eq("member_id", memberId).maybeSingle(),
-        supabase.from("loans").select("id, loan_no, total_installments, loan_sequence")
-          .eq("member_id", memberId).eq("status", "active")
-          .order("created_at", { ascending: false }).limit(1).maybeSingle(),
-      ]);
-      setSavings(s.data as SavingsAcc | null);
-      setLoan(l.data as Loan | null);
-      if (l.data) {
+      const { data: l } = await supabase.from("loans")
+        .select("id, loan_no, total_installments, loan_sequence")
+        .eq("member_id", memberId).eq("status", "active")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      setLoan(l as Loan | null);
+      if (l) {
         const { data: inst } = await supabase.from("loan_installments")
-          .select("*").eq("loan_id", l.data.id).eq("is_paid", false)
+          .select("*").eq("loan_id", l.id).eq("is_paid", false)
           .order("installment_no").limit(1).maybeSingle();
         setNextInst(inst as Installment | null);
       } else {
@@ -151,16 +120,10 @@ function DailyCollectionPage() {
 
   const totals = useMemo(() => {
     const n = (s: string) => Number(s) || 0;
-    const cash = n(form.savings_deposit) + n(form.installment_payment)
-      + n(form.admission_fee) + n(form.late_fee) + n(form.advance_savings) + n(form.advance_installment);
-    return { cash };
+    return { cash: n(form.installment_payment) + n(form.late_fee) };
   }, [form]);
 
-  const reset = () => setForm({
-    savings_deposit: "", installment_payment: "",
-    admission_fee: "", late_fee: "", advance_savings: "",
-    advance_installment: "", remarks: "",
-  });
+  const reset = () => setForm({ installment_payment: "", late_fee: "", remarks: "" });
 
   const submit = async () => {
     if (!memberId) return toast.error("সদস্য নির্বাচন করুন");
@@ -172,36 +135,7 @@ function DailyCollectionPage() {
     const n = (s: string) => Number(s) || 0;
 
     try {
-      // 1) Savings deposit (regular + advance both go to savings account as deposit)
-      const savDep = n(form.savings_deposit) + n(form.advance_savings);
-      if (savDep > 0) {
-        if (!savings) throw new Error("সদস্যের সঞ্চয়ী হিসাব নেই");
-        const newBal = Number(savings.balance) + savDep;
-        const { error: e1 } = await supabase.from("savings_transactions").insert({
-          account_id: savings.id, txn_type: "deposit" as const, amount: savDep,
-          txn_date: date, balance_after: newBal, created_by: uid,
-          remarks: n(form.advance_savings) > 0 ? `অগ্রিম সঞ্চয়: ${toBanglaNumber(form.advance_savings)}` : null,
-        });
-        if (e1) throw e1;
-        await supabase.from("savings_accounts").update({ balance: newBal }).eq("id", savings.id);
-      }
-
-      // Helper — book loan_profit income when an installment transitions to fully paid
-      const bookProfitIfFullyPaid = async (
-        instRow: Installment, wasPaid: boolean, nowPaid: boolean,
-      ) => {
-        if (!wasPaid && nowPaid && Number(instRow.profit_due) > 0 && loan) {
-          await supabase.from("income_entries").insert({
-            income_type: "loan_profit",
-            loan_id: loan.id, member_id: memberId,
-            amount: Number(instRow.profit_due),
-            entry_date: date, created_by: uid,
-            remarks: `কিস্তি ${instRow.installment_no} — ঋণের লাভ`,
-          });
-        }
-      };
-
-      // 2) Loan installment payment (current due)
+      // 1) Loan installment payment (current due)
       const instPay = n(form.installment_payment);
       if (instPay > 0) {
         if (!nextInst) throw new Error("বকেয়া কিস্তি নেই");
@@ -212,42 +146,25 @@ function DailyCollectionPage() {
           paid_date: fullyPaid ? date : null,
         }).eq("id", nextInst.id);
         if (e2) throw e2;
-        await bookProfitIfFullyPaid(nextInst, nextInst.is_paid, fullyPaid);
-      }
-
-      // 3) Advance installment — pay ahead on next unpaid installments beyond current
-      const advInst = n(form.advance_installment);
-      if (advInst > 0 && loan) {
-        const { data: futures } = await supabase.from("loan_installments")
-          .select("*").eq("loan_id", loan.id).eq("is_paid", false)
-          .order("installment_no");
-        let remaining = advInst;
-        for (const inst of (futures ?? []) as Installment[]) {
-          if (inst.id === nextInst?.id && n(form.installment_payment) > 0) continue;
-          if (remaining <= 0) break;
-          const already = Number(inst.paid_amount);
-          const due = Number(inst.total_due) - already;
-          const pay = Math.min(remaining, due);
-          const newPaid = already + pay;
-          const fully = newPaid >= Number(inst.total_due);
-          await supabase.from("loan_installments").update({
-            paid_amount: newPaid, is_paid: fully, paid_date: fully ? date : null,
-          }).eq("id", inst.id);
-          await bookProfitIfFullyPaid(inst, false, fully);
-          remaining -= pay;
+        // Book profit when transitioning to fully paid
+        if (!nextInst.is_paid && fullyPaid && Number(nextInst.profit_due) > 0 && loan) {
+          await supabase.from("income_entries").insert({
+            income_type: "loan_profit",
+            loan_id: loan.id, member_id: memberId,
+            amount: Number(nextInst.profit_due),
+            entry_date: date, created_by: uid,
+            remarks: `কিস্তি ${nextInst.installment_no} — ঋণের লাভ`,
+          });
         }
       }
 
-      // 4) Cash income entries from collection desk only. Insurance is auto-posted from loan disbursement.
-      const incomes: Array<{ type: "admission_fee" | "late_fee"; amount: number }> = [];
-      if (n(form.admission_fee) > 0) incomes.push({ type: "admission_fee", amount: n(form.admission_fee) });
-      if (n(form.late_fee) > 0) incomes.push({ type: "late_fee", amount: n(form.late_fee) });
-
-      for (const inc of incomes) {
+      // 2) Late fee — cash income entry
+      const lateFee = n(form.late_fee);
+      if (lateFee > 0) {
         const { error: eI } = await supabase.from("income_entries").insert({
-          income_type: inc.type, member_id: memberId,
-          loan_id: null,
-          amount: inc.amount, entry_date: date, created_by: uid,
+          income_type: "late_fee", member_id: memberId,
+          loan_id: loan?.id ?? null,
+          amount: lateFee, entry_date: date, created_by: uid,
           remarks: form.remarks || null,
         });
         if (eI) throw eI;
@@ -256,7 +173,6 @@ function DailyCollectionPage() {
       toast.success(`আদায় সম্পন্ন — মোট ${formatBDT(totals.cash)}`);
       reset();
       loadDailySummary();
-      // reload member state
       const memId = memberId;
       setMemberId("");
       setTimeout(() => setMemberId(memId), 50);
@@ -273,17 +189,33 @@ function DailyCollectionPage() {
     <AppShell title="দৈনিক আদায়">
       <PageHeader
         title="দৈনিক আদায়"
-        subtitle="সঞ্চয়, কিস্তি, ভর্তি ফি, বিলম্ব ফি ও অগ্রিম আদায় একসাথে করুন"
+        subtitle="ঋণ কিস্তি ও বিলম্ব ফি আদায়"
       />
+
+      {/* Info banner */}
+      <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-blue-900 dark:text-blue-200">
+        <div className="flex items-start gap-2">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <div className="font-semibold mb-1">অন্যান্য আদায় কোথায়?</div>
+            <ul className="list-disc pl-4 space-y-0.5">
+              <li>সঞ্চয় জমা / উত্তোলন / অগ্রিম সঞ্চয় / সুদ প্রদান → <b>সঞ্চয় ব্যবস্থাপনা</b> পেজ</li>
+              <li>অগ্রিম কিস্তি জমা → <b>ঋণ ব্যবস্থাপনা</b> → ঋণ ডিটেইল</li>
+              <li>ভর্তি ফি → <b>সদস্য যুক্ত করার সময়</b> অটো এন্ট্রি</li>
+              <li>বীমা আয় → ঋণ বিতরণের সময় অটো এন্ট্রি</li>
+            </ul>
+          </div>
+        </div>
+      </div>
 
       <Card className="mb-4">
         <CardHeader><CardTitle className="text-base">আজকের নগদ আদায় সারাংশ</CardTitle></CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-6">
-            <SummaryCell label="সঞ্চয়" value={summary.savingsNet} />
             <SummaryCell label="কিস্তি" value={summary.installments} />
+            <SummaryCell label="বিলম্ব ফি" value={summary.lateFee} />
             <SummaryCell label="বীমা আয় (অটো)" value={summary.insurance} />
-            <SummaryCell label="ভর্তি/বিলম্ব" value={summary.admissionFee + summary.lateFee} />
+            <SummaryCell label="ভর্তি ফি (অটো)" value={summary.admissionFee} />
             <SummaryCell label="ঋণের লাভ (কিস্তির মধ্যে)" value={summary.loanProfit} muted />
             <SummaryCell label="মোট নগদ" value={summary.totalCash} highlight />
           </div>
@@ -321,10 +253,6 @@ function DailyCollectionPage() {
 
             {selectedMember && !loadingMember && (
               <div className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">সঞ্চয় ব্যালেন্স</span>
-                  <span className="font-semibold">{savings ? formatBDT(Number(savings.balance)) : "—"}</span>
-                </div>
                 {loan ? (
                   <>
                     <div className="flex justify-between">
@@ -362,15 +290,10 @@ function DailyCollectionPage() {
           <CardHeader><CardTitle className="text-base">আদায় এন্ট্রি</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="সঞ্চয় জমা" value={form.savings_deposit} onChange={(v) => setForm({ ...form, savings_deposit: v })} />
               <Field label={`কিস্তি${nextInst ? ` (বকেয়া ${formatBDT(Number(nextInst.total_due) - Number(nextInst.paid_amount))})` : ""}`}
                 value={form.installment_payment} onChange={(v) => setForm({ ...form, installment_payment: v })}
                 disabled={!nextInst} />
-              <Field label="ভর্তি ফি (নতুন সদস্য)" value={form.admission_fee} onChange={(v) => setForm({ ...form, admission_fee: v })} />
               <Field label="বিলম্ব ফি" value={form.late_fee} onChange={(v) => setForm({ ...form, late_fee: v })} />
-              <Field label="অগ্রিম সঞ্চয়" value={form.advance_savings} onChange={(v) => setForm({ ...form, advance_savings: v })} />
-              <Field label="অগ্রিম কিস্তি" value={form.advance_installment} onChange={(v) => setForm({ ...form, advance_installment: v })}
-                disabled={!loan} />
             </div>
             <div className="space-y-1.5">
               <Label>মন্তব্য</Label>

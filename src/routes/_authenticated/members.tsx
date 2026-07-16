@@ -101,6 +101,7 @@ function MembersPage() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [admissionFee, setAdmissionFee] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -146,11 +147,13 @@ function MembersPage() {
   const openNew = () => {
     setEditing(null);
     setPhotoDraft(null);
+    setAdmissionFee("");
     setDialogOpen(true);
   };
   const openEdit = async (m: Member) => {
     setEditing(m);
     setPhotoDraft((await getMemberPhoto(m.id)) ?? null);
+    setAdmissionFee("");
     setDialogOpen(true);
   };
 
@@ -217,9 +220,23 @@ function MembersPage() {
       if (photoDraft) {
         await saveMemberPhoto(newId, await (await fetch(photoDraft)).blob());
       }
-      offlineToast(toast, "নতুন সদস্য যুক্ত হয়েছে", res.queued);
+      // Auto-post admission fee as income if provided
+      const fee = Number(admissionFee);
+      if (fee > 0) {
+        const feeRes = await insertOrQueue("income_entries", {
+          income_type: "admission_fee",
+          member_id: newId,
+          amount: fee,
+          entry_date: (payload.join_date as string) ?? new Date().toISOString().slice(0, 10),
+          remarks: `সদস্য ${payload.member_no} ভর্তি ফি`,
+          created_by: u.user?.id ?? null,
+        }, { invalidate: ["income_entries"] });
+        if (!feeRes.ok) toast.error("ভর্তি ফি সংরক্ষণ ব্যর্থ: " + feeRes.error);
+      }
+      offlineToast(toast, fee > 0 ? `নতুন সদস্য + ভর্তি ফি ৳${fee} যুক্ত` : "নতুন সদস্য যুক্ত হয়েছে", res.queued);
     }
     setPhotoDraft(null);
+    setAdmissionFee("");
     setDialogOpen(false);
   };
 
@@ -457,6 +474,27 @@ function MembersPage() {
                 <Field label="নমিনির ফোন" name="nominee_phone" defaultValue={editing?.nominee_phone ?? ""} />
               </div>
             </div>
+
+            {/* ভর্তি ফি — শুধু নতুন সদস্যে; অটো income_entries এ যুক্ত হবে */}
+            {!editing && (
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                <Label className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  ভর্তি ফি (৳) — সদস্য যুক্ত হলে অটো "নগদ আয়" হিসাবে যোগ হবে
+                </Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="যেমন: ৫০০"
+                  value={admissionFee}
+                  onChange={(e) => setAdmissionFee(e.target.value)}
+                  className="mt-1.5"
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  ফাঁকা / ০ রাখলে কোনো এন্ট্রি হবে না।
+                </p>
+              </div>
+            )}
 
             <div className="space-y-1.5">
               <Label>মন্তব্য</Label>

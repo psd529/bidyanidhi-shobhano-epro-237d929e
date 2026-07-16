@@ -510,6 +510,8 @@ function LoanDetail({
   const [inst, setInst] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [advAmount, setAdvAmount] = useState("");
+  const [advDate, setAdvDate] = useState(new Date().toISOString().slice(0, 10));
 
   const loadInst = async () => {
     setLoading(true);
@@ -621,6 +623,52 @@ function LoanDetail({
     }
   };
 
+  // অগ্রিম কিস্তি — ধারাবাহিকভাবে পরবর্তী unpaid কিস্তিগুলো ভরাট করে; fully-paid হলে loan_profit অটো
+  const payAdvance = async () => {
+    const amt = Number(advAmount);
+    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
+    const unpaid = inst.filter((i) => !i.is_paid).sort((a, b) => a.installment_no - b.installment_no);
+    if (unpaid.length === 0) { toast.error("কোনো বকেয়া কিস্তি নেই"); return; }
+    setBusy(true);
+    const { data: u } = await supabase.auth.getUser();
+    const uid = u.user?.id ?? null;
+    let remaining = amt;
+    for (const i of unpaid) {
+      if (remaining <= 0) break;
+      const already = Number(i.paid_amount);
+      const due = Number(i.total_due) - already;
+      const pay = Math.min(remaining, due);
+      const newPaid = already + pay;
+      const fully = newPaid >= Number(i.total_due);
+      const upd = await updateOrQueue("loan_installments", { id: i.id },
+        { paid_amount: newPaid, is_paid: fully, paid_date: fully ? advDate : null },
+        { invalidate: ["loan_installments"] });
+      if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
+      if (fully && !i.is_paid && Number(i.profit_due) > 0) {
+        await supabase.from("income_entries").insert({
+          income_type: "loan_profit",
+          loan_id: loan.id,
+          member_id: loan.member_id ?? null,
+          amount: Number(i.profit_due),
+          entry_date: advDate,
+          remarks: `কিস্তি ${i.installment_no} — ঋণের লাভ (অগ্রিম)`,
+          created_by: uid,
+        });
+      }
+      remaining -= pay;
+    }
+    setBusy(false);
+    toast.success(`অগ্রিম কিস্তি জমা — ${toBanglaNumber((amt - remaining).toFixed(0))} ৳`);
+    setAdvAmount("");
+    await loadInst();
+    // Auto-close if all paid
+    const stillUnpaid = (await supabase.from("loan_installments").select("id").eq("loan_id", loan.id).eq("is_paid", false)).data ?? [];
+    if (stillUnpaid.length === 0) {
+      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
+      onChanged();
+    }
+  };
+
   const totalPaid = inst.filter((i) => i.is_paid).reduce((s, i) => s + Number(i.paid_amount), 0);
   const totalDue = inst.reduce((s, i) => s + Number(i.total_due), 0);
 
@@ -696,6 +744,33 @@ function LoanDetail({
                 </div>
               );
             })()}
+
+            {/* অগ্রিম কিস্তি */}
+            {isManager && loan.status === "active" && inst.some((i) => !i.is_paid) && (
+              <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3">
+                <div className="mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">অগ্রিম কিস্তি জমা</div>
+                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <div>
+                    <Label className="text-xs">পরিমাণ (৳)</Label>
+                    <Input type="number" step="0.01" min="0" value={advAmount} onChange={(e) => setAdvAmount(e.target.value)} placeholder="যেমন: ৫০০০" />
+                  </div>
+                  <div>
+                    <Label className="text-xs">তারিখ</Label>
+                    <Input type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} />
+                  </div>
+                  <div className="flex items-end">
+                    <Button onClick={payAdvance} disabled={busy || !advAmount} className="gap-1.5">
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+                      অগ্রিম জমা
+                    </Button>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  পরবর্তী বকেয়া কিস্তিগুলো ধারাবাহিকভাবে ভরাট হবে। সম্পূর্ণ পরিশোধিত কিস্তির লাভ অটো "ঋণের লাভ" আয় হিসেবে বসবে।
+                </p>
+              </div>
+            )}
+
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
               <div className="text-xs text-muted-foreground">

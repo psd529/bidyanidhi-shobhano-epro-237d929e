@@ -22,7 +22,7 @@ import {
 import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from "@/components/ui/tabs";
-import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History } from "lucide-react";
+import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History, Percent } from "lucide-react";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 
@@ -98,6 +98,7 @@ function SavingsPage() {
   const [search, setSearch] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
   const [txnDialog, setTxnDialog] = useState<{ account: Account; type: "deposit" | "withdrawal" } | null>(null);
+  const [interestDialog, setInterestDialog] = useState<Account | null>(null);
   const [historyFor, setHistoryFor] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
 
@@ -118,6 +119,11 @@ function SavingsPage() {
   const [txnDate, setTxnDate] = useState(new Date().toISOString().slice(0, 10));
   const [txnRef, setTxnRef] = useState("");
   const [txnRemarks, setTxnRemarks] = useState("");
+
+  // Interest payout form
+  const [intAmount, setIntAmount] = useState("");
+  const [intDate, setIntDate] = useState(new Date().toISOString().slice(0, 10));
+  const [intRemarks, setIntRemarks] = useState("");
 
   const loadAll = async () => {
     setLoading(true);
@@ -290,6 +296,65 @@ function SavingsPage() {
     loadAll();
   };
 
+  const resetIntForm = () => {
+    setIntAmount("");
+    setIntDate(new Date().toISOString().slice(0, 10));
+    setIntRemarks("");
+  };
+
+  // Suggest interest amount: yearly rate × current balance / 12 (monthly-ish accrual)
+  const suggestInterest = (acc: Account) => {
+    const monthly = (Number(acc.balance) * Number(acc.interest_rate)) / 100 / 12;
+    return monthly > 0 ? monthly.toFixed(2) : "";
+  };
+
+  const handleInterestPayout = async () => {
+    if (!interestDialog) return;
+    const amt = Number(intAmount);
+    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
+    const acc = interestDialog;
+    const newBalance = Number(acc.balance) + amt;
+
+    setSubmitting(true);
+    const { data: userRes } = await supabase.auth.getUser();
+    const uid = userRes.user?.id ?? null;
+
+    // 1) Credit member's savings account with interest
+    const txnRes = await insertOrQueue("savings_transactions", {
+      account_id: acc.id,
+      txn_type: "interest" as const,
+      amount: amt,
+      balance_after: newBalance,
+      txn_date: intDate,
+      remarks: intRemarks || `${productLabel[acc.product_type]} সুদ`,
+      created_by: uid,
+    }, { invalidate: ["savings_transactions", "savings_accounts"] });
+    if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
+
+    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: newBalance }, { invalidate: ["savings_accounts"] });
+    if (!updRes.ok) { setSubmitting(false); toast.error(updRes.error); return; }
+
+    // 2) Book same amount as expense (society's loss/payout)
+    const expType = acc.product_type === "dps" ? "dps_interest"
+                  : acc.product_type === "fdr" ? "fdr_interest"
+                  : "savings_interest";
+    const expRes = await insertOrQueue("expense_entries", {
+      expense_type: expType,
+      amount: amt,
+      entry_date: intDate,
+      paid_to: acc.member?.full_name ?? null,
+      remarks: `${productLabel[acc.product_type]} সুদ — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
+      created_by: uid,
+    }, { invalidate: ["expense_entries"] });
+    setSubmitting(false);
+    if (!expRes.ok) { toast.error(expRes.error); return; }
+
+    offlineToast(toast, `সুদ প্রদান সম্পন্ন — ${formatBDT(amt)}`, txnRes.queued || expRes.queued);
+    setInterestDialog(null);
+    resetIntForm();
+    loadAll();
+  };
+
   const openHistory = async (acc: Account) => {
     setHistoryFor(acc);
     const { data, error } = await supabase
@@ -429,6 +494,15 @@ function SavingsPage() {
                           >
                             <ArrowUpCircle className="mr-1 h-3.5 w-3.5" /> উত্তোলন
                           </Button>
+                          <Button
+                            size="sm" variant="outline"
+                            className="border-amber-400/60 text-amber-700 hover:bg-amber-50 dark:text-amber-300"
+                            onClick={() => { resetIntForm(); setIntAmount(suggestInterest(a)); setInterestDialog(a); }}
+                            disabled={!a.is_active}
+                            title="সুদ প্রদান — সদস্যকে ক্রেডিট + সমিতির খরচ"
+                          >
+                            <Percent className="mr-1 h-3.5 w-3.5" /> সুদ
+                          </Button>
                           <Button size="sm" variant="ghost" onClick={() => openHistory(a)}>
                             <History className="h-3.5 w-3.5" />
                           </Button>
@@ -555,6 +629,48 @@ function SavingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Interest Payout Dialog */}
+      <Dialog open={!!interestDialog} onOpenChange={(v) => !v && setInterestDialog(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Percent className="h-4 w-4 text-amber-600" />
+              সুদ প্রদান — {interestDialog?.account_no}
+            </DialogTitle>
+            <DialogDescription>
+              এই সুদ সদস্যের হিসাবে জমা হবে <b>এবং</b> সমিতির খরচ হিসেবে বসবে (সমিতির লস)।
+              <br />
+              বর্তমান ব্যালেন্স: <span className="font-semibold">{interestDialog && formatBDT(Number(interestDialog.balance))}</span>
+              {" · "}হার: {interestDialog && toBanglaNumber(interestDialog.interest_rate)}%
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>সুদের পরিমাণ (৳) *</Label>
+              <Input type="number" step="0.01" value={intAmount} onChange={(e) => setIntAmount(e.target.value)} autoFocus />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                প্রস্তাবিত (মাসিক): {interestDialog && toBanglaNumber(suggestInterest(interestDialog) || "০")} ৳ — চাইলে বদলাতে পারেন।
+              </p>
+            </div>
+            <div>
+              <Label>তারিখ</Label>
+              <Input type="date" value={intDate} onChange={(e) => setIntDate(e.target.value)} />
+            </div>
+            <div>
+              <Label>মন্তব্য</Label>
+              <Textarea rows={2} value={intRemarks} onChange={(e) => setIntRemarks(e.target.value)} placeholder="যেমন: জানুয়ারি মাসের সুদ" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInterestDialog(null)}>বাতিল</Button>
+            <Button onClick={handleInterestPayout} disabled={submitting}>
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} সুদ প্রদান
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       {/* History Dialog */}
       <Dialog open={!!historyFor} onOpenChange={(v) => !v && setHistoryFor(null)}>
