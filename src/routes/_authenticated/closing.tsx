@@ -185,7 +185,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const [saving, setSaving] = useState(false);
   const [computed, setComputed] = useState<null | {
     income: number; expense: number; collection: number; disbursed: number;
-    capitalIn: number; extLoanIn: number; extInstOut: number;
+    capitalIn: number; extLoanIn: number; extInstOut: number; insuranceIn: number; loanProfitInInstallments: number;
   }>(null);
   const [computing, setComputing] = useState(false);
 
@@ -208,7 +208,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const compute = async () => {
     setComputing(true);
     const [inc, exp, sav, inst, disb, cap, extIn, extOut] = await Promise.all([
-      supabase.from("income_entries").select("amount").gte("entry_date", start).lte("entry_date", end),
+      supabase.from("income_entries").select("amount, income_type").gte("entry_date", start).lte("entry_date", end),
       supabase.from("expense_entries").select("amount, expense_type").gte("entry_date", start).lte("entry_date", end),
       supabase.from("savings_transactions").select("amount, txn_type").gte("txn_date", start).lte("txn_date", end),
       supabase.from("loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
@@ -217,7 +217,17 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       supabase.from("external_loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
       supabase.from("external_loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
     ]);
-    const income = (inc.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+    // Cash income only: loan_profit is already included inside installment paid_amount.
+    const incomeRows = inc.data ?? [];
+    const income = incomeRows
+      .filter((r) => r.income_type !== "loan_profit")
+      .reduce((s, r) => s + Number(r.amount), 0);
+    const insuranceIn = incomeRows
+      .filter((r) => r.income_type === "insurance")
+      .reduce((s, r) => s + Number(r.amount), 0);
+    const loanProfitInInstallments = incomeRows
+      .filter((r) => r.income_type === "loan_profit")
+      .reduce((s, r) => s + Number(r.amount), 0);
     // Exclude savings/DPS/FDR interest — those are member-savings credits, not cash outflow
     const expense = (exp.data ?? [])
       .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
@@ -231,7 +241,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const extInstOut = (extOut.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
-      capitalIn, extLoanIn, extInstOut,
+      capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,
     });
     setComputing(false);
   };
@@ -310,8 +320,16 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
               <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.income, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">বীমা আয় (অটো)</p>
+              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.insuranceIn, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট আদায়</p>
               <p className="font-mono font-bold text-blue-600">{formatBDT(computed.collection, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">ঋণের লাভ (কিস্তির মধ্যে)</p>
+              <p className="font-mono font-bold text-muted-foreground">{formatBDT(computed.loanProfitInInstallments, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট ব্যয়</p>

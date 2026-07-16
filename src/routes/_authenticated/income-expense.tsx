@@ -23,12 +23,14 @@ export const Route = createFileRoute("/_authenticated/income-expense")({
   component: IncomeExpensePage,
 });
 
-type IncomeType = "admission_fee" | "insurance" | "late_fee" | "other";
+type IncomeType = "admission_fee" | "insurance" | "late_fee" | "loan_profit" | "other";
 type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "interest_expense" | "other";
+type ManualIncomeType = Exclude<IncomeType, "insurance" | "loan_profit">;
 
 const INCOME_LABEL: Record<IncomeType, string> = {
-  admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", other: "অন্যান্য",
+  admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", loan_profit: "ঋণের লাভ", other: "অন্যান্য",
 };
+const MANUAL_INCOME_TYPES: ManualIncomeType[] = ["admission_fee", "late_fee", "other"];
 const EXPENSE_LABEL: Record<ExpenseType, string> = {
   office_rent: "অফিস ভাড়া", staff_salary: "স্টাফ বেতন", meeting: "মিটিং খরচ",
   audit_fee: "অডিট ফি", stationery: "মনিহারী", interest_expense: "সুদ ব্যয়", other: "অন্যান্য",
@@ -113,7 +115,7 @@ function SumCard({ label, value, tone }: { label: string; value: number; tone: "
 }
 
 function IncomeForm({ onSaved }: { onSaved: () => void }) {
-  const [type, setType] = useState<IncomeType>("insurance");
+  const [type, setType] = useState<ManualIncomeType>("admission_fee");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
@@ -140,10 +142,10 @@ function IncomeForm({ onSaved }: { onSaved: () => void }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
             <Label>ধরন</Label>
-            <Select value={type} onValueChange={(v) => setType(v as IncomeType)}>
+              <Select value={type} onValueChange={(v) => setType(v as ManualIncomeType)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(Object.keys(INCOME_LABEL) as IncomeType[]).map((k) =>
+                {MANUAL_INCOME_TYPES.map((k) =>
                   <SelectItem key={k} value={k}>{INCOME_LABEL[k]}</SelectItem>
                 )}
               </SelectContent>
