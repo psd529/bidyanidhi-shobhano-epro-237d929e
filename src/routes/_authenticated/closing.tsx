@@ -241,7 +241,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const disbursed = (disb.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
     const capitalIn = (cap.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
     const extLoanIn = (extIn.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
-    const extInstOut = (extOut.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
+    const extInstOut = (extOut.data ?? []).filter((r) => r.is_paid).reduce((s, r) => s + Number(r.principal_due ?? 0), 0);
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
       capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,
