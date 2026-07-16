@@ -660,6 +660,42 @@ function LoanDetail({
 
         {(loan.status === "active" || loan.status === "closed") && (
           <div>
+            {(() => {
+              const paidPrincipal = inst.filter(i => i.is_paid).reduce((s, i) => s + Number(i.principal_due), 0);
+              const paidProfit = inst.filter(i => i.is_paid).reduce((s, i) => s + Number(i.profit_due), 0);
+              const remaining = Math.max(0, totalDue - totalPaid);
+              const pct = totalDue > 0 ? Math.min(100, (totalPaid / totalDue) * 100) : 0;
+              return (
+                <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+                    <span>ঋণ পরিশোধ অগ্রগতি (মূলধন + ১২% মুনাফা)</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">{toBanglaNumber(pct.toFixed(1))}%</span>
+                  </div>
+                  <div className="mb-3 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+                    <div className="rounded bg-background/60 p-2">
+                      <div className="text-muted-foreground">মোট পরিশোধযোগ্য</div>
+                      <div className="font-mono font-bold">৳ {toBanglaNumber(totalDue.toFixed(0))}</div>
+                    </div>
+                    <div className="rounded bg-background/60 p-2">
+                      <div className="text-muted-foreground">আদায়কৃত (মূল+মুনাফা)</div>
+                      <div className="font-mono font-bold text-emerald-600">৳ {toBanglaNumber(totalPaid.toFixed(0))}</div>
+                      <div className="mt-0.5 text-[10px] text-muted-foreground">মূল ৳{toBanglaNumber(paidPrincipal.toFixed(0))} + মুনাফা ৳{toBanglaNumber(paidProfit.toFixed(0))}</div>
+                    </div>
+                    <div className="rounded bg-background/60 p-2">
+                      <div className="text-muted-foreground">অবশিষ্ট বকেয়া</div>
+                      <div className="font-mono font-bold text-destructive">৳ {toBanglaNumber(remaining.toFixed(0))}</div>
+                    </div>
+                    <div className="rounded bg-background/60 p-2">
+                      <div className="text-muted-foreground">কিস্তি পরিশোধ</div>
+                      <div className="font-mono font-bold">{toBanglaNumber(inst.filter(i=>i.is_paid).length)} / {toBanglaNumber(inst.length)}</div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
               <div className="text-xs text-muted-foreground">
