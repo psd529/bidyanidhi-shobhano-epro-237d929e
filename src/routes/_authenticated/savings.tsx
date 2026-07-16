@@ -630,6 +630,48 @@ function SavingsPage() {
         </DialogContent>
       </Dialog>
 
+      {/* Interest Payout Dialog */}
+      <Dialog open={!!interestDialog} onOpenChange={(v) => !v && setInterestDialog(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Percent className="h-4 w-4 text-amber-600" />
+              সুদ প্রদান — {interestDialog?.account_no}
+            </DialogTitle>
+            <DialogDescription>
+              এই সুদ সদস্যের হিসাবে জমা হবে <b>এবং</b> সমিতির খরচ হিসেবে বসবে (সমিতির লস)।
+              <br />
+              বর্তমান ব্যালেন্স: <span className="font-semibold">{interestDialog && formatBDT(Number(interestDialog.balance))}</span>
+              {" · "}হার: {interestDialog && toBanglaNumber(interestDialog.interest_rate)}%
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>সুদের পরিমাণ (৳) *</Label>
+              <Input type="number" step="0.01" value={intAmount} onChange={(e) => setIntAmount(e.target.value)} autoFocus />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                প্রস্তাবিত (মাসিক): {interestDialog && toBanglaNumber(suggestInterest(interestDialog) || "০")} ৳ — চাইলে বদলাতে পারেন।
+              </p>
+            </div>
+            <div>
+              <Label>তারিখ</Label>
+              <Input type="date" value={intDate} onChange={(e) => setIntDate(e.target.value)} />
+            </div>
+            <div>
+              <Label>মন্তব্য</Label>
+              <Textarea rows={2} value={intRemarks} onChange={(e) => setIntRemarks(e.target.value)} placeholder="যেমন: জানুয়ারি মাসের সুদ" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setInterestDialog(null)}>বাতিল</Button>
+            <Button onClick={handleInterestPayout} disabled={submitting}>
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} সুদ প্রদান
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
       {/* History Dialog */}
       <Dialog open={!!historyFor} onOpenChange={(v) => !v && setHistoryFor(null)}>
         <DialogContent className="max-w-3xl">
