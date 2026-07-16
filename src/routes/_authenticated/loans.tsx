@@ -744,6 +744,33 @@ function LoanDetail({
                 </div>
               );
             })()}
+
+            {/* অগ্রিম কিস্তি */}
+            {isManager && loan.status === "active" && inst.some((i) => !i.is_paid) && (
+              <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3">
+                <div className="mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">অগ্রিম কিস্তি জমা</div>
+                <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                  <div>
+                    <Label className="text-xs">পরিমাণ (৳)</Label>
+                    <Input type="number" step="0.01" min="0" value={advAmount} onChange={(e) => setAdvAmount(e.target.value)} placeholder="যেমন: ৫০০০" />
+                  </div>
+                  <div>
+                    <Label className="text-xs">তারিখ</Label>
+                    <Input type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} />
+                  </div>
+                  <div className="flex items-end">
+                    <Button onClick={payAdvance} disabled={busy || !advAmount} className="gap-1.5">
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+                      অগ্রিম জমা
+                    </Button>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  পরবর্তী বকেয়া কিস্তিগুলো ধারাবাহিকভাবে ভরাট হবে। সম্পূর্ণ পরিশোধিত কিস্তির লাভ অটো "ঋণের লাভ" আয় হিসেবে বসবে।
+                </p>
+              </div>
+            )}
+
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
               <div className="text-xs text-muted-foreground">
