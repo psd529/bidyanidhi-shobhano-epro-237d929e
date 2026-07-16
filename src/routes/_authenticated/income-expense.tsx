@@ -24,16 +24,17 @@ export const Route = createFileRoute("/_authenticated/income-expense")({
 });
 
 type IncomeType = "admission_fee" | "insurance" | "late_fee" | "loan_profit" | "other";
-type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "interest_expense" | "other";
-type ManualIncomeType = Exclude<IncomeType, "insurance" | "loan_profit">;
+type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "interest_expense" | "savings_interest" | "other";
+type ManualIncomeType = Exclude<IncomeType, "insurance" | "loan_profit" | "admission_fee">;
 
 const INCOME_LABEL: Record<IncomeType, string> = {
-  admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", loan_profit: "ঋণের লাভ", other: "অন্যান্য",
+  admission_fee: "ভর্তি ফি (সদস্য নিবন্ধনে অটো)", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", loan_profit: "ঋণের লাভ", other: "অন্যান্য",
 };
-const MANUAL_INCOME_TYPES: ManualIncomeType[] = ["admission_fee", "late_fee", "other"];
+const MANUAL_INCOME_TYPES: ManualIncomeType[] = ["late_fee", "other"];
 const EXPENSE_LABEL: Record<ExpenseType, string> = {
   office_rent: "অফিস ভাড়া", staff_salary: "স্টাফ বেতন", meeting: "মিটিং খরচ",
-  audit_fee: "অডিট ফি", stationery: "মনিহারী", interest_expense: "সুদ ব্যয়", other: "অন্যান্য",
+  audit_fee: "অডিট ফি", stationery: "মনিহারী", interest_expense: "সুদ ব্যয়",
+  savings_interest: "সঞ্চয় সুদ প্রদান (সঞ্চয় পেজ থেকে অটো)", other: "অন্যান্য",
 };
 
 type Income = { id: string; income_type: IncomeType; amount: number; entry_date: string; remarks: string | null; member_id: string | null };
