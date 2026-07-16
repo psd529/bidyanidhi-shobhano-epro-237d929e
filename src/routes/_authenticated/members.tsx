@@ -220,9 +220,23 @@ function MembersPage() {
       if (photoDraft) {
         await saveMemberPhoto(newId, await (await fetch(photoDraft)).blob());
       }
-      offlineToast(toast, "নতুন সদস্য যুক্ত হয়েছে", res.queued);
+      // Auto-post admission fee as income if provided
+      const fee = Number(admissionFee);
+      if (fee > 0) {
+        const feeRes = await insertOrQueue("income_entries", {
+          income_type: "admission_fee",
+          member_id: newId,
+          amount: fee,
+          entry_date: (payload.join_date as string) ?? new Date().toISOString().slice(0, 10),
+          remarks: `সদস্য ${payload.member_no} ভর্তি ফি`,
+          created_by: u.user?.id ?? null,
+        }, { invalidate: ["income_entries"] });
+        if (!feeRes.ok) toast.error("ভর্তি ফি সংরক্ষণ ব্যর্থ: " + feeRes.error);
+      }
+      offlineToast(toast, fee > 0 ? `নতুন সদস্য + ভর্তি ফি ৳${fee} যুক্ত` : "নতুন সদস্য যুক্ত হয়েছে", res.queued);
     }
     setPhotoDraft(null);
+    setAdmissionFee("");
     setDialogOpen(false);
   };
 
