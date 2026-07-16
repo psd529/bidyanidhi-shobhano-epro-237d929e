@@ -82,7 +82,7 @@ const loanSchema = z.object({
 });
 
 // Flat 12% profit on principal (or custom profit_rate).
-// Insurance is collected SEPARATELY as cash — NOT part of installment.
+// Insurance is posted once as income at disbursement — NOT part of installment.
 function calcLoan(principal: number, profitRate: number, insuranceRate: number, totalInstallments: number) {
   const totalProfit = (principal * profitRate) / 100;
   const totalInsurance = (principal * insuranceRate) / 100;
@@ -392,7 +392,7 @@ function LoanForm({
         <DialogHeader>
           <DialogTitle>নতুন ঋণ আবেদন</DialogTitle>
           <DialogDescription>
-            মূলধন + ১২% লাভ; বীমা আলাদা নগদ আদায় (দৈনিক আদায়ে আয়)।
+            মূলধন + ১২% লাভ; বীমা বিতরণকালে স্বয়ংক্রিয়ভাবে বীমা আয়।
           </DialogDescription>
         </DialogHeader>
 
@@ -568,7 +568,7 @@ function LoanDetail({
     // Auto-post insurance premium as income (one-time cash-in at disburse)
     const totalInsurance = Number(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(2));
     if (totalInsurance > 0) {
-      await supabase.from("income_entries").insert({
+      const insuranceRes = await insertOrQueue("income_entries", {
         income_type: "insurance",
         loan_id: loan.id,
         member_id: loan.member_id ?? null,
@@ -576,7 +576,8 @@ function LoanDetail({
         entry_date: today,
         remarks: `ঋণ ${loan.loan_no} — বীমা প্রিমিয়াম (বিতরণকালে আদায়)`,
         created_by: u.user?.id ?? null,
-      });
+      }, { invalidate: ["income_entries", "loans"] });
+      if (!insuranceRes.ok) { setBusy(false); toast.error(insuranceRes.error); return; }
     }
 
     setBusy(false);
@@ -641,6 +642,7 @@ function LoanDetail({
           <Info label="কিস্তি ধরন" value={frequencyLabel[loan.frequency ?? "monthly"]} />
           <Info label={`মোট কিস্তি (${frequencyLabel[loan.frequency ?? "monthly"]})`} value={toBanglaNumber(loan.total_installments || loan.term_months)} />
           <Info label="প্রতি কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
+          <Info label="বীমা আয় (অটো)" value={`৳ ${toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))}`} />
           <Info label="কততম ঋণ" value={toBanglaNumber(loan.loan_sequence || 1)} />
         </div>
 
@@ -674,7 +676,6 @@ function LoanDetail({
                     <TableHead>নির্ধারিত তারিখ</TableHead>
                     <TableHead className="text-right">মূলধন</TableHead>
                     <TableHead className="text-right">মুনাফা</TableHead>
-                    <TableHead className="text-right">বীমা</TableHead>
                     <TableHead className="text-right">মোট</TableHead>
                     <TableHead>অবস্থা</TableHead>
                     <TableHead className="text-right">অ্যাকশন</TableHead>
@@ -682,14 +683,13 @@ function LoanDetail({
                 </TableHeader>
                 <TableBody>
                   {loading ? (
-                    <TableRow><TableCell colSpan={8} className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
                   ) : inst.map((i) => (
                     <TableRow key={i.id} className={i.is_paid ? "opacity-70" : ""}>
                       <TableCell>{toBanglaNumber(i.installment_no)}</TableCell>
                       <TableCell className="text-xs">{formatBanglaDate(i.due_date)}</TableCell>
                       <TableCell className="text-right font-mono text-xs">{toBanglaNumber(Number(i.principal_due).toFixed(0))}</TableCell>
                       <TableCell className="text-right font-mono text-xs">{toBanglaNumber(Number(i.profit_due).toFixed(0))}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{toBanglaNumber(Number(i.insurance_due).toFixed(0))}</TableCell>
                       <TableCell className="text-right font-mono text-sm font-semibold">৳ {toBanglaNumber(Number(i.total_due).toFixed(0))}</TableCell>
                       <TableCell>
                         {i.is_paid ? (

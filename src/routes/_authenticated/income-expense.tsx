@@ -23,12 +23,12 @@ export const Route = createFileRoute("/_authenticated/income-expense")({
   component: IncomeExpensePage,
 });
 
-type IncomeType = "admission_fee" | "insurance" | "late_fee" | "other";
+type IncomeType = "admission_fee" | "insurance" | "late_fee" | "loan_profit" | "other";
 type ExpenseType = "office_rent" | "staff_salary" | "meeting" | "audit_fee" | "stationery" | "interest_expense" | "other";
-type ManualIncomeType = Exclude<IncomeType, "insurance">;
+type ManualIncomeType = Exclude<IncomeType, "insurance" | "loan_profit">;
 
 const INCOME_LABEL: Record<IncomeType, string> = {
-  admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", other: "অন্যান্য",
+  admission_fee: "ভর্তি ফি", insurance: "বীমা আয়", late_fee: "বিলম্ব ফি", loan_profit: "ঋণের লাভ", other: "অন্যান্য",
 };
 const MANUAL_INCOME_TYPES: ManualIncomeType[] = ["admission_fee", "late_fee", "other"];
 const EXPENSE_LABEL: Record<ExpenseType, string> = {
