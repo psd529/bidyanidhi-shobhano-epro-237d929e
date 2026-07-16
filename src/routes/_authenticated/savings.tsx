@@ -119,6 +119,7 @@ function SavingsPage() {
   const [txnDate, setTxnDate] = useState(new Date().toISOString().slice(0, 10));
   const [txnRef, setTxnRef] = useState("");
   const [txnRemarks, setTxnRemarks] = useState("");
+  const [isAdvance, setIsAdvance] = useState(false);
 
   // Interest payout form
   const [intAmount, setIntAmount] = useState("");
