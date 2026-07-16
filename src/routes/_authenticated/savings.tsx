@@ -249,6 +249,7 @@ function SavingsPage() {
     setTxnDate(new Date().toISOString().slice(0, 10));
     setTxnRef("");
     setTxnRemarks("");
+    setIsAdvance(false);
   };
 
   const handleTxn = async () => {
