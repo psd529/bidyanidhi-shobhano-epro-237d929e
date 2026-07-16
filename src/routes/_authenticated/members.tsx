@@ -101,6 +101,7 @@ function MembersPage() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
+  const [admissionFee, setAdmissionFee] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -146,11 +147,13 @@ function MembersPage() {
   const openNew = () => {
     setEditing(null);
     setPhotoDraft(null);
+    setAdmissionFee("");
     setDialogOpen(true);
   };
   const openEdit = async (m: Member) => {
     setEditing(m);
     setPhotoDraft((await getMemberPhoto(m.id)) ?? null);
+    setAdmissionFee("");
     setDialogOpen(true);
   };
 
