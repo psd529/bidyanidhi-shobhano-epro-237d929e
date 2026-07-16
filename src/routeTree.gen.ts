@@ -16,7 +16,6 @@ import { Route as AuthenticatedVouchersRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
 import { Route as AuthenticatedSavingsRouteImport } from './routes/_authenticated/savings'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
-import { Route as AuthenticatedProfitDistributionRouteImport } from './routes/_authenticated/profit-distribution'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
@@ -64,12 +63,6 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedProfitDistributionRoute =
-  AuthenticatedProfitDistributionRouteImport.update({
-    id: '/profit-distribution',
-    path: '/profit-distribution',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -150,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
   '/profile': typeof AuthenticatedProfileRoute
-  '/profit-distribution': typeof AuthenticatedProfitDistributionRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/savings': typeof AuthenticatedSavingsRoute
   '/users': typeof AuthenticatedUsersRoute
@@ -171,7 +163,6 @@ export interface FileRoutesByTo {
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
   '/profile': typeof AuthenticatedProfileRoute
-  '/profit-distribution': typeof AuthenticatedProfitDistributionRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/savings': typeof AuthenticatedSavingsRoute
   '/users': typeof AuthenticatedUsersRoute
@@ -194,7 +185,6 @@ export interface FileRoutesById {
   '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
-  '/_authenticated/profit-distribution': typeof AuthenticatedProfitDistributionRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/savings': typeof AuthenticatedSavingsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
@@ -217,7 +207,6 @@ export interface FileRouteTypes {
     | '/loans'
     | '/members'
     | '/profile'
-    | '/profit-distribution'
     | '/reports'
     | '/savings'
     | '/users'
@@ -238,7 +227,6 @@ export interface FileRouteTypes {
     | '/loans'
     | '/members'
     | '/profile'
-    | '/profit-distribution'
     | '/reports'
     | '/savings'
     | '/users'
@@ -260,7 +248,6 @@ export interface FileRouteTypes {
     | '/_authenticated/loans'
     | '/_authenticated/members'
     | '/_authenticated/profile'
-    | '/_authenticated/profit-distribution'
     | '/_authenticated/reports'
     | '/_authenticated/savings'
     | '/_authenticated/users'
@@ -322,13 +309,6 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/profit-distribution': {
-      id: '/_authenticated/profit-distribution'
-      path: '/profit-distribution'
-      fullPath: '/profit-distribution'
-      preLoaderRoute: typeof AuthenticatedProfitDistributionRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/profile': {
@@ -431,7 +411,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
-  AuthenticatedProfitDistributionRoute: typeof AuthenticatedProfitDistributionRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSavingsRoute: typeof AuthenticatedSavingsRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
@@ -451,7 +430,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
-  AuthenticatedProfitDistributionRoute: AuthenticatedProfitDistributionRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSavingsRoute: AuthenticatedSavingsRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,

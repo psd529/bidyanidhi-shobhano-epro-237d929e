@@ -119,6 +119,7 @@ function SavingsPage() {
   const [txnDate, setTxnDate] = useState(new Date().toISOString().slice(0, 10));
   const [txnRef, setTxnRef] = useState("");
   const [txnRemarks, setTxnRemarks] = useState("");
+  const [isAdvance, setIsAdvance] = useState(false);
 
   // Interest payout form
   const [intAmount, setIntAmount] = useState("");
@@ -248,16 +249,19 @@ function SavingsPage() {
     setTxnDate(new Date().toISOString().slice(0, 10));
     setTxnRef("");
     setTxnRemarks("");
+    setIsAdvance(false);
   };
 
   const handleTxn = async () => {
     if (!txnDialog) return;
+    const advancePrefix = isAdvance && txnDialog.type === "deposit" ? "অগ্রিম সঞ্চয়" : "";
+    const combinedRemarks = [advancePrefix, txnRemarks].filter(Boolean).join(" — ");
     const parsed = txnSchema.safeParse({
       amount: Number(txnAmount),
       txn_type: txnDialog.type,
       txn_date: txnDate,
       reference: txnRef,
-      remarks: txnRemarks,
+      remarks: combinedRemarks,
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
@@ -608,6 +612,17 @@ function SavingsPage() {
               <Label>পরিমাণ (৳) *</Label>
               <Input type="number" step="0.01" value={txnAmount} onChange={(e) => setTxnAmount(e.target.value)} autoFocus />
             </div>
+            {txnDialog?.type === "deposit" && (
+              <label className="flex items-center gap-2 rounded-md border border-amber-400/50 bg-amber-50/50 px-3 py-2 text-sm dark:bg-amber-950/20">
+                <input
+                  type="checkbox"
+                  checked={isAdvance}
+                  onChange={(e) => setIsAdvance(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                <span>এটি <b>অগ্রিম সঞ্চয় জমা</b> হিসেবে চিহ্নিত করুন</span>
+              </label>
+            )}
             <div>
               <Label>তারিখ</Label>
               <Input type="date" value={txnDate} onChange={(e) => setTxnDate(e.target.value)} />
