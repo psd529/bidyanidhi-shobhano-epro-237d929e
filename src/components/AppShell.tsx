@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
-  Sparkles, FileCheck2,
+  FileCheck2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
