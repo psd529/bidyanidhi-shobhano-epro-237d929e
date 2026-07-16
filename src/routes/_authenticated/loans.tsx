@@ -563,9 +563,24 @@ function LoanDetail({
       };
     });
     const res = await insertOrQueue("loan_installments", rows, { invalidate: ["loan_installments", "loans"] });
+    if (!res.ok) { setBusy(false); toast.error(res.error); return; }
+
+    // Auto-post insurance premium as income (one-time cash-in at disburse)
+    const totalInsurance = Number(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(2));
+    if (totalInsurance > 0) {
+      await supabase.from("income_entries").insert({
+        income_type: "insurance",
+        loan_id: loan.id,
+        member_id: loan.member_id ?? null,
+        amount: totalInsurance,
+        entry_date: today,
+        remarks: `ঋণ ${loan.loan_no} — বীমা প্রিমিয়াম (বিতরণকালে আদায়)`,
+        created_by: u.user?.id ?? null,
+      });
+    }
+
     setBusy(false);
-    if (!res.ok) { toast.error(res.error); return; }
-    offlineToast(toast, "ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন", res.queued);
+    offlineToast(toast, "ঋণ বিতরণ, কিস্তি ও বীমা আদায় সম্পন্ন", res.queued);
     onChanged();
     loadInst();
   };
