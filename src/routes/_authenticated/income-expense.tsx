@@ -116,7 +116,7 @@ function SumCard({ label, value, tone }: { label: string; value: number; tone: "
 }
 
 function IncomeForm({ onSaved }: { onSaved: () => void }) {
-  const [type, setType] = useState<ManualIncomeType>("admission_fee");
+  const [type, setType] = useState<ManualIncomeType>("late_fee");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [remarks, setRemarks] = useState("");
