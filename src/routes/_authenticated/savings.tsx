@@ -690,6 +690,30 @@ function SavingsPage() {
               </p>
             </div>
             <div>
+              <Label>প্রদানের ধরন *</Label>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIntPayout("balance")}
+                  className={`rounded-lg border px-3 py-2 text-sm ${intPayout === "balance" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}
+                >
+                  ব্যালেন্সে যোগ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIntPayout("cash")}
+                  className={`rounded-lg border px-3 py-2 text-sm ${intPayout === "cash" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}
+                >
+                  নগদ প্রদান
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {intPayout === "cash"
+                  ? "সদস্যকে নগদ দেওয়া হচ্ছে — ব্যালেন্স বাড়বে না, শুধু সমিতির খরচ বসবে।"
+                  : "সদস্যের হিসাবে জমা হবে — ব্যালেন্স বাড়বে ও সমিতির খরচ বসবে।"}
+              </p>
+            </div>
+            <div>
               <Label>তারিখ</Label>
               <Input type="date" value={intDate} onChange={(e) => setIntDate(e.target.value)} />
             </div>
