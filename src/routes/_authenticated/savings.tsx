@@ -305,6 +305,7 @@ function SavingsPage() {
     setIntAmount("");
     setIntDate(new Date().toISOString().slice(0, 10));
     setIntRemarks("");
+    setIntPayout("balance");
   };
 
   // Suggest interest amount: yearly rate × current balance / 12 (monthly-ish accrual)
