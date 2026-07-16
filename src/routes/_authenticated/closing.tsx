@@ -229,8 +229,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       .filter((r) => r.income_type === "loan_profit")
       .reduce((s, r) => s + Number(r.amount), 0);
     // Exclude savings/DPS/FDR interest — those are member-savings credits, not cash outflow
-    const expense = (exp.data ?? [])
-      .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+    // All expenses count as cash-out — including সঞ্চয় সুদ (সমিতির লস)
+    const expense = (exp.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+    const savingsInterestExp = (exp.data ?? [])
+      .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
       .reduce((s, r) => s + Number(r.amount), 0);
     const savingsNet = (sav.data ?? []).reduce((s, r) =>
       s + (r.txn_type === "deposit" ? Number(r.amount) : r.txn_type === "withdrawal" ? -Number(r.amount) : 0), 0);

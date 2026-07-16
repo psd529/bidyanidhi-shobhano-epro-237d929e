@@ -79,7 +79,9 @@ function Dashboard() {
         .filter((r) => r.income_type === "insurance")
         .reduce((a, b) => a + Number(b.amount), 0);
       const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
-        .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+        .reduce((a, b) => a + Number(b.amount), 0);
+      const savingsInterestExp = (expAll.data ?? []).filter((r) => after(r.entry_date))
+        .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
       const disbursed = (dispAll.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
       const savNet = (savTxns.data ?? []).filter((r) => after(r.txn_date)).reduce(
