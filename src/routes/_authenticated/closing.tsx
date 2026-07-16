@@ -186,6 +186,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const [computed, setComputed] = useState<null | {
     income: number; expense: number; collection: number; disbursed: number;
     capitalIn: number; extLoanIn: number; extInstOut: number; insuranceIn: number; loanProfitInInstallments: number;
+    savingsInterestExp: number;
   }>(null);
   const [computing, setComputing] = useState(false);
 
@@ -244,6 +245,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
       capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,
+      savingsInterestExp,
     });
     setComputing(false);
   };
@@ -336,6 +338,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট ব্যয়</p>
               <p className="font-mono font-bold text-destructive">{formatBDT(computed.expense, { decimals: 0 })}</p>
+            </div>
+            <div className="rounded-lg border p-2">
+              <p className="text-[10px] text-muted-foreground">—সঞ্চয় সুদ প্রদান</p>
+              <p className="font-mono font-bold text-destructive">{formatBDT(computed.savingsInterestExp, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">ঋণ বিতরণ</p>
