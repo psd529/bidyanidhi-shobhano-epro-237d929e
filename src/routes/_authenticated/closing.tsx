@@ -185,6 +185,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const [saving, setSaving] = useState(false);
   const [computed, setComputed] = useState<null | {
     income: number; expense: number; collection: number; disbursed: number;
+    capitalIn: number; extLoanIn: number; extInstOut: number;
   }>(null);
   const [computing, setComputing] = useState(false);
 
@@ -206,27 +207,38 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
 
   const compute = async () => {
     setComputing(true);
-    const [inc, exp, sav, inst, disb] = await Promise.all([
+    const [inc, exp, sav, inst, disb, cap, extIn, extOut] = await Promise.all([
       supabase.from("income_entries").select("amount").gte("entry_date", start).lte("entry_date", end),
-      supabase.from("expense_entries").select("amount").gte("entry_date", start).lte("entry_date", end),
+      supabase.from("expense_entries").select("amount, expense_type").gte("entry_date", start).lte("entry_date", end),
       supabase.from("savings_transactions").select("amount, txn_type").gte("txn_date", start).lte("txn_date", end),
       supabase.from("loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
       supabase.from("loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
+      supabase.from("capital_contributions").select("amount").gte("contribution_date", start).lte("contribution_date", end),
+      supabase.from("external_loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
+      supabase.from("external_loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
     ]);
     const income = (inc.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
-    const expense = (exp.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+    // Exclude savings/DPS/FDR interest — those are member-savings credits, not cash outflow
+    const expense = (exp.data ?? [])
+      .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
+      .reduce((s, r) => s + Number(r.amount), 0);
     const savingsNet = (sav.data ?? []).reduce((s, r) =>
-      s + (r.txn_type === "deposit" ? Number(r.amount) : -Number(r.amount)), 0);
+      s + (r.txn_type === "deposit" ? Number(r.amount) : r.txn_type === "withdrawal" ? -Number(r.amount) : 0), 0);
     const instTotal = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
     const disbursed = (disb.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
+    const capitalIn = (cap.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
+    const extLoanIn = (extIn.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
+    const extInstOut = (extOut.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
+      capitalIn, extLoanIn, extInstOut,
     });
     setComputing(false);
   };
 
   const closing = computed
-    ? openingCash + computed.income + computed.collection - computed.expense - computed.disbursed
+    ? openingCash + computed.capitalIn + computed.extLoanIn + computed.income + computed.collection
+      - computed.expense - computed.disbursed - computed.extInstOut
     : 0;
 
   const submit = async () => {
