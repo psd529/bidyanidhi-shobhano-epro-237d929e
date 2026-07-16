@@ -22,7 +22,7 @@ import {
 import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from "@/components/ui/tabs";
-import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History } from "lucide-react";
+import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History, Percent } from "lucide-react";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 
@@ -98,6 +98,7 @@ function SavingsPage() {
   const [search, setSearch] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
   const [txnDialog, setTxnDialog] = useState<{ account: Account; type: "deposit" | "withdrawal" } | null>(null);
+  const [interestDialog, setInterestDialog] = useState<Account | null>(null);
   const [historyFor, setHistoryFor] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
 
@@ -118,6 +119,11 @@ function SavingsPage() {
   const [txnDate, setTxnDate] = useState(new Date().toISOString().slice(0, 10));
   const [txnRef, setTxnRef] = useState("");
   const [txnRemarks, setTxnRemarks] = useState("");
+
+  // Interest payout form
+  const [intAmount, setIntAmount] = useState("");
+  const [intDate, setIntDate] = useState(new Date().toISOString().slice(0, 10));
+  const [intRemarks, setIntRemarks] = useState("");
 
   const loadAll = async () => {
     setLoading(true);
