@@ -41,7 +41,7 @@ const MODULES = [
   { key: "accounts", label: "হিসাব খাত" },
   { key: "capital", label: "মূলধন" },
   { key: "external-loans", label: "বাহ্যিক ঋণ" },
-  { key: "dividends", label: "লভ্যাংশ" },
+  
   { key: "reports", label: "রিপোর্ট" },
 ] as const;
 
