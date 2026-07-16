@@ -30,6 +30,7 @@ type Stats = {
   expense: number;
   disbursed: number;
   extInstOut: number;
+  savingsInterestExp: number;
 };
 
 function Dashboard() {
