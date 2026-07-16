@@ -22,7 +22,7 @@ const nav = [
   { to: "/income-expense", label: "আয়/ব্যয়", icon: ArrowUpDown, adminOnly: false },
   { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
   { to: "/savings", label: "সঞ্চয় / DPS / FDR", icon: PiggyBank, adminOnly: false },
-  { to: "/profit-distribution", label: "লাভ বিতরণ", icon: Sparkles, adminOnly: true },
+  
   { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
   { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
   { to: "/capital", label: "মূলধন", icon: Landmark, adminOnly: true },
