@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Users, Wallet, PiggyBank, FileText, Receipt, BookOpen,
-  TrendingUp, Shield, Bell, Database,
+  Shield, Bell, Database,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
@@ -13,10 +13,7 @@ export const Route = createFileRoute("/")({
 const modules = [
   { icon: Users, name: "সদস্য ব্যবস্থাপনা", desc: "সদস্য নিবন্ধন, প্রোফাইল, শেয়ার মূলধন", color: "bg-blue-500/10 text-blue-600" },
   { icon: Wallet, name: "ঋণ ব্যবস্থাপনা", desc: "১২% লাভ, বিমা, কিস্তি — অটো ক্যালকুলেশন", color: "bg-emerald-500/10 text-emerald-600" },
-  { icon: PiggyBank, name: "সঞ্চয় ব্যবস্থাপনা", desc: "সাধারণ সঞ্চয়, DPS, FDR, লভ্যাংশ বণ্টন", color: "bg-amber-500/10 text-amber-600" },
-  { icon: Receipt, name: "ভাউচার সিস্টেম", desc: "ডেবিট-ক্রেডিট এন্ট্রি, লেজার হেডসহ", color: "bg-purple-500/10 text-purple-600" },
-  { icon: BookOpen, name: "হিসাব খাত", desc: "Chart of Accounts, বার্ষিক ক্লোজিং", color: "bg-rose-500/10 text-rose-600" },
-  { icon: TrendingUp, name: "লভ্যাংশ ও বিমা", desc: "১২% লভ্যাংশ, বিমা প্রিমিয়াম হিসাব", color: "bg-cyan-500/10 text-cyan-600" },
+  { icon: PiggyBank, name: "সঞ্চয় ব্যবস্থাপনা", desc: "সাধারণ সঞ্চয়, DPS, FDR", color: "bg-amber-500/10 text-amber-600" },
   { icon: FileText, name: "রিপোর্ট", desc: "ট্রায়াল ব্যালেন্স, ক্যাশবুক, লেজার — PDF", color: "bg-indigo-500/10 text-indigo-600" },
   { icon: Shield, name: "অডিট লগ", desc: "সব লেনদেনের সম্পূর্ণ ট্র্যাকিং", color: "bg-slate-500/10 text-slate-600" },
 ];
@@ -49,7 +46,7 @@ function HomePage() {
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে।
+            ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে।
             অফলাইনেও কাজ করবে, নেট এলে অটোমেটিক সিঙ্ক হবে।
           </p>
 

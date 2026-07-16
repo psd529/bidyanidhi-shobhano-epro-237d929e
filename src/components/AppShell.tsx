@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
-  FileText, TrendingUp, Shield, LogOut, Menu, X, Lock,
+  FileText, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
   Sparkles, FileCheck2,
 } from "lucide-react";
@@ -27,7 +27,7 @@ const nav = [
   { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
   { to: "/capital", label: "মূলধন", icon: Landmark, adminOnly: true },
   { to: "/external-loans", label: "বাহ্যিক ঋণ", icon: Building2, adminOnly: true },
-  { to: "/dividends", label: "লভ্যাংশ", icon: TrendingUp, adminOnly: false },
+  
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
   { to: "/audit-report", label: "অডিট রিপোর্ট", icon: FileCheck2, adminOnly: false },
   { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
