@@ -254,12 +254,14 @@ function SavingsPage() {
 
   const handleTxn = async () => {
     if (!txnDialog) return;
+    const advancePrefix = isAdvance && txnDialog.type === "deposit" ? "অগ্রিম সঞ্চয়" : "";
+    const combinedRemarks = [advancePrefix, txnRemarks].filter(Boolean).join(" — ");
     const parsed = txnSchema.safeParse({
       amount: Number(txnAmount),
       txn_type: txnDialog.type,
       txn_date: txnDate,
       reference: txnRef,
-      remarks: txnRemarks,
+      remarks: combinedRemarks,
     });
     if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
 
