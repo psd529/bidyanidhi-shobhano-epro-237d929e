@@ -88,7 +88,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট।",
+          "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।",
       },
       { name: "theme-color", content: "#3b2a6b" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -98,12 +98,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "বিদ্যানিধি ERP — ঋণদান ও সমবায় সমিতি ব্যবস্থাপনা" },
       {
         property: "og:description",
-        content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট।",
+        content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "বিদ্যানিধি ERP — ঋণদান ও সমবায় সমিতি ব্যবস্থাপনা" },
-      { name: "twitter:description", content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট।" },
+      { name: "twitter:description", content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।" },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386" },
     ],
