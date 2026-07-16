@@ -84,6 +84,9 @@ function Dashboard() {
       const savingsInterestExp = (expAll.data ?? []).filter((r) => after(r.entry_date))
         .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
+      // Cash expense excludes savings/DPS/FDR interest: "ব্যালেন্সে যোগ" is non-cash;
+      // "নগদ প্রদান" already deducts via savings withdrawal in savNet — avoid double-count.
+      const cashExpense = expense - savingsInterestExp;
       const disbursed = (dispAll.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
       const savNet = (savTxns.data ?? []).filter((r) => after(r.txn_date)).reduce(
         (a, b) => a + (b.txn_type === "deposit" ? Number(b.amount) : b.txn_type === "withdrawal" ? -Number(b.amount) : 0), 0);
@@ -93,7 +96,7 @@ function Dashboard() {
       // Cash out on external loan = principal portion only; interest is booked separately in expense_entries (avoid double-count).
       const extInstOut = (extInst.data ?? []).filter((r) => r.is_paid && after(r.paid_date)).reduce((a, b) => a + Number(b.principal_due ?? 0), 0);
       const opening = Number(lastClose.data?.closing_cash ?? 0);
-      const cashInHand = opening + capitalIn + extLoanIn + income + savNet + instTotal - expense - disbursed - extInstOut;
+      const cashInHand = opening + capitalIn + extLoanIn + income + savNet + instTotal - cashExpense - disbursed - extInstOut;
 
       setStats({
         members: m.count ?? 0,
