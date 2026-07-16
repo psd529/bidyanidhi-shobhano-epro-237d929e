@@ -59,7 +59,10 @@ function Dashboard() {
 
       const since = lastClose.data?.period_end ?? null;
       const after = (d: string | null) => (since ? (d ?? "") > since : true);
-      const income = (incAll.data ?? []).filter((r) => after(r.entry_date)).reduce((a, b) => a + Number(b.amount), 0);
+      // Cash income only: loan_profit is already included inside installment paid_amount.
+      const income = (incAll.data ?? []).filter((r) => after(r.entry_date))
+        .filter((r) => r.income_type !== "loan_profit")
+        .reduce((a, b) => a + Number(b.amount), 0);
       const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
         .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
