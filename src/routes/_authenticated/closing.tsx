@@ -216,7 +216,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       supabase.from("loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
       supabase.from("capital_contributions").select("amount").gte("contribution_date", start).lte("contribution_date", end),
       supabase.from("external_loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
-      supabase.from("external_loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
+      supabase.from("external_loan_installments").select("principal_due, paid_amount, is_paid").gte("paid_date", start).lte("paid_date", end),
     ]);
     // Cash income only: loan_profit is already included inside installment paid_amount.
     const incomeRows = inc.data ?? [];
@@ -241,7 +241,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const disbursed = (disb.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
     const capitalIn = (cap.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
     const extLoanIn = (extIn.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
-    const extInstOut = (extOut.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
+    const extInstOut = (extOut.data ?? []).filter((r) => r.is_paid).reduce((s, r) => s + Number(r.principal_due ?? 0), 0);
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
       capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,

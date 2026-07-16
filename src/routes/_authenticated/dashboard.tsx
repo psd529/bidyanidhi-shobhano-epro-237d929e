@@ -60,7 +60,7 @@ function Dashboard() {
         supabase.from("loan_installments").select("paid_amount, paid_date"),
         supabase.from("capital_contributions").select("amount, contribution_date"),
         supabase.from("external_loans").select("principal, disburse_date"),
-        supabase.from("external_loan_installments").select("paid_amount, paid_date"),
+        supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
       ]);
 
       const loanOutstanding = (l.data ?? []).reduce(
@@ -90,7 +90,8 @@ function Dashboard() {
       const instTotal = (instAll.data ?? []).filter((r) => after(r.paid_date)).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
       const capitalIn = (capAll.data ?? []).filter((r) => after(r.contribution_date)).reduce((a, b) => a + Number(b.amount), 0);
       const extLoanIn = (extLoans.data ?? []).filter((r) => after(r.disburse_date)).reduce((a, b) => a + Number(b.principal), 0);
-      const extInstOut = (extInst.data ?? []).filter((r) => after(r.paid_date)).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
+      // Cash out on external loan = principal portion only; interest is booked separately in expense_entries (avoid double-count).
+      const extInstOut = (extInst.data ?? []).filter((r) => r.is_paid && after(r.paid_date)).reduce((a, b) => a + Number(b.principal_due ?? 0), 0);
       const opening = Number(lastClose.data?.closing_cash ?? 0);
       const cashInHand = opening + capitalIn + extLoanIn + income + savNet + instTotal - expense - disbursed - extInstOut;
 

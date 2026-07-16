@@ -125,6 +125,7 @@ function SavingsPage() {
   const [intAmount, setIntAmount] = useState("");
   const [intDate, setIntDate] = useState(new Date().toISOString().slice(0, 10));
   const [intRemarks, setIntRemarks] = useState("");
+  const [intPayout, setIntPayout] = useState<"balance" | "cash">("balance");
 
   const loadAll = async () => {
     setLoading(true);
@@ -304,6 +305,7 @@ function SavingsPage() {
     setIntAmount("");
     setIntDate(new Date().toISOString().slice(0, 10));
     setIntRemarks("");
+    setIntPayout("balance");
   };
 
   // Suggest interest amount: yearly rate × current balance / 12 (monthly-ish accrual)
@@ -317,7 +319,12 @@ function SavingsPage() {
     const amt = Number(intAmount);
     if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
     const acc = interestDialog;
-    const newBalance = Number(acc.balance) + amt;
+    const isCash = intPayout === "cash";
+    // Balance mode: interest credited → balance grows by amt.
+    // Cash mode: interest credited then immediately withdrawn as cash → net balance change 0.
+    const afterInterest = Number(acc.balance) + amt;
+    const finalBalance = isCash ? Number(acc.balance) : afterInterest;
+    const modeLabel = isCash ? "নগদ" : "ব্যালেন্সে";
 
     setSubmitting(true);
     const { data: userRes } = await supabase.auth.getUser();
@@ -328,17 +335,31 @@ function SavingsPage() {
       account_id: acc.id,
       txn_type: "interest" as const,
       amount: amt,
-      balance_after: newBalance,
+      balance_after: afterInterest,
       txn_date: intDate,
-      remarks: intRemarks || `${productLabel[acc.product_type]} সুদ`,
+      remarks: `${intRemarks || `${productLabel[acc.product_type]} সুদ`} (${modeLabel})`,
       created_by: uid,
     }, { invalidate: ["savings_transactions", "savings_accounts"] });
     if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
 
-    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: newBalance }, { invalidate: ["savings_accounts"] });
+    // 1b) Cash mode → immediate withdrawal txn to zero out balance change
+    if (isCash) {
+      const wRes = await insertOrQueue("savings_transactions", {
+        account_id: acc.id,
+        txn_type: "withdrawal" as const,
+        amount: amt,
+        balance_after: finalBalance,
+        txn_date: intDate,
+        remarks: `সুদ নগদ উত্তোলন${intRemarks ? ` · ${intRemarks}` : ""}`,
+        created_by: uid,
+      }, { invalidate: ["savings_transactions", "savings_accounts"] });
+      if (!wRes.ok) { setSubmitting(false); toast.error(wRes.error); return; }
+    }
+
+    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: finalBalance }, { invalidate: ["savings_accounts"] });
     if (!updRes.ok) { setSubmitting(false); toast.error(updRes.error); return; }
 
-    // 2) Book same amount as expense (society's loss/payout)
+    // 2) Book same amount as expense (society's loss/payout — same in both modes)
     const expType = acc.product_type === "dps" ? "dps_interest"
                   : acc.product_type === "fdr" ? "fdr_interest"
                   : "savings_interest";
@@ -347,13 +368,13 @@ function SavingsPage() {
       amount: amt,
       entry_date: intDate,
       paid_to: acc.member?.full_name ?? null,
-      remarks: `${productLabel[acc.product_type]} সুদ — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
+      remarks: `${productLabel[acc.product_type]} সুদ (${modeLabel}) — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
       created_by: uid,
     }, { invalidate: ["expense_entries"] });
     setSubmitting(false);
     if (!expRes.ok) { toast.error(expRes.error); return; }
 
-    offlineToast(toast, `সুদ প্রদান সম্পন্ন — ${formatBDT(amt)}`, txnRes.queued || expRes.queued);
+    offlineToast(toast, `সুদ প্রদান সম্পন্ন (${modeLabel}) — ${formatBDT(amt)}`, txnRes.queued || expRes.queued);
     setInterestDialog(null);
     resetIntForm();
     loadAll();
@@ -666,6 +687,30 @@ function SavingsPage() {
               <Input type="number" step="0.01" value={intAmount} onChange={(e) => setIntAmount(e.target.value)} autoFocus />
               <p className="mt-1 text-[11px] text-muted-foreground">
                 প্রস্তাবিত (মাসিক): {interestDialog && toBanglaNumber(suggestInterest(interestDialog) || "০")} ৳ — চাইলে বদলাতে পারেন।
+              </p>
+            </div>
+            <div>
+              <Label>প্রদানের ধরন *</Label>
+              <div className="mt-1 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIntPayout("balance")}
+                  className={`rounded-lg border px-3 py-2 text-sm ${intPayout === "balance" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}
+                >
+                  ব্যালেন্সে যোগ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIntPayout("cash")}
+                  className={`rounded-lg border px-3 py-2 text-sm ${intPayout === "cash" ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border"}`}
+                >
+                  নগদ প্রদান
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                {intPayout === "cash"
+                  ? "সদস্যকে নগদ দেওয়া হচ্ছে — ব্যালেন্স বাড়বে না, শুধু সমিতির খরচ বসবে।"
+                  : "সদস্যের হিসাবে জমা হবে — ব্যালেন্স বাড়বে ও সমিতির খরচ বসবে।"}
               </p>
             </div>
             <div>
