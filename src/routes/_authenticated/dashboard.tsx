@@ -20,12 +20,24 @@ type Stats = {
   loanOutstanding: number;
   totalSavings: number;
   cashInHand: number;
+  opening: number;
+  capitalIn: number;
+  extLoanIn: number;
+  income: number;
+  insuranceIn: number;
+  savNet: number;
+  instTotal: number;
+  expense: number;
+  disbursed: number;
+  extInstOut: number;
 };
 
 function Dashboard() {
   const navigate = useNavigate();
   const [stats, setStats] = useState<Stats>({
     members: 0, activeLoans: 0, loanOutstanding: 0, totalSavings: 0, cashInHand: 0,
+    opening: 0, capitalIn: 0, extLoanIn: 0, income: 0, insuranceIn: 0, savNet: 0,
+    instTotal: 0, expense: 0, disbursed: 0, extInstOut: 0,
   });
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -63,6 +75,9 @@ function Dashboard() {
       const income = (incAll.data ?? []).filter((r) => after(r.entry_date))
         .filter((r) => r.income_type !== "loan_profit")
         .reduce((a, b) => a + Number(b.amount), 0);
+      const insuranceIn = (incAll.data ?? []).filter((r) => after(r.entry_date))
+        .filter((r) => r.income_type === "insurance")
+        .reduce((a, b) => a + Number(b.amount), 0);
       const expense = (expAll.data ?? []).filter((r) => after(r.entry_date))
         .filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
         .reduce((a, b) => a + Number(b.amount), 0);
@@ -82,6 +97,16 @@ function Dashboard() {
         loanOutstanding,
         totalSavings,
         cashInHand,
+        opening,
+        capitalIn,
+        extLoanIn,
+        income,
+        insuranceIn,
+        savNet,
+        instTotal,
+        expense,
+        disbursed,
+        extInstOut,
       });
       setIsAdmin((r.data ?? []).length > 0);
     })();
@@ -129,6 +154,22 @@ function Dashboard() {
           </div>
           <div className="absolute bottom-2 right-3 opacity-15">
             <Coins className="h-16 w-16" />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm">
+          <h2 className="mb-3 text-sm font-bold text-primary">হাতে নগদ হিসাব সূত্র</h2>
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-5">
+            <CashPart label="ওপেনিং" value={stats.opening} tone="in" />
+            <CashPart label="মূলধন" value={stats.capitalIn} tone="in" />
+            <CashPart label="বহিঃঋণ" value={stats.extLoanIn} tone="in" />
+            <CashPart label="বীমা আয়" value={stats.insuranceIn} tone="in" />
+            <CashPart label="অন্যান্য আয়" value={stats.income - stats.insuranceIn} tone="in" />
+            <CashPart label="সঞ্চয় নেট" value={stats.savNet} tone={stats.savNet >= 0 ? "in" : "out"} />
+            <CashPart label="কিস্তি আদায়" value={stats.instTotal} tone="in" />
+            <CashPart label="ব্যয়" value={stats.expense} tone="out" />
+            <CashPart label="ঋণ বিতরণ" value={stats.disbursed} tone="out" />
+            <CashPart label="বহিঃঋণ পরিশোধ" value={stats.extInstOut} tone="out" />
           </div>
         </div>
 
@@ -188,6 +229,17 @@ function Dashboard() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+function CashPart({ label, value, tone }: { label: string; value: number; tone: "in" | "out" }) {
+  return (
+    <div className="rounded-lg bg-muted/40 p-2">
+      <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
+      <p className={`font-mono text-xs font-bold ${tone === "in" ? "text-emerald-600" : "text-destructive"}`}>
+        {tone === "out" && value > 0 ? "− " : ""}{formatBDT(Math.abs(value), { decimals: 0 })}
+      </p>
+    </div>
   );
 }
 
