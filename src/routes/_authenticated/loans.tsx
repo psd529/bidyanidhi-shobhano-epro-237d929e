@@ -623,6 +623,52 @@ function LoanDetail({
     }
   };
 
+  // অগ্রিম কিস্তি — ধারাবাহিকভাবে পরবর্তী unpaid কিস্তিগুলো ভরাট করে; fully-paid হলে loan_profit অটো
+  const payAdvance = async () => {
+    const amt = Number(advAmount);
+    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
+    const unpaid = inst.filter((i) => !i.is_paid).sort((a, b) => a.installment_no - b.installment_no);
+    if (unpaid.length === 0) { toast.error("কোনো বকেয়া কিস্তি নেই"); return; }
+    setBusy(true);
+    const { data: u } = await supabase.auth.getUser();
+    const uid = u.user?.id ?? null;
+    let remaining = amt;
+    for (const i of unpaid) {
+      if (remaining <= 0) break;
+      const already = Number(i.paid_amount);
+      const due = Number(i.total_due) - already;
+      const pay = Math.min(remaining, due);
+      const newPaid = already + pay;
+      const fully = newPaid >= Number(i.total_due);
+      const upd = await updateOrQueue("loan_installments", { id: i.id },
+        { paid_amount: newPaid, is_paid: fully, paid_date: fully ? advDate : null },
+        { invalidate: ["loan_installments"] });
+      if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
+      if (fully && !i.is_paid && Number(i.profit_due) > 0) {
+        await supabase.from("income_entries").insert({
+          income_type: "loan_profit",
+          loan_id: loan.id,
+          member_id: loan.member_id ?? null,
+          amount: Number(i.profit_due),
+          entry_date: advDate,
+          remarks: `কিস্তি ${i.installment_no} — ঋণের লাভ (অগ্রিম)`,
+          created_by: uid,
+        });
+      }
+      remaining -= pay;
+    }
+    setBusy(false);
+    toast.success(`অগ্রিম কিস্তি জমা — ${toBanglaNumber((amt - remaining).toFixed(0))} ৳`);
+    setAdvAmount("");
+    await loadInst();
+    // Auto-close if all paid
+    const stillUnpaid = (await supabase.from("loan_installments").select("id").eq("loan_id", loan.id).eq("is_paid", false)).data ?? [];
+    if (stillUnpaid.length === 0) {
+      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
+      onChanged();
+    }
+  };
+
   const totalPaid = inst.filter((i) => i.is_paid).reduce((s, i) => s + Number(i.paid_amount), 0);
   const totalDue = inst.reduce((s, i) => s + Number(i.total_due), 0);
 
