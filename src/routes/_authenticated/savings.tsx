@@ -125,6 +125,7 @@ function SavingsPage() {
   const [intAmount, setIntAmount] = useState("");
   const [intDate, setIntDate] = useState(new Date().toISOString().slice(0, 10));
   const [intRemarks, setIntRemarks] = useState("");
+  const [intPayout, setIntPayout] = useState<"balance" | "cash">("balance");
 
   const loadAll = async () => {
     setLoading(true);
