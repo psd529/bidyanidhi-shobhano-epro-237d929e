@@ -463,10 +463,10 @@ function LoanForm({
             <Calc label="মোট লাভ (১২%)" value={calc.totalProfit} />
             <Calc label="মোট পরিশোধ্য (মূল+লাভ)" value={calc.totalPayable} highlight />
             <Calc label="প্রতি কিস্তি" value={calc.installment} highlight />
-            <Calc label="বীমা (আলাদা নগদ)" value={calc.totalInsurance} />
+            <Calc label="বীমা (বিতরণকালে স্বয়ংক্রিয় আদায়)" value={calc.totalInsurance} />
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            বীমা টাকা ঋণ প্রদানের সময় সদস্য আলাদা নগদ দিবেন — এটি দৈনিক আদায়ে "বীমা আয়" হিসাবে যাবে।
+            ঋণ অনুমোদন ও বিতরণ করলে বীমা টাকা স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে — আলাদা এন্ট্রির প্রয়োজন নেই।
           </p>
         </div>
 
@@ -563,9 +563,24 @@ function LoanDetail({
       };
     });
     const res = await insertOrQueue("loan_installments", rows, { invalidate: ["loan_installments", "loans"] });
+    if (!res.ok) { setBusy(false); toast.error(res.error); return; }
+
+    // Auto-post insurance premium as income (one-time cash-in at disburse)
+    const totalInsurance = Number(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(2));
+    if (totalInsurance > 0) {
+      await supabase.from("income_entries").insert({
+        income_type: "insurance",
+        loan_id: loan.id,
+        member_id: loan.member_id ?? null,
+        amount: totalInsurance,
+        entry_date: today,
+        remarks: `ঋণ ${loan.loan_no} — বীমা প্রিমিয়াম (বিতরণকালে আদায়)`,
+        created_by: u.user?.id ?? null,
+      });
+    }
+
     setBusy(false);
-    if (!res.ok) { toast.error(res.error); return; }
-    offlineToast(toast, "ঋণ বিতরণ ও কিস্তি জেনারেশন সম্পন্ন", res.queued);
+    offlineToast(toast, "ঋণ বিতরণ, কিস্তি ও বীমা আদায় সম্পন্ন", res.queued);
     onChanged();
     loadInst();
   };
@@ -632,7 +647,7 @@ function LoanDetail({
         {loan.status === "pending" && isManager && (
           <div className="rounded-lg border border-sacred/30 bg-sacred/5 p-4">
             <p className="mb-2 text-sm">
-              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে। বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} আলাদা নগদ আদায় করুন।
+              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে এবং বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে।
             </p>
             <Button onClick={approveDisburse} disabled={busy} className="gap-2">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
