@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Users, Wallet, PiggyBank, FileText, Receipt, BookOpen,
-  TrendingUp, Shield, Bell, Database,
+  Shield, Bell, Database,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
@@ -46,7 +46,7 @@ function HomePage() {
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            ঋণ, সঞ্চয়, ভাউচার, লভ্যাংশ ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে।
+            ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে।
             অফলাইনেও কাজ করবে, নেট এলে অটোমেটিক সিঙ্ক হবে।
           </p>
 
