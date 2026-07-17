@@ -242,12 +242,6 @@ function ExpenseForm({ onSaved }: { onSaved: () => void }) {
 
 type Row = { id: string; date: string; type: string; amount: number; remarks: string | null; table: "income_entries" | "expense_entries" };
 function EntriesTable({ loading, rows, onDelete }: { loading: boolean; rows: Row[]; onDelete: () => void }) {
-  const del = async (r: Row) => {
-    if (!confirm("এই এন্ট্রিটি মুছে ফেলবেন?")) return;
-    const { error } = await supabase.from(r.table).delete().eq("id", r.id);
-    if (error) toast.error(error.message);
-    else { toast.success("মুছে ফেলা হয়েছে"); onDelete(); }
-  };
   return (
     <Card>
       <CardContent className="p-0 overflow-x-auto">
@@ -274,9 +268,14 @@ function EntriesTable({ loading, rows, onDelete }: { loading: boolean; rows: Row
                   <TableCell className="text-right font-medium">{formatBDT(r.amount)}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.remarks ?? "—"}</TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="ghost" onClick={() => del(r)} className="text-destructive">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <AdminDeleteButton
+                      table={r.table}
+                      match={{ id: r.id }}
+                      invalidate={[r.table]}
+                      label={`${r.type} — ৳${r.amount.toFixed(0)} (${r.date})`}
+                      onDeleted={onDelete}
+                      successMessage="এন্ট্রি ডিলিট হয়েছে"
+                    />
                   </TableCell>
                 </TableRow>
               ))}
