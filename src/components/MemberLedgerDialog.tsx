@@ -205,7 +205,7 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
                           {loans.map((l) => (
                             <TableRow key={l.id}>
                               <TableCell className="font-mono text-xs">{l.loan_no}</TableCell>
-                              <TableCell className="text-sm">{l.disbursement_date ? formatBanglaDate(l.disbursement_date) : "—"}</TableCell>
+                              <TableCell className="text-sm">{l.disburse_date ? formatBanglaDate(l.disburse_date) : "—"}</TableCell>
                               <TableCell className="text-right font-semibold">{formatBDT(Number(l.principal))}</TableCell>
                               <TableCell className="text-right">{formatBDT(Number(l.installment_amount))}</TableCell>
                               <TableCell><Badge variant="outline">{l.status}</Badge></TableCell>
