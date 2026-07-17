@@ -509,27 +509,16 @@ function MembersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>সদস্য ডিলিট করবেন?</AlertDialogTitle>
-            <AlertDialogDescription>
-              <b>{deleting?.full_name}</b> ({deleting?.member_no}) সদস্যকে ডিলিট করা হবে।
-              এই কাজটি ফিরিয়ে আনা যাবে না। সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              ডিলিট করুন
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Member Ledger */}
+      {ledgerFor && (
+        <MemberLedgerDialog
+          open={!!ledgerFor}
+          onClose={() => setLedgerFor(null)}
+          memberId={ledgerFor.id}
+          memberName={ledgerFor.full_name}
+          memberNo={ledgerFor.member_no}
+        />
+      )}
     </AppShell>
   );
 }
