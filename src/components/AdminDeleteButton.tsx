@@ -27,11 +27,12 @@ export function AdminDeleteButton({
   onDeleted,
   disabled,
   successMessage = "ডিলিট হয়েছে",
+  preDelete,
 }: {
   table: string;
   match: Record<string, unknown>;
   invalidate?: string[];
-  label: string;             // যেটা ডিলিট হচ্ছে (e.g. "ঋণ LN-001")
+  label: string;
   description?: ReactNode;
   size?: "sm" | "default" | "icon";
   variant?: "ghost" | "outline" | "destructive";
@@ -40,6 +41,8 @@ export function AdminDeleteButton({
   onDeleted?: () => void;
   disabled?: boolean;
   successMessage?: string;
+  /** Runs before the main delete — use to cascade-delete child rows. Throw or return false to abort. */
+  preDelete?: () => Promise<boolean | void>;
 }) {
   const { isAdmin } = useUserRoles();
   const [step, setStep] = useState<0 | 1 | 2>(0);
@@ -49,6 +52,17 @@ export function AdminDeleteButton({
 
   const doDelete = async () => {
     setBusy(true);
+    try {
+      if (preDelete) {
+        const ok = await preDelete();
+        if (ok === false) { setBusy(false); setStep(0); return; }
+      }
+    } catch (e) {
+      setBusy(false);
+      toast.error("ডিলিট ব্যর্থ: " + (e instanceof Error ? e.message : String(e)));
+      setStep(0);
+      return;
+    }
     const res = await deleteOrQueue(table, match, invalidate ? { invalidate } : undefined);
     setBusy(false);
     if (!res.ok) {
@@ -60,6 +74,7 @@ export function AdminDeleteButton({
     setStep(0);
     onDeleted?.();
   };
+
 
   return (
     <>
