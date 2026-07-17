@@ -26,7 +26,7 @@ type SavingsTxn = {
 };
 type LoanRow = {
   id: string; loan_no: string; principal: number; status: string;
-  disbursement_date: string | null; installment_amount: number;
+  disburse_date: string | null; installment_amount: number;
 };
 type LoanInst = {
   id: string; loan_id: string; installment_no: number; due_date: string;
@@ -50,7 +50,7 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
       setLoading(true);
       const [sa, ln, inc] = await Promise.all([
         supabase.from("savings_accounts").select("id, account_no, product_type, balance").eq("member_id", memberId),
-        supabase.from("loans").select("id, loan_no, principal, status, disbursement_date, installment_amount").eq("member_id", memberId),
+        supabase.from("loans").select("id, loan_no, principal, status, disburse_date, installment_amount").eq("member_id", memberId),
         supabase.from("income_entries").select("id, income_type, amount, entry_date, remarks").eq("member_id", memberId).order("entry_date", { ascending: false }),
       ]);
       if (!alive) return;
