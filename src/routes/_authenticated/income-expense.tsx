@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Loader2, Plus, TrendingUp, TrendingDown, Trash2 } from "lucide-react";
+import { Loader2, Plus, TrendingUp, TrendingDown } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toast } from "sonner";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
 
