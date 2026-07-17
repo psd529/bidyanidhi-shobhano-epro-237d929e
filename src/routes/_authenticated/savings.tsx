@@ -535,12 +535,20 @@ function SavingsPage() {
                           <AdminDeleteButton
                             table="savings_accounts"
                             match={{ id: a.id }}
-                            invalidate={["savings_accounts"]}
+                            invalidate={["savings_accounts", "savings_transactions"]}
                             label={`সঞ্চয় অ্যাকাউন্ট ${a.account_no} — ${a.member?.full_name ?? ""}`}
-                            description="অ্যাকাউন্টে ব্যালেন্স/লেনদেন থাকলে ডিলিট ব্যর্থ হবে।"
+                            description="এই অ্যাকাউন্টের সব লেনদেনসহ (জমা/উত্তোলন/সুদ) স্থায়ীভাবে মুছে যাবে।"
                             onDeleted={loadAll}
-                            successMessage="সঞ্চয় অ্যাকাউন্ট ডিলিট হয়েছে"
+                            successMessage="সঞ্চয় অ্যাকাউন্ট ও সব লেনদেন ডিলিট হয়েছে"
+                            preDelete={async () => {
+                              const { error } = await supabase
+                                .from("savings_transactions")
+                                .delete()
+                                .eq("account_id", a.id);
+                              if (error) throw new Error(error.message);
+                            }}
                           />
+
                         </div>
                       </TableCell>
                     </TableRow>
