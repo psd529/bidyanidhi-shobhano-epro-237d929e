@@ -19,6 +19,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Plus, Search, Receipt, Loader2, Trash2, Eye } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 
@@ -281,9 +282,20 @@ function VouchersPage() {
                       </TableCell>
                       <TableCell className="text-right font-semibold">{formatBDT(Number(v.total_amount))}</TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" variant="ghost" onClick={() => openView(v)}>
-                          <Eye className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex justify-end gap-0.5">
+                          <Button size="sm" variant="ghost" onClick={() => openView(v)}>
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                          <AdminDeleteButton
+                            table="vouchers"
+                            match={{ id: v.id }}
+                            invalidate={["vouchers"]}
+                            label={`ভাউচার ${v.voucher_no}`}
+                            description="ভাউচারের সব এন্ট্রি (voucher_entries) সহ মুছে যাবে।"
+                            onDeleted={load}
+                            successMessage="ভাউচার ডিলিট হয়েছে"
+                          />
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -18,6 +18,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Plus, Building2, Loader2, ShieldCheck, Eye, CheckCircle2 } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -147,7 +148,18 @@ function ExtLoansPage() {
                       <Badge variant={r.status === "closed" ? "secondary" : "default"}>{r.status === "active" ? "সক্রিয়" : r.status === "closed" ? "পরিশোধিত" : "খেলাপি"}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setView(r)}><Eye className="h-4 w-4" /></Button>
+                      <div className="flex justify-end gap-0.5">
+                        <Button size="sm" variant="ghost" onClick={() => setView(r)}><Eye className="h-4 w-4" /></Button>
+                        <AdminDeleteButton
+                          table="external_loans"
+                          match={{ id: r.id }}
+                          invalidate={["external_loans"]}
+                          label={`বাহ্যিক ঋণ — ${r.source_name} · ৳${Number(r.principal).toFixed(0)}`}
+                          description="সংযুক্ত সব কিস্তিও মুছে যাবে (যদি cascade থাকে)।"
+                          onDeleted={load}
+                          successMessage="বাহ্যিক ঋণ ডিলিট হয়েছে"
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

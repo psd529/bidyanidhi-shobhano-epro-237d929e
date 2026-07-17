@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { insertOrQueue, updateOrQueue, deleteOrQueue, offlineToast } from "@/lib/write-or-queue";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
-import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
+import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,16 +18,14 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, Users as UsersIcon, Loader2, Camera, X as XIcon } from "lucide-react";
+import { Plus, Search, Pencil, Users as UsersIcon, Loader2, Camera, X as XIcon, ScrollText } from "lucide-react";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import {
   saveMemberPhoto, getMemberPhoto, deleteMemberPhoto, loadMemberPhotos, subscribePhotos,
 } from "@/lib/member-photos";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { MemberLedgerDialog } from "@/components/MemberLedgerDialog";
 
 export const Route = createFileRoute("/_authenticated/members")({
   head: () => ({ meta: [{ title: "সদস্য ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -90,13 +88,12 @@ const statusColor: Record<MemberStatus, string> = {
 };
 
 function MembersPage() {
-  const { isAdmin } = useUserRoles();
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
-  const [deleting, setDeleting] = useState<Member | null>(null);
+  const [ledgerFor, setLedgerFor] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
@@ -240,14 +237,8 @@ function MembersPage() {
     setDialogOpen(false);
   };
 
-  const handleDelete = async () => {
-    if (!deleting) return;
-    const res = await deleteOrQueue("members", { id: deleting.id }, { invalidate: ["members"] });
-    if (!res.ok) return toast.error("ডিলিট ব্যর্থ: " + res.error);
-    await deleteMemberPhoto(deleting.id);
-    offlineToast(toast, "সদস্য ডিলিট হয়েছে", res.queued);
-    setDeleting(null);
-  };
+
+
 
 
   return (
@@ -333,19 +324,23 @@ function MembersPage() {
                       <Badge className={statusColor[m.status]}>{statusLabel[m.status]}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      {isAdmin && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleting(m)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
+                      <div className="flex justify-end gap-0.5">
+                        <Button size="sm" variant="ghost" onClick={() => setLedgerFor(m)} title="সদস্য লেজার">
+                          <ScrollText className="h-3.5 w-3.5" />
                         </Button>
-                      )}
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(m)} title="সম্পাদনা">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <AdminDeleteButton
+                          table="members"
+                          match={{ id: m.id }}
+                          invalidate={["members"]}
+                          label={`সদস্য ${m.full_name} (${m.member_no})`}
+                          description="সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।"
+                          onDeleted={() => { deleteMemberPhoto(m.id); }}
+                          successMessage="সদস্য ডিলিট হয়েছে"
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -513,27 +508,16 @@ function MembersPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete confirm */}
-      <AlertDialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>সদস্য ডিলিট করবেন?</AlertDialogTitle>
-            <AlertDialogDescription>
-              <b>{deleting?.full_name}</b> ({deleting?.member_no}) সদস্যকে ডিলিট করা হবে।
-              এই কাজটি ফিরিয়ে আনা যাবে না। সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>বাতিল</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              ডিলিট করুন
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Member Ledger */}
+      {ledgerFor && (
+        <MemberLedgerDialog
+          open={!!ledgerFor}
+          onClose={() => setLedgerFor(null)}
+          memberId={ledgerFor.id}
+          memberName={ledgerFor.full_name}
+          memberNo={ledgerFor.member_no}
+        />
+      )}
     </AppShell>
   );
 }

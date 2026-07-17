@@ -18,6 +18,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Plus, Search, Wallet, Loader2, Eye, CheckCircle2, Receipt } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -261,9 +262,20 @@ function LoansPage() {
                     <Badge className={statusMeta[l.status].className}>{statusMeta[l.status].label}</Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="ghost" onClick={() => setViewLoan(l)}>
-                      <Eye className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end gap-0.5">
+                      <Button size="sm" variant="ghost" onClick={() => setViewLoan(l)}>
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                      <AdminDeleteButton
+                        table="loans"
+                        match={{ id: l.id }}
+                        invalidate={["loans"]}
+                        label={`ঋণ ${l.loan_no} — ${l.members?.full_name ?? ""}`}
+                        description="ঋণের সাথে সংযুক্ত সব কিস্তি/লেনদেনও প্রভাবিত হবে।"
+                        onDeleted={load}
+                        successMessage="ঋণ ডিলিট হয়েছে"
+                      />
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
