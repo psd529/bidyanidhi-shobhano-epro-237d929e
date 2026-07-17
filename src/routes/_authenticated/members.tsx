@@ -94,7 +94,7 @@ function MembersPage() {
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
-  const [deleting, setDeleting] = useState<Member | null>(null);
+  const [ledgerFor, setLedgerFor] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
@@ -238,14 +238,8 @@ function MembersPage() {
     setDialogOpen(false);
   };
 
-  const handleDelete = async () => {
-    if (!deleting) return;
-    const res = await deleteOrQueue("members", { id: deleting.id }, { invalidate: ["members"] });
-    if (!res.ok) return toast.error("ডিলিট ব্যর্থ: " + res.error);
-    await deleteMemberPhoto(deleting.id);
-    offlineToast(toast, "সদস্য ডিলিট হয়েছে", res.queued);
-    setDeleting(null);
-  };
+
+
 
 
   return (
@@ -331,19 +325,23 @@ function MembersPage() {
                       <Badge className={statusColor[m.status]}>{statusLabel[m.status]}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(m)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      {isAdmin && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleting(m)}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
+                      <div className="flex justify-end gap-0.5">
+                        <Button size="sm" variant="ghost" onClick={() => setLedgerFor(m)} title="সদস্য লেজার">
+                          <ScrollText className="h-3.5 w-3.5" />
                         </Button>
-                      )}
+                        <Button size="sm" variant="ghost" onClick={() => openEdit(m)} title="সম্পাদনা">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <AdminDeleteButton
+                          table="members"
+                          match={{ id: m.id }}
+                          invalidate={["members"]}
+                          label={`সদস্য ${m.full_name} (${m.member_no})`}
+                          description="সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।"
+                          onDeleted={() => { deleteMemberPhoto(m.id); }}
+                          successMessage="সদস্য ডিলিট হয়েছে"
+                        />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
