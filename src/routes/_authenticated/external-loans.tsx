@@ -153,12 +153,17 @@ function ExtLoansPage() {
                         <AdminDeleteButton
                           table="external_loans"
                           match={{ id: r.id }}
-                          invalidate={["external_loans"]}
+                          invalidate={["external_loans", "external_loan_installments"]}
                           label={`বাহ্যিক ঋণ — ${r.source_name} · ৳${Number(r.principal).toFixed(0)}`}
-                          description="সংযুক্ত সব কিস্তিও মুছে যাবে (যদি cascade থাকে)।"
+                          description="এই বাহ্যিক ঋণের সব কিস্তিসহ স্থায়ীভাবে মুছে যাবে।"
                           onDeleted={load}
-                          successMessage="বাহ্যিক ঋণ ডিলিট হয়েছে"
+                          successMessage="বাহ্যিক ঋণ ও সব কিস্তি ডিলিট হয়েছে"
+                          preDelete={async () => {
+                            const { error } = await supabase.from("external_loan_installments").delete().eq("external_loan_id", r.id);
+                            if (error) throw new Error(error.message);
+                          }}
                         />
+
                       </div>
                     </TableCell>
                   </TableRow>
