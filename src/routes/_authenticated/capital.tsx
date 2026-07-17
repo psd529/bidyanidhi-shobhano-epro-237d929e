@@ -15,6 +15,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { Plus, Landmark, Loader2, ShieldCheck } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -103,6 +104,7 @@ function CapitalPage() {
                   <TableHead>মালিকের নাম</TableHead>
                   <TableHead className="text-right">পরিমাণ</TableHead>
                   <TableHead>নোট</TableHead>
+                  <TableHead className="w-12"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -112,6 +114,16 @@ function CapitalPage() {
                     <TableCell className="font-medium">{r.owner_name}</TableCell>
                     <TableCell className="text-right font-mono">৳ {toBanglaNumber(Number(r.amount).toFixed(0))}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.note ?? "—"}</TableCell>
+                    <TableCell className="text-right">
+                      <AdminDeleteButton
+                        table="capital_contributions"
+                        match={{ id: r.id }}
+                        invalidate={["capital_contributions"]}
+                        label={`মূলধন প্রদান — ${r.owner_name} · ৳${Number(r.amount).toFixed(0)}`}
+                        onDeleted={load}
+                        successMessage="মূলধন প্রদান ডিলিট হয়েছে"
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
