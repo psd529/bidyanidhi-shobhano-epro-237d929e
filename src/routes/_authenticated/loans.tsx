@@ -269,12 +269,17 @@ function LoansPage() {
                       <AdminDeleteButton
                         table="loans"
                         match={{ id: l.id }}
-                        invalidate={["loans"]}
+                        invalidate={["loans", "loan_installments"]}
                         label={`ঋণ ${l.loan_no} — ${l.members?.full_name ?? ""}`}
-                        description="ঋণের সাথে সংযুক্ত সব কিস্তি/লেনদেনও প্রভাবিত হবে।"
+                        description="এই ঋণের সব কিস্তিসহ স্থায়ীভাবে মুছে যাবে।"
                         onDeleted={load}
-                        successMessage="ঋণ ডিলিট হয়েছে"
+                        successMessage="ঋণ ও সব কিস্তি ডিলিট হয়েছে"
+                        preDelete={async () => {
+                          const { error } = await supabase.from("loan_installments").delete().eq("loan_id", l.id);
+                          if (error) throw new Error(error.message);
+                        }}
                       />
+
                     </div>
                   </TableCell>
                 </TableRow>

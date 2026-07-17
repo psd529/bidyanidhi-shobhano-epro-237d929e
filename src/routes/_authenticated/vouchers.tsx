@@ -289,12 +289,17 @@ function VouchersPage() {
                           <AdminDeleteButton
                             table="vouchers"
                             match={{ id: v.id }}
-                            invalidate={["vouchers"]}
+                            invalidate={["vouchers", "voucher_entries"]}
                             label={`ভাউচার ${v.voucher_no}`}
                             description="ভাউচারের সব এন্ট্রি (voucher_entries) সহ মুছে যাবে।"
                             onDeleted={load}
                             successMessage="ভাউচার ডিলিট হয়েছে"
+                            preDelete={async () => {
+                              const { error } = await supabase.from("voucher_entries").delete().eq("voucher_id", v.id);
+                              if (error) throw new Error(error.message);
+                            }}
                           />
+
                         </div>
                       </TableCell>
                     </TableRow>

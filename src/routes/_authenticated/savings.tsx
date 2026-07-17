@@ -535,12 +535,20 @@ function SavingsPage() {
                           <AdminDeleteButton
                             table="savings_accounts"
                             match={{ id: a.id }}
-                            invalidate={["savings_accounts"]}
+                            invalidate={["savings_accounts", "savings_transactions"]}
                             label={`সঞ্চয় অ্যাকাউন্ট ${a.account_no} — ${a.member?.full_name ?? ""}`}
-                            description="অ্যাকাউন্টে ব্যালেন্স/লেনদেন থাকলে ডিলিট ব্যর্থ হবে।"
+                            description="এই অ্যাকাউন্টের সব লেনদেনসহ (জমা/উত্তোলন/সুদ) স্থায়ীভাবে মুছে যাবে।"
                             onDeleted={loadAll}
-                            successMessage="সঞ্চয় অ্যাকাউন্ট ডিলিট হয়েছে"
+                            successMessage="সঞ্চয় অ্যাকাউন্ট ও সব লেনদেন ডিলিট হয়েছে"
+                            preDelete={async () => {
+                              const { error } = await supabase
+                                .from("savings_transactions")
+                                .delete()
+                                .eq("account_id", a.id);
+                              if (error) throw new Error(error.message);
+                            }}
                           />
+
                         </div>
                       </TableCell>
                     </TableRow>
@@ -765,6 +773,7 @@ function SavingsPage() {
                       <TableHead className="text-right">পরিমাণ</TableHead>
                       <TableHead className="text-right">ব্যালেন্স</TableHead>
                       <TableHead>রেফ.</TableHead>
+                      <TableHead className="w-10"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -781,13 +790,39 @@ function SavingsPage() {
                         </TableCell>
                         <TableCell className="text-right">{formatBDT(Number(t.balance_after))}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{t.reference ?? "—"}</TableCell>
+                        <TableCell className="p-1">
+                          <AdminDeleteButton
+                            table="savings_transactions"
+                            match={{ id: t.id }}
+                            invalidate={["savings_transactions", "savings_accounts"]}
+                            label={`${txnLabel[t.txn_type]} — ${formatBDT(Number(t.amount))} (${formatBanglaDate(t.txn_date)})`}
+                            description="এই লেনদেন মুছে অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
+                            onDeleted={async () => {
+                              if (historyFor) {
+                                const { data: remaining } = await supabase
+                                  .from("savings_transactions")
+                                  .select("txn_type, amount, balance_after, txn_date, created_at")
+                                  .eq("account_id", historyFor.id)
+                                  .order("txn_date", { ascending: false })
+                                  .order("created_at", { ascending: false });
+                                const rows = (remaining ?? []) as { txn_type: TxnType; amount: number; balance_after: number }[];
+                                const newBal = rows.length > 0 ? Number(rows[0].balance_after) : 0;
+                                await supabase.from("savings_accounts").update({ balance: newBal }).eq("id", historyFor.id);
+                                await openHistory(historyFor);
+                                loadAll();
+                              }
+                            }}
+                            successMessage="লেনদেন ডিলিট হয়েছে ও ব্যালেন্স হালনাগাদ হয়েছে"
+                          />
+                        </TableCell>
                       </TableRow>
                     ))}
                     {txns.filter((t) => tab === "all" || t.txn_type === tab).length === 0 && (
-                      <TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">কোনো লেনদেন নেই</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">কোনো লেনদেন নেই</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
+
               </TabsContent>
             ))}
           </Tabs>

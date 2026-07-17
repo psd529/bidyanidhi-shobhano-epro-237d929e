@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
-  FileCheck2,
+  FileCheck2, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +33,7 @@ const nav = [
   { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
   { to: "/users", label: "ইউজার ও পারমিশন", icon: UserCog, adminOnly: true },
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
+  { to: "/factory-reset", label: "ফ্যাক্টরি রিসেট", icon: Trash2, adminOnly: true },
 ] as const;
 
 
