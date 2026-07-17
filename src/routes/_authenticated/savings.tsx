@@ -23,6 +23,7 @@ import {
   Tabs, TabsContent, TabsList, TabsTrigger,
 } from "@/components/ui/tabs";
 import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History, Percent } from "lucide-react";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 
@@ -531,6 +532,15 @@ function SavingsPage() {
                           <Button size="sm" variant="ghost" onClick={() => openHistory(a)}>
                             <History className="h-3.5 w-3.5" />
                           </Button>
+                          <AdminDeleteButton
+                            table="savings_accounts"
+                            match={{ id: a.id }}
+                            invalidate={["savings_accounts"]}
+                            label={`সঞ্চয় অ্যাকাউন্ট ${a.account_no} — ${a.member?.full_name ?? ""}`}
+                            description="অ্যাকাউন্টে ব্যালেন্স/লেনদেন থাকলে ডিলিট ব্যর্থ হবে।"
+                            onDeleted={loadAll}
+                            successMessage="সঞ্চয় অ্যাকাউন্ট ডিলিট হয়েছে"
+                          />
                         </div>
                       </TableCell>
                     </TableRow>
