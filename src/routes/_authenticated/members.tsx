@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
-import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
+import { AppShell, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,7 +88,6 @@ const statusColor: Record<MemberStatus, string> = {
 };
 
 function MembersPage() {
-  const { isAdmin } = useUserRoles();
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
