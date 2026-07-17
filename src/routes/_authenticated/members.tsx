@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { insertOrQueue, updateOrQueue, deleteOrQueue, offlineToast } from "@/lib/write-or-queue";
+import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
 import { z } from "zod";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -18,16 +18,14 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Plus, Search, Pencil, Trash2, Users as UsersIcon, Loader2, Camera, X as XIcon } from "lucide-react";
+import { Plus, Search, Pencil, Users as UsersIcon, Loader2, Camera, X as XIcon, ScrollText } from "lucide-react";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import {
   saveMemberPhoto, getMemberPhoto, deleteMemberPhoto, loadMemberPhotos, subscribePhotos,
 } from "@/lib/member-photos";
+import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { MemberLedgerDialog } from "@/components/MemberLedgerDialog";
 
 export const Route = createFileRoute("/_authenticated/members")({
   head: () => ({ meta: [{ title: "সদস্য ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
