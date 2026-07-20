@@ -251,7 +251,7 @@ function Dashboard() {
                 কাস্টমাইজ
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
               <QuickTile icon={Users} label="সদস্য" tone="indigo" onClick={() => navigate({ to: "/members" })} />
               <QuickTile icon={HandCoins} label="আদায়" tone="amber" onClick={() => navigate({ to: "/daily-collection" })} />
               <QuickTile icon={Wallet} label="ঋণ" tone="rose" onClick={() => navigate({ to: "/loans" })} />
