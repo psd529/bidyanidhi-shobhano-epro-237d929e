@@ -15,6 +15,7 @@ import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { wireRealtimeSync } from "@/lib/realtime-sync";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -195,6 +196,7 @@ function RootComponent() {
       <Outlet />
       <OfflineIndicator />
       <Toaster richColors position="top-center" />
+      <SpeedInsights />
     </QueryClientProvider>
   );
 }
