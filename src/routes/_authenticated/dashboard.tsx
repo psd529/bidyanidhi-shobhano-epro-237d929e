@@ -145,8 +145,8 @@ function Dashboard() {
 
   return (
     <AppShell title="ড্যাশবোর্ড">
-      <div className="min-h-screen -mx-4 -my-6 px-4 py-6 sm:-mx-6 sm:px-6 bg-[#0a0a0f] text-slate-100">
-        <div className="mx-auto max-w-2xl space-y-5">
+      <div className="min-h-screen -mx-4 -my-6 px-4 py-6 sm:-mx-6 sm:px-6 sm:py-8 lg:-mx-8 lg:px-8 bg-[#0a0a0f] text-slate-100">
+        <div className="mx-auto max-w-2xl lg:max-w-6xl space-y-5 lg:space-y-6">
           {/* Header */}
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -170,12 +170,12 @@ function Dashboard() {
           >
             <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-orange-500/20 blur-3xl" />
             <div className="absolute -left-6 -bottom-10 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-3xl" />
-            <div className="relative flex items-start justify-between">
-              <div>
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] uppercase tracking-widest text-orange-300/80 font-semibold">
                   হাতে নগদ • আজ
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                <p className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight break-words">
                   {formatBDT(stats.cashInHand, { decimals: 0 })}
                 </p>
                 <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
@@ -187,7 +187,7 @@ function Dashboard() {
                 tabIndex={0}
                 onClick={(e) => { e.stopPropagation(); setTick(t => t + 1); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setTick(t => t + 1); } }}
-                className="rounded-lg border border-orange-400/30 bg-black/30 p-2 text-orange-300 hover:bg-black/50 cursor-pointer"
+                className="shrink-0 rounded-lg border border-orange-400/30 bg-black/30 p-2 text-orange-300 hover:bg-black/50 cursor-pointer"
                 aria-label="রিফ্রেশ"
               >
                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -214,8 +214,8 @@ function Dashboard() {
             </div>
           </button>
 
-          {/* Stat cards 2×2 */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Stat cards — 2 cols on mobile, 4 on desktop */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatBox label="সদস্য" value={toBanglaNumber(stats.members)} bar="bg-indigo-400" pct={100} />
             <StatBox label="সক্রিয় ঋণ" value={toBanglaNumber(stats.activeLoans)} bar="bg-orange-400" pct={Math.min(100, stats.activeLoans)} />
             <StatBox label="ঋণ বকেয়া" value={formatBDT(stats.loanOutstanding, { decimals: 0 })} bar="bg-rose-400" pct={80} />
@@ -251,7 +251,7 @@ function Dashboard() {
                 কাস্টমাইজ
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
               <QuickTile icon={Users} label="সদস্য" tone="indigo" onClick={() => navigate({ to: "/members" })} />
               <QuickTile icon={HandCoins} label="আদায়" tone="amber" onClick={() => navigate({ to: "/daily-collection" })} />
               <QuickTile icon={Wallet} label="ঋণ" tone="rose" onClick={() => navigate({ to: "/loans" })} />
