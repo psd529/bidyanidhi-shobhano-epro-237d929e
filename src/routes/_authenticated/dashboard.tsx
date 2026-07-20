@@ -187,7 +187,7 @@ function Dashboard() {
                 tabIndex={0}
                 onClick={(e) => { e.stopPropagation(); setTick(t => t + 1); }}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); setTick(t => t + 1); } }}
-                className="rounded-lg border border-orange-400/30 bg-black/30 p-2 text-orange-300 hover:bg-black/50 cursor-pointer"
+                className="shrink-0 rounded-lg border border-orange-400/30 bg-black/30 p-2 text-orange-300 hover:bg-black/50 cursor-pointer"
                 aria-label="রিফ্রেশ"
               >
                 <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
