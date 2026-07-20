@@ -170,12 +170,12 @@ function Dashboard() {
           >
             <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-orange-500/20 blur-3xl" />
             <div className="absolute -left-6 -bottom-10 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-3xl" />
-            <div className="relative flex items-start justify-between">
-              <div>
+            <div className="relative flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] uppercase tracking-widest text-orange-300/80 font-semibold">
                   হাতে নগদ • আজ
                 </p>
-                <p className="mt-2 font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                <p className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight break-words">
                   {formatBDT(stats.cashInHand, { decimals: 0 })}
                 </p>
                 <p className="mt-2 inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
