@@ -74,7 +74,7 @@ function AuditReportPage() {
   const generate = async () => {
     setLoading(true);
     try {
-      const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, capL, memCount] = await Promise.all([
+      const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, extInst, capL, memCount] = await Promise.all([
         supabase.from("income_entries").select("income_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
         supabase.from("expense_entries").select("expense_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
         supabase.from("savings_accounts").select("balance, product_type, is_active"),
@@ -82,10 +82,12 @@ function AuditReportPage() {
         supabase.from("loans").select("id, principal, status, disburse_date"),
         supabase.from("loan_installments").select("paid_amount, paid_date").gte("paid_date", from).lte("paid_date", to),
         supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid"),
-        supabase.from("external_loans").select("principal, status, disburse_date"),
+        supabase.from("external_loans").select("principal, status, disburse_date").lte("disburse_date", to),
+        supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
         supabase.from("capital_contributions").select("amount, contribution_date").lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
+
 
       const incomeByType: Record<string, number> = {};
       const expenseByType: Record<string, number> = {};
@@ -116,14 +118,19 @@ function AuditReportPage() {
       const externalLoansPayable = (extL.data ?? []).filter((r) => r.status === "active").reduce((s, r) => s + Number(r.principal), 0);
       const capitalBalance = (capL.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
 
-      // Cash observed from flows (approximate)
+      // Cash observed from flows — must match dashboard.tsx/closing.tsx formula exactly.
+      // Exclude loan_profit from income (already inside loanRecovered.paid_amount) and
+      // exclude non-cash savings/DPS/FDR interest from expenses (balance credit, not cash).
       const savDeposits = (savTxns.data ?? []).filter((r) => r.txn_type === "deposit").reduce((a, b) => a + Number(b.amount), 0);
       const savWithdrawals = (savTxns.data ?? []).filter((r) => r.txn_type === "withdrawal").reduce((a, b) => a + Number(b.amount), 0);
       const loanRecovered = (instAll.data ?? []).reduce((a, b) => a + Number(b.paid_amount ?? 0), 0);
       const loanDisbursed = (loansAll.data ?? []).filter((r) => r.disburse_date && r.disburse_date >= from && r.disburse_date <= to).reduce((a, b) => a + Number(b.principal), 0);
-      // Exclude non-cash interest expenses
+      const extLoanIn = (extL.data ?? []).filter((r) => r.disburse_date && r.disburse_date >= from && r.disburse_date <= to).reduce((a, b) => a + Number(b.principal), 0);
+      const extInstOut = (extInst.data ?? []).filter((r) => r.is_paid && r.paid_date && r.paid_date >= from && r.paid_date <= to).reduce((a, b) => a + Number(b.principal_due ?? 0), 0);
+      const cashIncome = (inc.data ?? []).filter((r) => r.income_type !== "loan_profit").reduce((a, b) => a + Number(b.amount), 0);
       const cashExpense = (exp.data ?? []).filter((r) => !["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type)).reduce((a, b) => a + Number(b.amount), 0);
-      const cashObservedFromFlows = capitalBalance + savDeposits - savWithdrawals + loanRecovered - loanDisbursed + totalIncome - cashExpense;
+      const cashObservedFromFlows = capitalBalance + extLoanIn - extInstOut + savDeposits - savWithdrawals + loanRecovered - loanDisbursed + cashIncome - cashExpense;
+
 
       // Cash by identity (guaranteed to balance):
       // Assets = Liabilities + Equity
