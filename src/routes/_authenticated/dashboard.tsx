@@ -214,8 +214,8 @@ function Dashboard() {
             </div>
           </button>
 
-          {/* Stat cards 2×2 */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Stat cards — 2 cols on mobile, 4 on desktop */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatBox label="সদস্য" value={toBanglaNumber(stats.members)} bar="bg-indigo-400" pct={100} />
             <StatBox label="সক্রিয় ঋণ" value={toBanglaNumber(stats.activeLoans)} bar="bg-orange-400" pct={Math.min(100, stats.activeLoans)} />
             <StatBox label="ঋণ বকেয়া" value={formatBDT(stats.loanOutstanding, { decimals: 0 })} bar="bg-rose-400" pct={80} />
