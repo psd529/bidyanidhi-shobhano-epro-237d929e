@@ -42,7 +42,12 @@ function HomePage() {
               শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ
             </span>
             <span className="mt-2 block">বিদ্যানিধি ঋণদান ও</span>
-            <span className="bg-gradient-sacred bg-clip-text text-transparent">সমবায় সমিতি</span>
+            <span
+              className="bg-gradient-sacred bg-clip-text text-transparent"
+              style={{ WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
+            >
+              সমবায় সমিতি
+            </span>
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground sm:text-lg">
