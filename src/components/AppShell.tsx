@@ -203,11 +203,20 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
         {/* Main */}
         <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mb-3 hidden items-center justify-end gap-2 lg:flex">
+          <div className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8", collapsed ? "max-w-none" : "max-w-7xl")}>
+            <div className="mb-3 hidden items-center gap-2 lg:flex">
+              <button
+                onClick={toggleCollapsed}
+                title={collapsed ? "মেনু দেখান" : "মেনু লুকান"}
+                className="rounded-md border border-border/60 p-2 hover:bg-accent"
+              >
+                {collapsed ? <Menu className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
+              <div className="flex-1" />
               <OnlineStatus />
               <PendingSyncBadge />
             </div>
+
             {children}
           </div>
         </main>
