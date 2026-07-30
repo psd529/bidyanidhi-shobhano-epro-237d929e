@@ -151,6 +151,13 @@ function MembersPage() {
 
   useEffect(() => {
     load();
+    try {
+      const saved = localStorage.getItem("members-manual-order");
+      if (saved) setManualOrder(JSON.parse(saved));
+      const savedView = localStorage.getItem("members-view");
+      if (savedView === "card" || savedView === "table") setView(savedView);
+      if (localStorage.getItem("members-manual-mode") === "1") setManualMode(true);
+    } catch { /* ignore */ }
     const channel = supabase
       .channel("members-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => load())
@@ -166,15 +173,76 @@ function MembersPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter(
+    const base = !q ? members : members.filter(
       (m) =>
         m.full_name.toLowerCase().includes(q) ||
         m.member_no.toLowerCase().includes(q) ||
         (m.phone ?? "").toLowerCase().includes(q) ||
         (m.nid ?? "").toLowerCase().includes(q),
     );
-  }, [members, search]);
+
+    if (manualMode) {
+      const idx = new Map(manualOrder.map((id, i) => [id, i]));
+      return [...base].sort(
+        (a, b) => (idx.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (idx.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+      );
+    }
+
+    const dir = sortDir === "asc" ? 1 : -1;
+    return [...base].sort((a, b) => {
+      const av = (a[sortKey] ?? "") as string;
+      const bv = (b[sortKey] ?? "") as string;
+      return av.localeCompare(bv, "bn", { numeric: true }) * dir;
+    });
+  }, [members, search, sortKey, sortDir, manualMode, manualOrder]);
+
+  const toggleSort = (key: SortKey) => {
+    if (manualMode) return;
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  };
+
+  const persistOrder = (ids: string[]) => {
+    setManualOrder(ids);
+    localStorage.setItem("members-manual-order", JSON.stringify(ids));
+  };
+
+  const handleDrop = (targetId: string) => {
+    if (!dragId || dragId === targetId) return;
+    const ids = filtered.map((m) => m.id);
+    const from = ids.indexOf(dragId);
+    const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0) return;
+    ids.splice(to, 0, ids.splice(from, 1)[0]);
+    persistOrder(ids);
+    setDragId(null);
+  };
+
+  const enableManual = (on: boolean) => {
+    setManualMode(on);
+    localStorage.setItem("members-manual-mode", on ? "1" : "0");
+    if (on && manualOrder.length === 0) persistOrder(filtered.map((m) => m.id));
+  };
+
+  const changeView = (v: "table" | "card") => {
+    setView(v);
+    localStorage.setItem("members-view", v);
+  };
+
+  const SortHead = ({ label, k }: { label: string; k: SortKey }) => (
+    <button
+      type="button"
+      onClick={() => toggleSort(k)}
+      className="inline-flex items-center gap-1 hover:text-foreground disabled:opacity-50"
+      disabled={manualMode}
+    >
+      {label}
+      {manualMode || sortKey !== k
+        ? <ArrowUpDown className="h-3 w-3 opacity-40" />
+        : sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+    </button>
+  );
+
 
   const openNew = () => {
     setEditing(null);
