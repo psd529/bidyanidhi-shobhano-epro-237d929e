@@ -6,7 +6,7 @@ import {
   LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
   FileText, Shield, LogOut, Menu, X, Lock,
   Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
-  FileCheck2, Trash2,
+  FileCheck2, Trash2, PanelLeftClose,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -46,6 +46,19 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   const [profile, setProfile] = useState<Profile | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem("sidebar-collapsed") : null;
+    if (saved === "1") setCollapsed(true);
+  }, []);
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      localStorage.setItem("sidebar-collapsed", c ? "0" : "1");
+      return !c;
+    });
+  };
+
 
   useEffect(() => {
     (async () => {
@@ -90,8 +103,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           className={cn(
             "fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
             open ? "translate-x-0" : "-translate-x-full",
+            collapsed && "lg:hidden",
           )}
         >
+
           <div className="flex h-full flex-col">
             {/* Header */}
             <div className="border-b border-sidebar-border p-4">
@@ -188,11 +203,20 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
         {/* Main */}
         <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mb-3 hidden items-center justify-end gap-2 lg:flex">
+          <div className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8", collapsed ? "max-w-none" : "max-w-7xl")}>
+            <div className="mb-3 hidden items-center gap-2 lg:flex">
+              <button
+                onClick={toggleCollapsed}
+                title={collapsed ? "মেনু দেখান" : "মেনু লুকান"}
+                className="rounded-md border border-border/60 p-2 hover:bg-accent"
+              >
+                {collapsed ? <Menu className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+              </button>
+              <div className="flex-1" />
               <OnlineStatus />
               <PendingSyncBadge />
             </div>
+
             {children}
           </div>
         </main>
