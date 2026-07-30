@@ -18,7 +18,7 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Users as UsersIcon, Loader2, Camera, X as XIcon, ScrollText } from "lucide-react";
+import { Plus, Search, Pencil, Users as UsersIcon, Loader2, Camera, X as XIcon, ScrollText, Eye, GripVertical, LayoutGrid, List, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import {
