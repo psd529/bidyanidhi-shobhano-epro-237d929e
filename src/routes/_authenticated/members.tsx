@@ -366,15 +366,53 @@ function MembersPage() {
             className="pl-9"
           />
         </div>
+
+        {/* View toggle */}
+        <div className="flex items-center rounded-lg border border-border/60 p-0.5">
+          <Button
+            size="sm"
+            variant={view === "table" ? "secondary" : "ghost"}
+            className="gap-1.5"
+            onClick={() => changeView("table")}
+          >
+            <List className="h-3.5 w-3.5" /> টেবিল
+          </Button>
+          <Button
+            size="sm"
+            variant={view === "card" ? "secondary" : "ghost"}
+            className="gap-1.5"
+            onClick={() => changeView("card")}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" /> কার্ড
+          </Button>
+        </div>
+
+        {/* Manual sorting toggle */}
+        <Button
+          size="sm"
+          variant={manualMode ? "default" : "outline"}
+          className="gap-1.5"
+          onClick={() => enableManual(!manualMode)}
+          title="ড্র্যাগ করে নিজের পছন্দমতো ক্রম সাজান"
+        >
+          <GripVertical className="h-3.5 w-3.5" />
+          {manualMode ? "ম্যানুয়াল সর্টিং চালু" : "ম্যানুয়াল সর্টিং"}
+        </Button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-card">
+      {manualMode && (
+        <p className="mb-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+          সারি ড্র্যাগ করে ক্রম পরিবর্তন করুন — ক্রমটি এই ডিভাইসে সংরক্ষিত থাকবে।
+        </p>
+      )}
+
+      <div className={view === "table" ? "overflow-hidden rounded-xl border border-border/60 bg-card shadow-card" : ""}>
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-sacred" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-border/60 bg-card px-6 py-16 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
               <UsersIcon className="h-6 w-6 text-muted-foreground" />
             </div>
@@ -385,36 +423,78 @@ function MembersPage() {
               {search ? "অন্য শব্দ দিয়ে চেষ্টা করুন" : 'উপরের "নতুন সদস্য" বাটনে ক্লিক করে শুরু করুন'}
             </p>
           </div>
+        ) : view === "card" ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((m) => (
+              <div
+                key={m.id}
+                draggable={manualMode}
+                onDragStart={() => setDragId(m.id)}
+                onDragOver={(e) => manualMode && e.preventDefault()}
+                onDrop={() => handleDrop(m.id)}
+                className={`rounded-xl border border-border/60 bg-card p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-elegant ${
+                  manualMode ? "cursor-grab active:cursor-grabbing" : ""
+                } ${dragId === m.id ? "opacity-50" : ""}`}
+              >
+                <div className="flex items-start gap-3">
+                  <Avatar src={photos[m.id]} name={m.full_name} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{m.full_name}</p>
+                    <p className="font-mono text-[11px] text-muted-foreground">{m.member_no}</p>
+                    <Badge className={`mt-1.5 ${statusColor[m.status]}`}>{statusLabel[m.status]}</Badge>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                  <p>পিতা/স্বামী: {m.father_name ?? m.spouse_name ?? "—"}</p>
+                  <p>ফোন: {m.phone ?? "—"}</p>
+                  <p>যোগদান: {formatBanglaDate(m.join_date)}</p>
+                </div>
+                <div className="mt-3 flex justify-end gap-0.5 border-t border-border/60 pt-2">
+                  <RowActions
+                    m={m}
+                    onDetails={() => setDetailsFor(m)}
+                    onLedger={() => setLedgerFor(m)}
+                    onEdit={() => openEdit(m)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
+                  {manualMode && <TableHead className="w-8" />}
                   <TableHead className="w-12">ছবি</TableHead>
-                  <TableHead>সদস্য নং</TableHead>
-                  <TableHead>নাম</TableHead>
+                  <TableHead><SortHead label="সদস্য নং" k="member_no" /></TableHead>
+                  <TableHead><SortHead label="নাম" k="full_name" /></TableHead>
                   <TableHead>পিতা/স্বামী</TableHead>
                   <TableHead>ফোন</TableHead>
-                  <TableHead>যোগদান</TableHead>
-                  <TableHead>অবস্থা</TableHead>
+                  <TableHead><SortHead label="যোগদান" k="join_date" /></TableHead>
+                  <TableHead><SortHead label="অবস্থা" k="status" /></TableHead>
                   <TableHead className="text-right">ক্রিয়া</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map((m) => (
-                  <TableRow key={m.id}>
+                  <TableRow
+                    key={m.id}
+                    draggable={manualMode}
+                    onDragStart={() => setDragId(m.id)}
+                    onDragOver={(e) => manualMode && e.preventDefault()}
+                    onDrop={() => handleDrop(m.id)}
+                    className={`transition-colors hover:bg-accent/60 ${
+                      manualMode ? "cursor-grab active:cursor-grabbing" : ""
+                    } ${dragId === m.id ? "opacity-50" : ""}`}
+                  >
+                    {manualMode && (
+                      <TableCell className="text-muted-foreground">
+                        <GripVertical className="h-4 w-4" />
+                      </TableCell>
+                    )}
                     <TableCell>
-                      {photos[m.id] ? (
-                        <img
-                          src={photos[m.id]}
-                          alt={m.full_name}
-                          className="h-9 w-9 rounded-full object-cover ring-1 ring-primary/20"
-                        />
-                      ) : (
-                        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
-                          {m.full_name.slice(0, 1)}
-                        </div>
-                      )}
+                      <Avatar src={photos[m.id]} name={m.full_name} />
                     </TableCell>
                     <TableCell className="font-mono text-xs">{m.member_no}</TableCell>
                     <TableCell className="font-medium">{m.full_name}</TableCell>
@@ -428,20 +508,11 @@ function MembersPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-0.5">
-                        <Button size="sm" variant="ghost" onClick={() => setLedgerFor(m)} title="সদস্য লেজার">
-                          <ScrollText className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => openEdit(m)} title="সম্পাদনা">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <AdminDeleteButton
-                          table="members"
-                          match={{ id: m.id }}
-                          invalidate={["members"]}
-                          label={`সদস্য ${m.full_name} (${m.member_no})`}
-                          description="সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।"
-                          onDeleted={() => { deleteMemberPhoto(m.id); }}
-                          successMessage="সদস্য ডিলিট হয়েছে"
+                        <RowActions
+                          m={m}
+                          onDetails={() => setDetailsFor(m)}
+                          onLedger={() => setLedgerFor(m)}
+                          onEdit={() => openEdit(m)}
                         />
                       </div>
                     </TableCell>
@@ -452,6 +523,7 @@ function MembersPage() {
           </div>
         )}
       </div>
+
 
       {/* Add/Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
