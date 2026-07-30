@@ -694,14 +694,96 @@ function MembersPage() {
           memberNo={ledgerFor.member_no}
         />
       )}
+
+      {/* Details */}
+      <Dialog open={!!detailsFor} onOpenChange={(o) => !o && setDetailsFor(null)}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          {detailsFor && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="font-display">সদস্যের বিস্তারিত</DialogTitle>
+                <DialogDescription>সদস্য নং {detailsFor.member_no}</DialogDescription>
+              </DialogHeader>
+              <div className="flex items-center gap-3">
+                <Avatar src={photos[detailsFor.id]} name={detailsFor.full_name} size={64} />
+                <div>
+                  <p className="font-display text-lg font-bold">{detailsFor.full_name}</p>
+                  <Badge className={statusColor[detailsFor.status]}>{statusLabel[detailsFor.status]}</Badge>
+                </div>
+              </div>
+              <div className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <Info label="পিতার নাম" value={detailsFor.father_name} />
+                <Info label="মাতার নাম" value={detailsFor.mother_name} />
+                <Info label="স্বামী/স্ত্রী" value={detailsFor.spouse_name} />
+                <Info label="জন্ম তারিখ" value={detailsFor.date_of_birth ? formatBanglaDate(detailsFor.date_of_birth) : null} />
+                <Info label="NID" value={detailsFor.nid} />
+                <Info label="ফোন" value={detailsFor.phone} />
+                <Info label="ইমেইল" value={detailsFor.email} />
+                <Info label="পেশা" value={detailsFor.occupation} />
+                <Info label="যোগদান" value={formatBanglaDate(detailsFor.join_date)} />
+                <Info label="ঠিকানা" value={detailsFor.address} />
+                <Info label="নমিনি" value={detailsFor.nominee_name} />
+                <Info label="নমিনির সম্পর্ক" value={detailsFor.nominee_relation} />
+                <Info label="নমিনির ফোন" value={detailsFor.nominee_phone} />
+                <Info label="মন্তব্য" value={detailsFor.notes} />
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => { const m = detailsFor; setDetailsFor(null); setLedgerFor(m); }}>
+                  <ScrollText className="mr-1.5 h-4 w-4" /> লেজার
+                </Button>
+                <Button onClick={() => { const m = detailsFor; setDetailsFor(null); openEdit(m); }}>
+                  <Pencil className="mr-1.5 h-4 w-4" /> সম্পাদনা
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </AppShell>
+  );
+
+  function RowActions({
+    m, onDetails, onLedger, onEdit,
+  }: { m: Member; onDetails: () => void; onLedger: () => void; onEdit: () => void }) {
+    return (
+      <>
+        <Button size="sm" variant="ghost" onClick={onDetails} title="বিস্তারিত">
+          <Eye className="h-3.5 w-3.5" />
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onLedger} title="সদস্য লেজার">
+          <ScrollText className="h-3.5 w-3.5" />
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onEdit} title="সম্পাদনা">
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+        <AdminDeleteButton
+          table="members"
+          match={{ id: m.id }}
+          invalidate={["members"]}
+          label={`সদস্য ${m.full_name} (${m.member_no})`}
+          description="সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।"
+          onDeleted={() => { deleteMemberPhoto(m.id); }}
+          successMessage="সদস্য ডিলিট হয়েছে"
+        />
+      </>
+    );
+  }
+}
+
+function Info({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div className="flex justify-between gap-3 border-b border-border/40 py-1">
+      <span className="text-muted-foreground">{label}</span>
+      <span className="text-right font-medium">{value || "—"}</span>
+    </div>
   );
 }
 
 function Field({
-  label, name, defaultValue, type, required,
+  label, name, defaultValue, type, required, min, max,
 }: {
-  label: string; name: string; defaultValue?: string | null; type?: string; required?: boolean;
+  label: string; name: string; defaultValue?: string | null; type?: string;
+  required?: boolean; min?: string; max?: string;
 }) {
   return (
     <div className="space-y-1.5">
@@ -712,7 +794,10 @@ function Field({
         type={type ?? "text"}
         defaultValue={defaultValue ?? ""}
         required={required}
+        min={min}
+        max={max}
       />
     </div>
   );
 }
+
