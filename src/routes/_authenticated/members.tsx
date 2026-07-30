@@ -615,8 +615,9 @@ function MembersPage() {
               <Field label="ফোন" name="phone" type="tel" defaultValue={editing?.phone ?? ""} />
               <Field label="ইমেইল" name="email" type="email" defaultValue={editing?.email ?? ""} />
               <Field label="পেশা" name="occupation" defaultValue={editing?.occupation ?? ""} />
-              <Field label="যোগদান তারিখ *" name="join_date" type="date"
+              <Field label="যোগদান তারিখ *" name="join_date" type="date" min="1900-01-01"
                 defaultValue={editing?.join_date ?? new Date().toISOString().slice(0, 10)} required />
+
               <div className="space-y-1.5">
                 <Label>অবস্থা</Label>
                 <Select name="status" defaultValue={editing?.status ?? "active"}>
