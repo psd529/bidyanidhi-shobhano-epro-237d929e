@@ -103,8 +103,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
           className={cn(
             "fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
             open ? "translate-x-0" : "-translate-x-full",
+            collapsed && "lg:hidden",
           )}
         >
+
           <div className="flex h-full flex-col">
             {/* Header */}
             <div className="border-b border-sidebar-border p-4">
