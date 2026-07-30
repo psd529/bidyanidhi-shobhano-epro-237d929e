@@ -87,6 +87,33 @@ const statusColor: Record<MemberStatus, string> = {
   closed: "bg-destructive/15 text-destructive",
 };
 
+/** নাম থেকে স্থিতিশীল রঙিন অ্যাভেটার */
+const AVATAR_COLORS = [
+  "bg-rose-500", "bg-orange-500", "bg-amber-500", "bg-emerald-500",
+  "bg-teal-500", "bg-sky-500", "bg-indigo-500", "bg-violet-500", "bg-fuchsia-500",
+];
+function avatarColor(seed: string) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function Avatar({ src, name, size = 36 }: { src?: string; name: string; size?: number }) {
+  const style = { width: size, height: size };
+  if (src) {
+    return <img src={src} alt={name} style={style} className="rounded-full object-cover ring-1 ring-primary/20" />;
+  }
+  return (
+    <div
+      style={style}
+      className={`flex items-center justify-center rounded-full font-semibold text-white shadow-sm ${avatarColor(name)}`}
+    >
+      <span style={{ fontSize: size * 0.4 }}>{name.trim().slice(0, 1) || "?"}</span>
+    </div>
+  );
+}
+
+type SortKey = "member_no" | "full_name" | "join_date" | "status" | "created_at";
+
 function MembersPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +121,15 @@ function MembersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [ledgerFor, setLedgerFor] = useState<Member | null>(null);
+  const [detailsFor, setDetailsFor] = useState<Member | null>(null);
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState<"table" | "card">("table");
+  const [sortKey, setSortKey] = useState<SortKey>("created_at");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [manualMode, setManualMode] = useState(false);
+  const [manualOrder, setManualOrder] = useState<string[]>([]);
+  const [dragId, setDragId] = useState<string | null>(null);
+
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [photoDraft, setPhotoDraft] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
