@@ -7,6 +7,23 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
 
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "বিদ্যানিধি ঋণদান ও সমবায় সমিতি — বাংলা ERP" },
+      {
+        name: "description",
+        content:
+          "সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — বিদ্যানিধি সমিতির সম্পূর্ণ বাংলা ERP। অফলাইনেও চলে, নেট এলে অটো সিঙ্ক।",
+      },
+      { property: "og:title", content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতি — বাংলা ERP" },
+      {
+        property: "og:description",
+        content: "সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট এক প্ল্যাটফর্মে — অফলাইন-ফার্স্ট বাংলা ERP।",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: HomePage,
 });
 
