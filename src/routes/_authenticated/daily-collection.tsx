@@ -143,8 +143,10 @@ function DailyCollectionPage() {
         const fullyPaid = newPaid >= Number(nextInst.total_due);
         const { error: e2 } = await supabase.from("loan_installments").update({
           paid_amount: newPaid, is_paid: fullyPaid,
-          paid_date: fullyPaid ? date : null,
+          // আংশিক আদায়ও নগদ — তাই সবসময় তারিখ বসে (নাহলে হিসাবে নগদ বাদ পড়ত)
+          paid_date: date,
         }).eq("id", nextInst.id);
+
         if (e2) throw e2;
         // Book profit when transitioning to fully paid
         if (!nextInst.is_paid && fullyPaid && Number(nextInst.profit_due) > 0 && loan) {
