@@ -28,9 +28,9 @@ export function SiteHeader() {
             <p className="text-[10px] uppercase tracking-[0.15em] text-sacred sm:text-xs">
               শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ
             </p>
-            <h1 className="font-display text-base font-bold text-foreground sm:text-lg">
+            <p className="font-display text-base font-bold text-foreground sm:text-lg">
               বিদ্যানিধি ঋণদান ও সমবায় সমিতি
-            </h1>
+            </p>
           </div>
         </Link>
 
