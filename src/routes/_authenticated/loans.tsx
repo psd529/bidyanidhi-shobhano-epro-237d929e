@@ -658,8 +658,10 @@ function LoanDetail({
       const newPaid = already + pay;
       const fully = newPaid >= Number(i.total_due);
       const upd = await updateOrQueue("loan_installments", { id: i.id },
-        { paid_amount: newPaid, is_paid: fully, paid_date: fully ? advDate : null },
+        // আংশিক জমাও নগদ আদায় — তাই সবসময় তারিখ বসে
+        { paid_amount: newPaid, is_paid: fully, paid_date: advDate },
         { invalidate: ["loan_installments"] });
+
       if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
       if (fully && !i.is_paid && Number(i.profit_due) > 0) {
         await supabase.from("income_entries").insert({

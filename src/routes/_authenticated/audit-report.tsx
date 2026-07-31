@@ -82,8 +82,9 @@ function AuditReportPage() {
         supabase.from("loans").select("id, principal, status, disburse_date"),
         supabase.from("loan_installments").select("paid_amount, paid_date").gte("paid_date", from).lte("paid_date", to),
         supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid"),
-        supabase.from("external_loans").select("principal, status, disburse_date").lte("disburse_date", to),
-        supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
+        supabase.from("external_loans").select("id, principal, status, disburse_date").lte("disburse_date", to),
+        supabase.from("external_loan_installments").select("external_loan_id, principal_due, paid_amount, paid_date, is_paid"),
+
         supabase.from("capital_contributions").select("amount, contribution_date").lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
@@ -115,7 +116,13 @@ function AuditReportPage() {
           return s + Math.max(0, principalDue - principalPaid);
         }, 0);
 
-      const externalLoansPayable = (extL.data ?? []).filter((r) => r.status === "active").reduce((s, r) => s + Number(r.principal), 0);
+      // বহিঃঋণ দায় = সক্রিয় ঋণের মূল − ইতিমধ্যে পরিশোধিত মূল (আগে পরিশোধ বাদ পড়ত)
+      const activeExtIds = new Set((extL.data ?? []).filter((r) => r.status === "active").map((r: any) => r.id));
+      const extPrincipalRepaid = ((extInst.data ?? []) as any[])
+        .filter((r) => r.is_paid && activeExtIds.has(r.external_loan_id))
+        .reduce((s, r) => s + Number(r.principal_due ?? 0), 0);
+      const externalLoansPayable = Math.max(0, (extL.data ?? []).filter((r) => r.status === "active").reduce((s, r) => s + Number(r.principal), 0) - extPrincipalRepaid);
+
       const capitalBalance = (capL.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
 
       // Cash observed from flows — must match dashboard.tsx/closing.tsx formula exactly.
