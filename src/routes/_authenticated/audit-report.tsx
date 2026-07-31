@@ -82,8 +82,9 @@ function AuditReportPage() {
         supabase.from("loans").select("id, principal, status, disburse_date"),
         supabase.from("loan_installments").select("paid_amount, paid_date").gte("paid_date", from).lte("paid_date", to),
         supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid"),
-        supabase.from("external_loans").select("principal, status, disburse_date").lte("disburse_date", to),
-        supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
+        supabase.from("external_loans").select("id, principal, status, disburse_date").lte("disburse_date", to),
+        supabase.from("external_loan_installments").select("external_loan_id, principal_due, paid_amount, paid_date, is_paid"),
+
         supabase.from("capital_contributions").select("amount, contribution_date").lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
