@@ -20,6 +20,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedMembersRouteImport } from './routes/_authenticated/members'
 import { Route as AuthenticatedLoansRouteImport } from './routes/_authenticated/loans'
 import { Route as AuthenticatedIncomeExpenseRouteImport } from './routes/_authenticated/income-expense'
+import { Route as AuthenticatedHistoricalRouteImport } from './routes/_authenticated/historical'
 import { Route as AuthenticatedFactoryResetRouteImport } from './routes/_authenticated/factory-reset'
 import { Route as AuthenticatedExternalLoansRouteImport } from './routes/_authenticated/external-loans'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -85,6 +86,11 @@ const AuthenticatedIncomeExpenseRoute =
     path: '/income-expense',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedHistoricalRoute = AuthenticatedHistoricalRouteImport.update({
+  id: '/historical',
+  path: '/historical',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFactoryResetRoute =
   AuthenticatedFactoryResetRouteImport.update({
     id: '/factory-reset',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/external-loans': typeof AuthenticatedExternalLoansRoute
   '/factory-reset': typeof AuthenticatedFactoryResetRoute
+  '/historical': typeof AuthenticatedHistoricalRoute
   '/income-expense': typeof AuthenticatedIncomeExpenseRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/external-loans': typeof AuthenticatedExternalLoansRoute
   '/factory-reset': typeof AuthenticatedFactoryResetRoute
+  '/historical': typeof AuthenticatedHistoricalRoute
   '/income-expense': typeof AuthenticatedIncomeExpenseRoute
   '/loans': typeof AuthenticatedLoansRoute
   '/members': typeof AuthenticatedMembersRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/external-loans': typeof AuthenticatedExternalLoansRoute
   '/_authenticated/factory-reset': typeof AuthenticatedFactoryResetRoute
+  '/_authenticated/historical': typeof AuthenticatedHistoricalRoute
   '/_authenticated/income-expense': typeof AuthenticatedIncomeExpenseRoute
   '/_authenticated/loans': typeof AuthenticatedLoansRoute
   '/_authenticated/members': typeof AuthenticatedMembersRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/external-loans'
     | '/factory-reset'
+    | '/historical'
     | '/income-expense'
     | '/loans'
     | '/members'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/external-loans'
     | '/factory-reset'
+    | '/historical'
     | '/income-expense'
     | '/loans'
     | '/members'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/external-loans'
     | '/_authenticated/factory-reset'
+    | '/_authenticated/historical'
     | '/_authenticated/income-expense'
     | '/_authenticated/loans'
     | '/_authenticated/members'
@@ -352,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIncomeExpenseRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/historical': {
+      id: '/_authenticated/historical'
+      path: '/historical'
+      fullPath: '/historical'
+      preLoaderRoute: typeof AuthenticatedHistoricalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/factory-reset': {
       id: '/_authenticated/factory-reset'
       path: '/factory-reset'
@@ -428,6 +447,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedExternalLoansRoute: typeof AuthenticatedExternalLoansRoute
   AuthenticatedFactoryResetRoute: typeof AuthenticatedFactoryResetRoute
+  AuthenticatedHistoricalRoute: typeof AuthenticatedHistoricalRoute
   AuthenticatedIncomeExpenseRoute: typeof AuthenticatedIncomeExpenseRoute
   AuthenticatedLoansRoute: typeof AuthenticatedLoansRoute
   AuthenticatedMembersRoute: typeof AuthenticatedMembersRoute
@@ -448,6 +468,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedExternalLoansRoute: AuthenticatedExternalLoansRoute,
   AuthenticatedFactoryResetRoute: AuthenticatedFactoryResetRoute,
+  AuthenticatedHistoricalRoute: AuthenticatedHistoricalRoute,
   AuthenticatedIncomeExpenseRoute: AuthenticatedIncomeExpenseRoute,
   AuthenticatedLoansRoute: AuthenticatedLoansRoute,
   AuthenticatedMembersRoute: AuthenticatedMembersRoute,

@@ -4,6 +4,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { queueInsert, queueUpdate, queueDelete } from "./offline-queue";
+import { guardWrite } from "./historical-mode";
 
 type Result = { ok: true; queued: boolean } | { ok: false; error: string };
 
@@ -19,6 +20,8 @@ export async function insertOrQueue(
   values: Record<string, unknown> | Record<string, unknown>[],
   opts?: { invalidate?: string[] },
 ): Promise<Result> {
+  const blocked = guardWrite(table, values);
+  if (blocked) return { ok: false, error: blocked };
   if (!isOnline()) {
     const rows = Array.isArray(values) ? values : [values];
     for (const row of rows) await queueInsert(table, row, opts);
@@ -50,6 +53,8 @@ export async function updateOrQueue(
   values: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<Result> {
+  const blocked = guardWrite(table, values);
+  if (blocked) return { ok: false, error: blocked };
   if (!isOnline()) {
     await queueUpdate(table, match, values, opts);
     return { ok: true, queued: true };
@@ -78,6 +83,8 @@ export async function deleteOrQueue(
   match: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<Result> {
+  const blocked = guardWrite(table);
+  if (blocked) return { ok: false, error: blocked };
   if (!isOnline()) {
     await queueDelete(table, match, opts);
     return { ok: true, queued: true };
