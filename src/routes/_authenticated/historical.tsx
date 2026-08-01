@@ -16,7 +16,7 @@ import {
 import { AlertTriangle, History, Loader2, Save, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
-import { bn } from "@/lib/bangla";
+import { toBanglaNumber as bn } from "@/lib/bangla";
 
 export const Route = createFileRoute("/_authenticated/historical")({
   head: () => ({
