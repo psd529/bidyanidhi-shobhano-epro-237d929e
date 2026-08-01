@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_settings: {
+        Row: {
+          created_at: string
+          historical_mode: boolean
+          historical_mode_activated_at: string | null
+          historical_mode_activated_by: string | null
+          id: string
+          notes: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          historical_mode?: boolean
+          historical_mode_activated_at?: string | null
+          historical_mode_activated_by?: string | null
+          id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          historical_mode?: boolean
+          historical_mode_activated_at?: string | null
+          historical_mode_activated_by?: string | null
+          id?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string
@@ -54,6 +84,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_historical: boolean
           note: string | null
           owner_name: string
           updated_at: string
@@ -64,6 +95,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           note?: string | null
           owner_name: string
           updated_at?: string
@@ -74,6 +106,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           note?: string | null
           owner_name?: string
           updated_at?: string
@@ -230,6 +263,7 @@ export type Database = {
           entry_date: string
           expense_type: Database["public"]["Enums"]["expense_type"]
           id: string
+          is_historical: boolean
           paid_to: string | null
           remarks: string | null
           updated_at: string
@@ -242,6 +276,7 @@ export type Database = {
           entry_date?: string
           expense_type: Database["public"]["Enums"]["expense_type"]
           id?: string
+          is_historical?: boolean
           paid_to?: string | null
           remarks?: string | null
           updated_at?: string
@@ -254,6 +289,7 @@ export type Database = {
           entry_date?: string
           expense_type?: Database["public"]["Enums"]["expense_type"]
           id?: string
+          is_historical?: boolean
           paid_to?: string | null
           remarks?: string | null
           updated_at?: string
@@ -331,6 +367,7 @@ export type Database = {
           frequency: Database["public"]["Enums"]["loan_frequency"]
           id: string
           interest_rate: number
+          is_historical: boolean
           note: string | null
           principal: number
           source_name: string
@@ -347,6 +384,7 @@ export type Database = {
           frequency?: Database["public"]["Enums"]["loan_frequency"]
           id?: string
           interest_rate?: number
+          is_historical?: boolean
           note?: string | null
           principal: number
           source_name: string
@@ -363,6 +401,7 @@ export type Database = {
           frequency?: Database["public"]["Enums"]["loan_frequency"]
           id?: string
           interest_rate?: number
+          is_historical?: boolean
           note?: string | null
           principal?: number
           source_name?: string
@@ -370,6 +409,36 @@ export type Database = {
           status?: string
           total_installments?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      historical_mode_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_name: string | null
+          affected_counts: Json
+          created_at: string
+          id: string
+          reason: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_name?: string | null
+          affected_counts?: Json
+          created_at?: string
+          id?: string
+          reason?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          affected_counts?: Json
+          created_at?: string
+          id?: string
+          reason?: string | null
         }
         Relationships: []
       }
@@ -381,6 +450,7 @@ export type Database = {
           entry_date: string
           id: string
           income_type: Database["public"]["Enums"]["income_type"]
+          is_historical: boolean
           loan_id: string | null
           member_id: string | null
           remarks: string | null
@@ -394,6 +464,7 @@ export type Database = {
           entry_date?: string
           id?: string
           income_type: Database["public"]["Enums"]["income_type"]
+          is_historical?: boolean
           loan_id?: string | null
           member_id?: string | null
           remarks?: string | null
@@ -407,6 +478,7 @@ export type Database = {
           entry_date?: string
           id?: string
           income_type?: Database["public"]["Enums"]["income_type"]
+          is_historical?: boolean
           loan_id?: string | null
           member_id?: string | null
           remarks?: string | null
@@ -444,6 +516,7 @@ export type Database = {
           id: string
           installment_no: number
           insurance_due: number
+          is_historical: boolean
           is_paid: boolean
           loan_id: string
           paid_amount: number
@@ -459,6 +532,7 @@ export type Database = {
           id?: string
           installment_no: number
           insurance_due?: number
+          is_historical?: boolean
           is_paid?: boolean
           loan_id: string
           paid_amount?: number
@@ -474,6 +548,7 @@ export type Database = {
           id?: string
           installment_no?: number
           insurance_due?: number
+          is_historical?: boolean
           is_paid?: boolean
           loan_id?: string
           paid_amount?: number
@@ -507,6 +582,7 @@ export type Database = {
           id: string
           installment_amount: number
           insurance_rate: number
+          is_historical: boolean
           loan_no: string
           loan_sequence: number
           member_id: string
@@ -531,6 +607,7 @@ export type Database = {
           id?: string
           installment_amount?: number
           insurance_rate?: number
+          is_historical?: boolean
           loan_no: string
           loan_sequence?: number
           member_id: string
@@ -555,6 +632,7 @@ export type Database = {
           id?: string
           installment_amount?: number
           insurance_rate?: number
+          is_historical?: boolean
           loan_no?: string
           loan_sequence?: number
           member_id?: string
@@ -612,6 +690,56 @@ export type Database = {
         }
         Relationships: []
       }
+      member_opening_balances: {
+        Row: {
+          as_of_date: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_historical: boolean
+          loan_interest_opening: number
+          loan_principal_opening: number
+          member_id: string
+          note: string | null
+          savings_opening: number
+          updated_at: string
+        }
+        Insert: {
+          as_of_date: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_historical?: boolean
+          loan_interest_opening?: number
+          loan_principal_opening?: number
+          member_id: string
+          note?: string | null
+          savings_opening?: number
+          updated_at?: string
+        }
+        Update: {
+          as_of_date?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_historical?: boolean
+          loan_interest_opening?: number
+          loan_principal_opening?: number
+          member_id?: string
+          note?: string | null
+          savings_opening?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_opening_balances_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           address: string | null
@@ -623,6 +751,7 @@ export type Database = {
           full_name: string
           gender: string | null
           id: string
+          is_historical: boolean
           join_date: string
           member_no: string
           mother_name: string | null
@@ -648,6 +777,7 @@ export type Database = {
           full_name: string
           gender?: string | null
           id?: string
+          is_historical?: boolean
           join_date?: string
           member_no: string
           mother_name?: string | null
@@ -673,6 +803,7 @@ export type Database = {
           full_name?: string
           gender?: string | null
           id?: string
+          is_historical?: boolean
           join_date?: string
           member_no?: string
           mother_name?: string | null
@@ -728,6 +859,7 @@ export type Database = {
           id: string
           interest_rate: number
           is_active: boolean
+          is_historical: boolean
           maturity_date: string | null
           member_id: string
           monthly_installment: number | null
@@ -744,6 +876,7 @@ export type Database = {
           id?: string
           interest_rate?: number
           is_active?: boolean
+          is_historical?: boolean
           maturity_date?: string | null
           member_id: string
           monthly_installment?: number | null
@@ -760,6 +893,7 @@ export type Database = {
           id?: string
           interest_rate?: number
           is_active?: boolean
+          is_historical?: boolean
           maturity_date?: string | null
           member_id?: string
           monthly_installment?: number | null
@@ -787,6 +921,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_historical: boolean
           reference: string | null
           remarks: string | null
           txn_date: string
@@ -800,6 +935,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           reference?: string | null
           remarks?: string | null
           txn_date?: string
@@ -813,6 +949,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           reference?: string | null
           remarks?: string | null
           txn_date?: string
@@ -900,6 +1037,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          is_historical: boolean
           narration: string | null
           reference: string | null
           total_amount: number
@@ -912,6 +1050,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           narration?: string | null
           reference?: string | null
           total_amount?: number
@@ -924,6 +1063,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          is_historical?: boolean
           narration?: string | null
           reference?: string | null
           total_amount?: number
