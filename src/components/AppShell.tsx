@@ -222,7 +222,36 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
               <PendingSyncBadge />
             </div>
 
-            {children}
+            {historicalMode && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-amber-700">Historical Data Entry Mode Active</p>
+                  <p className="text-xs text-amber-700/80">
+                    পুরনো তথ্য এন্ট্রি মোড চালু — সাধারণ লেনদেন ও অটো ক্যালকুলেশন বন্ধ আছে।
+                  </p>
+                </div>
+                <Link to="/historical">
+                  <Button size="sm" variant="outline">হিস্টোরিক্যাল এন্ট্রি</Button>
+                </Link>
+              </div>
+            )}
+
+            {blockedByHistorical ? (
+              <div className="rounded-xl border border-border/60 bg-card p-8 text-center">
+                <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
+                <h2 className="mt-3 font-display text-lg font-bold">এই পেজটি এখন বন্ধ</h2>
+                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                  Historical Data Entry Mode চালু থাকায় নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ হিসাবের
+                  পেজগুলো ব্লক করা আছে। শুধু হিস্টোরিক্যাল এন্ট্রি করা যাবে।
+                </p>
+                <Link to="/historical">
+                  <Button className="mt-4">হিস্টোরিক্যাল এন্ট্রি পেজে যান</Button>
+                </Link>
+              </div>
+            ) : (
+              children
+            )}
           </div>
         </main>
       </div>
