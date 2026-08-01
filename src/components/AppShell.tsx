@@ -50,6 +50,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   const [roles, setRoles] = useState<Role[]>([]);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const { active: historicalMode } = useHistoricalMode();
+  const blockedByHistorical = historicalMode && !isRouteAllowedInHistoricalMode(location.pathname);
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? localStorage.getItem("sidebar-collapsed") : null;
