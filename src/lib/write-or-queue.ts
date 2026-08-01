@@ -4,6 +4,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { queueInsert, queueUpdate, queueDelete } from "./offline-queue";
+import { guardWrite } from "./historical-mode";
 
 type Result = { ok: true; queued: boolean } | { ok: false; error: string };
 
