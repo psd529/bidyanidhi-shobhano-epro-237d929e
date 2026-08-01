@@ -14,6 +14,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PendingSyncBadge } from "@/components/PendingSyncBadge";
 import { OnlineStatus } from "@/components/OnlineStatus";
+import { useHistoricalMode, isRouteAllowedInHistoricalMode } from "@/lib/historical-mode";
+import { History, AlertTriangle } from "lucide-react";
 
 const nav = [
   { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, adminOnly: false },
@@ -31,6 +33,7 @@ const nav = [
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
   { to: "/audit-report", label: "অডিট রিপোর্ট", icon: FileCheck2, adminOnly: false },
   { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
+  { to: "/historical", label: "হিস্টোরিক্যাল এন্ট্রি", icon: History, adminOnly: false },
   { to: "/users", label: "ইউজার ও পারমিশন", icon: UserCog, adminOnly: true },
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
   { to: "/factory-reset", label: "ফ্যাক্টরি রিসেট", icon: Trash2, adminOnly: true },
