@@ -212,12 +212,17 @@ function HistoricalPage() {
 
         {/* ── প্রারম্ভিক ব্যালান্স ── */}
         <TabsContent value="opening">
+          <OpeningCashCard
+            value={(settings as any)?.opening_cash_in_hand ?? 0}
+            onSaved={() => refresh()}
+          />
           <OpeningBalanceForm
             members={members.data ?? []}
-            openings={openings.data ?? []}
+            openings={(openings.data ?? []) as any}
             onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
           />
         </TabsContent>
+
 
         {/* ── পুরনো লেনদেন ── */}
         <TabsContent value="txn">
