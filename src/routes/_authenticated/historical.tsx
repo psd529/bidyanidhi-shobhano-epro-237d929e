@@ -573,6 +573,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
+  const qc = useQueryClient();
   const [kind, setKind] = useState<"income" | "expense">("income");
   const [memberId, setMemberId] = useState("");
   const [date, setDate] = useState(today());
@@ -580,6 +581,56 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const [type, setType] = useState("other");
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+
+  const entries = useQuery({
+    queryKey: ["historical_txns"],
+    queryFn: async () => {
+      const [inc, exp] = await Promise.all([
+        supabase
+          .from("income_entries")
+          .select("id, amount, entry_date, income_type, member_id, remarks")
+          .eq("is_historical", true)
+          .order("entry_date", { ascending: false })
+          .limit(100),
+        supabase
+          .from("expense_entries")
+          .select("id, amount, entry_date, expense_type, remarks")
+          .eq("is_historical", true)
+          .order("entry_date", { ascending: false })
+          .limit(100),
+      ]);
+      return [
+        ...(inc.data ?? []).map((r: any) => ({ ...r, kind: "income" as const, type: r.income_type })),
+        ...(exp.data ?? []).map((r: any) => ({ ...r, kind: "expense" as const, type: r.expense_type, member_id: null })),
+      ].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
+    },
+  });
+
+  const reset = () => {
+    setEditId(null); setAmount(""); setRemarks(""); setMemberId("");
+    setType("other"); setDate(today());
+  };
+
+  function startEdit(r: any) {
+    setEditId(r.id);
+    setKind(r.kind);
+    setType(r.type);
+    setDate(r.entry_date);
+    setAmount(String(r.amount));
+    setRemarks(r.remarks ?? "");
+    setMemberId(r.member_id ?? "");
+  }
+
+  async function remove(r: any) {
+    if (!confirm("এই পুরনো এন্ট্রি ডিলিট করবেন?")) return;
+    const table = r.kind === "income" ? "income_entries" : "expense_entries";
+    const { error } = await supabase.from(table).delete().eq("id", r.id);
+    if (error) return toast.error(error.message);
+    if (editId === r.id) reset();
+    toast.success("ডিলিট হয়েছে");
+    qc.invalidateQueries({ queryKey: ["historical_txns"] });
+  }
 
   async function save() {
     if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
@@ -595,67 +646,129 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
       is_historical: true,
       created_by: u.user?.id ?? null,
     };
-    const { error } =
-      kind === "income"
-        ? await supabase.from("income_entries").insert({
-            ...base, income_type: type as any, member_id: memberId || null,
-          })
-        : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any });
+    let error: { message: string } | null = null;
+    if (editId) {
+      const table = kind === "income" ? "income_entries" : "expense_entries";
+      const patch =
+        kind === "income"
+          ? { ...base, income_type: type as any, member_id: memberId || null }
+          : { ...base, expense_type: type as any };
+      ({ error } = await supabase.from(table).update(patch as any).eq("id", editId));
+    } else {
+      ({ error } =
+        kind === "income"
+          ? await supabase.from("income_entries").insert({
+              ...base, income_type: type as any, member_id: memberId || null,
+            })
+          : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any }));
+    }
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
-    setAmount(""); setRemarks("");
+    toast.success(editId ? "সংশোধন সংরক্ষিত" : "পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
+    reset();
+    qc.invalidateQueries({ queryKey: ["historical_txns"] });
   }
 
   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
 
+  const totals = useMemo(() => {
+    const rows = entries.data ?? [];
+    const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
+    const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
+    return { inc, exp, net: inc - exp };
+  }, [entries.data]);
+
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-base">পুরনো লেনদেন (অতীতের তারিখ)</CardTitle></CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        <Field label="ধরন">
-          <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="income">আয়</SelectItem>
-              <SelectItem value="expense">ব্যয়</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="খাত">
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {kind === "income" && (
-          <Field label="সদস্য (ঐচ্ছিক)">
-            <Select value={memberId} onValueChange={setMemberId}>
-              <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            {editId ? "পুরনো লেনদেন সংশোধন" : "পুরনো লেনদেন (অতীতের তারিখ)"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <Field label="ধরন">
+            <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                <SelectItem value="income">আয়</SelectItem>
+                <SelectItem value="expense">ব্যয়</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="খাত">
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-        )}
-        <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
-        <div className="sm:col-span-2">
-          <Button onClick={save} disabled={busy || !active}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            সংরক্ষণ
-          </Button>
-          {!active && <p className="mt-2 text-xs text-muted-foreground">Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।</p>}
-        </div>
-      </CardContent>
-    </Card>
+          <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          {kind === "income" && (
+            <Field label="সদস্য (ঐচ্ছিক)">
+              <Select value={memberId} onValueChange={setMemberId}>
+                <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button onClick={save} disabled={busy || !active}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+            </Button>
+            {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
+          </div>
+          {!active && (
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="max-h-[520px] overflow-y-auto p-0">
+          <div className="divide-y divide-border/60">
+            {(entries.data ?? []).map((r) => (
+              <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
+                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-600" : "text-destructive"}>
+                  {r.kind === "income" ? "আয়" : "ব্যয়"}
+                </Badge>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
+                  <p className="text-xs text-muted-foreground">{r.entry_date} · {r.remarks}</p>
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="ডিলিট">
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
+            {(entries.data ?? []).length === 0 && (
+              <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
+
 }
