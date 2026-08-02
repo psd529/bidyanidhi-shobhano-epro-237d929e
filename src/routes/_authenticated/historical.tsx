@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { AlertTriangle, History, Loader2, Save, ShieldAlert } from "lucide-react";
+import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
@@ -212,12 +212,17 @@ function HistoricalPage() {
 
         {/* ── প্রারম্ভিক ব্যালান্স ── */}
         <TabsContent value="opening">
+          <OpeningCashCard
+            value={(settings as any)?.opening_cash_in_hand ?? 0}
+            onSaved={() => refresh()}
+          />
           <OpeningBalanceForm
             members={members.data ?? []}
-            openings={openings.data ?? []}
+            openings={(openings.data ?? []) as any}
             onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
           />
         </TabsContent>
+
 
         {/* ── পুরনো লেনদেন ── */}
         <TabsContent value="txn">
@@ -261,49 +266,164 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 type M = { id: string; member_no: string; full_name: string; is_historical: boolean };
 
+type OB = {
+  id: string;
+  member_id: string;
+  as_of_date: string;
+  savings_opening: number;
+  loan_principal_opening: number;
+  loan_interest_opening: number;
+  loan_total_payable: number;
+  loan_profit_total: number;
+  installment_amount: number;
+  installment_type: string;
+  loan_serial: number;
+  loan_outstanding: number;
+  loan_paid_total: number;
+  installments_paid_count: number;
+  dps_opening: number;
+  fdr_opening: number;
+  withdrawal_total: number;
+  fdr_profit_count: number;
+  fdr_profit_amount: number;
+  note: string | null;
+};
+
+const emptyForm = () => ({
+  member_id: "",
+  as_of_date: today(),
+  loan_total_payable: "0",
+  loan_principal_opening: "0",
+  loan_profit_total: "0",
+  installment_amount: "0",
+  installment_type: "monthly",
+  loan_serial: "1",
+  loan_outstanding: "0",
+  loan_interest_opening: "0",
+  loan_paid_total: "0",
+  installments_paid_count: "0",
+  savings_opening: "0",
+  dps_opening: "0",
+  fdr_opening: "0",
+  withdrawal_total: "0",
+  fdr_profit_count: "0",
+  fdr_profit_amount: "0",
+  note: "",
+});
+
+const INSTALLMENT_TYPES: { v: string; l: string }[] = [
+  { v: "daily", l: "দৈনিক" },
+  { v: "weekly", l: "সাপ্তাহিক" },
+  { v: "monthly", l: "মাসিক" },
+  { v: "one_time", l: "এককালীন" },
+];
+
 function OpeningBalanceForm({
   members, openings, onSaved,
-}: { members: M[]; openings: any[]; onSaved: () => void }) {
-  const [memberId, setMemberId] = useState("");
-  const [asOf, setAsOf] = useState(today());
-  const [savings, setSavings] = useState("0");
-  const [principal, setPrincipal] = useState("0");
-  const [interest, setInterest] = useState("0");
-  const [note, setNote] = useState("");
+}: { members: M[]; openings: OB[]; onSaved: () => void }) {
+  const [f, setF] = useState(emptyForm());
+  const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) =>
+    setF((p) => ({ ...p, [k]: e.target.value }));
+  const n = (v: string) => Number(v) || 0;
+
+  // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
+  const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
+  const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
+  const netSavings =
+    n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
+
+  function startEdit(o: OB) {
+    setEditId(o.id);
+    setF({
+      member_id: o.member_id,
+      as_of_date: o.as_of_date,
+      loan_total_payable: String(o.loan_total_payable ?? 0),
+      loan_principal_opening: String(o.loan_principal_opening ?? 0),
+      loan_profit_total: String(o.loan_profit_total ?? 0),
+      installment_amount: String(o.installment_amount ?? 0),
+      installment_type: o.installment_type ?? "monthly",
+      loan_serial: String(o.loan_serial ?? 1),
+      loan_outstanding: String(o.loan_outstanding ?? 0),
+      loan_interest_opening: String(o.loan_interest_opening ?? 0),
+      loan_paid_total: String(o.loan_paid_total ?? 0),
+      installments_paid_count: String(o.installments_paid_count ?? 0),
+      savings_opening: String(o.savings_opening ?? 0),
+      dps_opening: String(o.dps_opening ?? 0),
+      fdr_opening: String(o.fdr_opening ?? 0),
+      withdrawal_total: String(o.withdrawal_total ?? 0),
+      fdr_profit_count: String(o.fdr_profit_count ?? 0),
+      fdr_profit_amount: String(o.fdr_profit_amount ?? 0),
+      note: o.note ?? "",
+    });
+  }
+
+  async function remove(o: OB) {
+    if (!confirm("এই প্রারম্ভিক এন্ট্রি ডিলিট করবেন?")) return;
+    const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
+    if (error) return toast.error(error.message);
+    if (editId === o.id) { setEditId(null); setF(emptyForm()); }
+    toast.success("ডিলিট হয়েছে");
+    onSaved();
+  }
 
   async function save() {
-    if (!memberId) return toast.error("সদস্য নির্বাচন করুন");
+    if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
+    if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
+    if (n(f.loan_paid_total) > derivedPayable)
+      return toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না");
+    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening))
+      return toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না");
+
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("member_opening_balances").upsert(
-      {
-        member_id: memberId,
-        as_of_date: asOf,
-        savings_opening: Number(savings) || 0,
-        loan_principal_opening: Number(principal) || 0,
-        loan_interest_opening: Number(interest) || 0,
-        note: note || null,
-        is_historical: true,
-        created_by: u.user?.id ?? null,
-      },
-      { onConflict: "member_id" },
-    );
+    const payload = {
+      member_id: f.member_id,
+      as_of_date: f.as_of_date,
+      savings_opening: n(f.savings_opening),
+      dps_opening: n(f.dps_opening),
+      fdr_opening: n(f.fdr_opening),
+      withdrawal_total: n(f.withdrawal_total),
+      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+      fdr_profit_amount: n(f.fdr_profit_amount),
+      loan_principal_opening: n(f.loan_principal_opening),
+      loan_profit_total: n(f.loan_profit_total),
+      loan_total_payable: derivedPayable,
+      loan_outstanding: derivedDue,
+      loan_interest_opening: n(f.loan_interest_opening),
+      loan_paid_total: n(f.loan_paid_total),
+      installment_amount: n(f.installment_amount),
+      installment_type: f.installment_type,
+      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+      note: f.note || null,
+      is_historical: true,
+      created_by: u.user?.id ?? null,
+    };
+    const { error } = editId
+      ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+      : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("প্রারম্ভিক ব্যালান্স সংরক্ষিত");
-    setNote("");
+    toast.success(editId ? "সংশোধন সংরক্ষিত" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত");
+    setEditId(null);
+    setF(emptyForm());
     onSaved();
   }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
-        <CardHeader><CardTitle className="text-base">প্রারম্ভিক ব্যালান্স (Opening Balance)</CardTitle></CardHeader>
-        <CardContent className="space-y-3">
+        <CardHeader>
+          <CardTitle className="text-base">
+            {editId ? "প্রারম্ভিক এন্ট্রি সংশোধন" : "প্রারম্ভিক ব্যালান্স (Opening Balance)"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>সদস্য</Label>
-            <Select value={memberId} onValueChange={setMemberId}>
+            <Select value={f.member_id} onValueChange={(v) => setF((p) => ({ ...p, member_id: v }))}>
               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
@@ -312,30 +432,88 @@ function OpeningBalanceForm({
               </SelectContent>
             </Select>
           </div>
+          <Field label="তারিখ (as of)">
+            <Input type="date" value={f.as_of_date} max={today()} onChange={set("as_of_date")} />
+          </Field>
+
+          <SectionTitle>ঋণ সংক্রান্ত</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="তারিখ (as of)"><Input type="date" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} /></Field>
-            <Field label="সঞ্চয় প্রারম্ভিক"><Input type="number" value={savings} onChange={(e) => setSavings(e.target.value)} /></Field>
-            <Field label="ঋণ আসল বকেয়া"><Input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} /></Field>
-            <Field label="ঋণ সুদ বকেয়া"><Input type="number" value={interest} onChange={(e) => setInterest(e.target.value)} /></Field>
+            <Field label="ঋণ আসল"><Input type="number" value={f.loan_principal_opening} onChange={set("loan_principal_opening")} /></Field>
+            <Field label="মুনাফা"><Input type="number" value={f.loan_profit_total} onChange={set("loan_profit_total")} /></Field>
+            <Field label="মোট পরিশোধযোগ্য ঋণ (স্বয়ংক্রিয়)">
+              <Input readOnly value={bn(derivedPayable)} className="bg-muted/50" />
+            </Field>
+            <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
+            <Field label="কিস্তির ধরন">
+              <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {INSTALLMENT_TYPES.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="কিস্তির পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
+            <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
+            <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
+            <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
+              <Input readOnly value={bn(derivedDue)} className="bg-muted/50" />
+            </Field>
+            <Field label="বকেয়া মুনাফা"><Input type="number" value={f.loan_interest_opening} onChange={set("loan_interest_opening")} /></Field>
           </div>
-          <Field label="নোট"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-          <Button onClick={save} disabled={busy}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            সংরক্ষণ
-          </Button>
+
+          <SectionTitle>সঞ্চয় / ডিপিএস / এফডিআর</SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="মোট সঞ্চয়"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
+            <Field label="মোট ডিপিএস"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
+            <Field label="মোট এফডিআর"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
+            <Field label="মোট উত্তোলন"><Input type="number" value={f.withdrawal_total} onChange={set("withdrawal_total")} /></Field>
+            <Field label="এফডিআর লাভ কত তম (বার)"><Input type="number" min={0} value={f.fdr_profit_count} onChange={set("fdr_profit_count")} /></Field>
+            <Field label="এফডিআর লাভ কত নিল"><Input type="number" value={f.fdr_profit_amount} onChange={set("fdr_profit_amount")} /></Field>
+            <div className="sm:col-span-2 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
+              নিট জমা (সঞ্চয়+ডিপিএস+এফডিআর − উত্তোলন): <b>{bn(netSavings)}</b> টাকা
+            </div>
+          </div>
+
+          <Field label="নোট"><Input value={f.note} onChange={set("note")} /></Field>
+          <div className="flex gap-2">
+            <Button onClick={save} disabled={busy}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+            </Button>
+            {editId && (
+              <Button variant="outline" onClick={() => { setEditId(null); setF(emptyForm()); }}>
+                বাতিল
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
-        <CardContent className="max-h-[420px] overflow-y-auto p-0">
+        <CardContent className="max-h-[560px] overflow-y-auto p-0">
           <div className="divide-y divide-border/60">
             {openings.map((o) => {
               const m = members.find((x) => x.id === o.member_id);
               return (
-                <div key={o.id} className="flex items-center gap-2 p-3 text-sm">
-                  <span className="min-w-0 flex-1 truncate">{m?.member_no} — {m?.full_name}</span>
-                  <span className="text-xs text-muted-foreground">সঞ্চয় {bn(o.savings_opening)} / ঋণ {bn(o.loan_principal_opening)}</span>
+                <div key={o.id} className="p-3 text-sm">
+                  <div className="flex items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate font-medium">{m?.member_no} — {m?.full_name}</span>
+                    <Button size="icon" variant="ghost" onClick={() => startEdit(o)} aria-label="সংশোধন">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="icon" variant="ghost" onClick={() => remove(o)} aria-label="ডিলিট">
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
+                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    সঞ্চয় {bn(o.savings_opening ?? 0)} · DPS {bn(o.dps_opening ?? 0)} · FDR {bn(o.fdr_opening ?? 0)} ·
+                    {" "}উত্তোলন {bn(o.withdrawal_total ?? 0)} · FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
+                  </p>
                 </div>
               );
             })}
@@ -347,11 +525,55 @@ function OpeningBalanceForm({
   );
 }
 
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="border-b border-border/60 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      {children}
+    </p>
+  );
+}
+
+function OpeningCashCard({ value, onSaved }: { value: number; onSaved: () => void }) {
+  const [cash, setCash] = useState(String(value ?? 0));
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    const { error } = await supabase
+      .from("app_settings")
+      .update({ opening_cash_in_hand: Number(cash) || 0 })
+      .eq("id", "global");
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("প্রারম্ভিক হাতে নগদ সংরক্ষিত");
+    onSaved();
+  }
+  return (
+    <Card className="mb-4">
+      <CardHeader><CardTitle className="text-base">হাতে নগদ (প্রারম্ভিক)</CardTitle></CardHeader>
+      <CardContent className="flex flex-wrap items-end gap-3">
+        <div className="w-48 space-y-1.5">
+          <Label>টাকা</Label>
+          <Input type="number" value={cash} onChange={(e) => setCash(e.target.value)} />
+        </div>
+        <Button onClick={save} disabled={busy}>
+          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          সংরক্ষণ
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          পুরনো খাতার শেষ দিনের হাতে নগদ — এটি বর্তমান হিসাবের প্রারম্ভিক ভিত্তি হিসেবে গণ্য হবে।
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
 }
 
 function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
+  const qc = useQueryClient();
   const [kind, setKind] = useState<"income" | "expense">("income");
   const [memberId, setMemberId] = useState("");
   const [date, setDate] = useState(today());
@@ -359,6 +581,56 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const [type, setType] = useState("other");
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+
+  const entries = useQuery({
+    queryKey: ["historical_txns"],
+    queryFn: async () => {
+      const [inc, exp] = await Promise.all([
+        supabase
+          .from("income_entries")
+          .select("id, amount, entry_date, income_type, member_id, remarks")
+          .eq("is_historical", true)
+          .order("entry_date", { ascending: false })
+          .limit(100),
+        supabase
+          .from("expense_entries")
+          .select("id, amount, entry_date, expense_type, remarks")
+          .eq("is_historical", true)
+          .order("entry_date", { ascending: false })
+          .limit(100),
+      ]);
+      return [
+        ...(inc.data ?? []).map((r: any) => ({ ...r, kind: "income" as const, type: r.income_type })),
+        ...(exp.data ?? []).map((r: any) => ({ ...r, kind: "expense" as const, type: r.expense_type, member_id: null })),
+      ].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
+    },
+  });
+
+  const reset = () => {
+    setEditId(null); setAmount(""); setRemarks(""); setMemberId("");
+    setType("other"); setDate(today());
+  };
+
+  function startEdit(r: any) {
+    setEditId(r.id);
+    setKind(r.kind);
+    setType(r.type);
+    setDate(r.entry_date);
+    setAmount(String(r.amount));
+    setRemarks(r.remarks ?? "");
+    setMemberId(r.member_id ?? "");
+  }
+
+  async function remove(r: any) {
+    if (!confirm("এই পুরনো এন্ট্রি ডিলিট করবেন?")) return;
+    const table = r.kind === "income" ? "income_entries" : "expense_entries";
+    const { error } = await supabase.from(table).delete().eq("id", r.id);
+    if (error) return toast.error(error.message);
+    if (editId === r.id) reset();
+    toast.success("ডিলিট হয়েছে");
+    qc.invalidateQueries({ queryKey: ["historical_txns"] });
+  }
 
   async function save() {
     if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
@@ -374,67 +646,129 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
       is_historical: true,
       created_by: u.user?.id ?? null,
     };
-    const { error } =
-      kind === "income"
-        ? await supabase.from("income_entries").insert({
-            ...base, income_type: type as any, member_id: memberId || null,
-          })
-        : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any });
+    let error: { message: string } | null = null;
+    if (editId) {
+      const table = kind === "income" ? "income_entries" : "expense_entries";
+      const patch =
+        kind === "income"
+          ? { ...base, income_type: type as any, member_id: memberId || null }
+          : { ...base, expense_type: type as any };
+      ({ error } = await supabase.from(table).update(patch as any).eq("id", editId));
+    } else {
+      ({ error } =
+        kind === "income"
+          ? await supabase.from("income_entries").insert({
+              ...base, income_type: type as any, member_id: memberId || null,
+            })
+          : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any }));
+    }
     setBusy(false);
     if (error) return toast.error(error.message);
-    toast.success("পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
-    setAmount(""); setRemarks("");
+    toast.success(editId ? "সংশোধন সংরক্ষিত" : "পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
+    reset();
+    qc.invalidateQueries({ queryKey: ["historical_txns"] });
   }
 
   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
 
+  const totals = useMemo(() => {
+    const rows = entries.data ?? [];
+    const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
+    const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
+    return { inc, exp, net: inc - exp };
+  }, [entries.data]);
+
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-base">পুরনো লেনদেন (অতীতের তারিখ)</CardTitle></CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2">
-        <Field label="ধরন">
-          <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="income">আয়</SelectItem>
-              <SelectItem value="expense">ব্যয়</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="খাত">
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-        {kind === "income" && (
-          <Field label="সদস্য (ঐচ্ছিক)">
-            <Select value={memberId} onValueChange={setMemberId}>
-              <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            {editId ? "পুরনো লেনদেন সংশোধন" : "পুরনো লেনদেন (অতীতের তারিখ)"}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <Field label="ধরন">
+            <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                <SelectItem value="income">আয়</SelectItem>
+                <SelectItem value="expense">ব্যয়</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="খাত">
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
+                  <SelectItem key={t} value={t}>{t}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-        )}
-        <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
-        <div className="sm:col-span-2">
-          <Button onClick={save} disabled={busy || !active}>
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            সংরক্ষণ
-          </Button>
-          {!active && <p className="mt-2 text-xs text-muted-foreground">Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।</p>}
-        </div>
-      </CardContent>
-    </Card>
+          <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+          {kind === "income" && (
+            <Field label="সদস্য (ঐচ্ছিক)">
+              <Select value={memberId} onValueChange={setMemberId}>
+                <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+                <SelectContent>
+                  {members.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
+          <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+          <div className="flex gap-2 sm:col-span-2">
+            <Button onClick={save} disabled={busy || !active}>
+              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+            </Button>
+            {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
+          </div>
+          {!active && (
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">
+            পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="max-h-[520px] overflow-y-auto p-0">
+          <div className="divide-y divide-border/60">
+            {(entries.data ?? []).map((r) => (
+              <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
+                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-600" : "text-destructive"}>
+                  {r.kind === "income" ? "আয়" : "ব্যয়"}
+                </Badge>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
+                  <p className="text-xs text-muted-foreground">{r.entry_date} · {r.remarks}</p>
+                </div>
+                <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="ডিলিট">
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
+            ))}
+            {(entries.data ?? []).length === 0 && (
+              <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
+
 }
