@@ -22,6 +22,7 @@ export type Database = {
           historical_mode_activated_by: string | null
           id: string
           notes: string | null
+          opening_cash_in_hand: number
           updated_at: string
         }
         Insert: {
@@ -31,6 +32,7 @@ export type Database = {
           historical_mode_activated_by?: string | null
           id?: string
           notes?: string | null
+          opening_cash_in_hand?: number
           updated_at?: string
         }
         Update: {
@@ -40,6 +42,7 @@ export type Database = {
           historical_mode_activated_by?: string | null
           id?: string
           notes?: string | null
+          opening_cash_in_hand?: number
           updated_at?: string
         }
         Relationships: []
@@ -695,40 +698,79 @@ export type Database = {
           as_of_date: string
           created_at: string
           created_by: string | null
+          dps_opening: number
+          fdr_opening: number
+          fdr_profit_amount: number
+          fdr_profit_count: number
           id: string
+          installment_amount: number
+          installment_type: string
+          installments_paid_count: number
           is_historical: boolean
           loan_interest_opening: number
+          loan_outstanding: number
+          loan_paid_total: number
           loan_principal_opening: number
+          loan_profit_total: number
+          loan_serial: number
+          loan_total_payable: number
           member_id: string
           note: string | null
           savings_opening: number
           updated_at: string
+          withdrawal_total: number
         }
         Insert: {
           as_of_date: string
           created_at?: string
           created_by?: string | null
+          dps_opening?: number
+          fdr_opening?: number
+          fdr_profit_amount?: number
+          fdr_profit_count?: number
           id?: string
+          installment_amount?: number
+          installment_type?: string
+          installments_paid_count?: number
           is_historical?: boolean
           loan_interest_opening?: number
+          loan_outstanding?: number
+          loan_paid_total?: number
           loan_principal_opening?: number
+          loan_profit_total?: number
+          loan_serial?: number
+          loan_total_payable?: number
           member_id: string
           note?: string | null
           savings_opening?: number
           updated_at?: string
+          withdrawal_total?: number
         }
         Update: {
           as_of_date?: string
           created_at?: string
           created_by?: string | null
+          dps_opening?: number
+          fdr_opening?: number
+          fdr_profit_amount?: number
+          fdr_profit_count?: number
           id?: string
+          installment_amount?: number
+          installment_type?: string
+          installments_paid_count?: number
           is_historical?: boolean
           loan_interest_opening?: number
+          loan_outstanding?: number
+          loan_paid_total?: number
           loan_principal_opening?: number
+          loan_profit_total?: number
+          loan_serial?: number
+          loan_total_payable?: number
           member_id?: string
           note?: string | null
           savings_opening?: number
           updated_at?: string
+          withdrawal_total?: number
         }
         Relationships: [
           {
