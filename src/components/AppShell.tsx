@@ -44,11 +44,35 @@ const nav = [
 type Profile = { full_name: string | null };
 type Role = "admin" | "manager" | "cashier";
 
+// Module-level cache so navigating between modules doesn't refetch
+// profile/roles on every page mount (that caused the laggy feel).
+let identityCache: { profile: Profile | null; roles: Role[] } | null = null;
+let identityPromise: Promise<{ profile: Profile | null; roles: Role[] }> | null = null;
+
+async function loadIdentity() {
+  if (identityCache) return identityCache;
+  if (!identityPromise) {
+    identityPromise = (async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      if (!userRes.user) return { profile: null, roles: [] as Role[] };
+      const [p, r] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
+      ]);
+      const result = { profile: p.data as Profile | null, roles: (r.data ?? []).map((x) => x.role as Role) };
+      identityCache = result;
+      return result;
+    })();
+  }
+  return identityPromise;
+}
+
+
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(identityCache?.profile ?? null);
+  const [roles, setRoles] = useState<Role[]>(identityCache?.roles ?? []);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const { active: historicalMode } = useHistoricalMode();
@@ -65,21 +89,24 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
     });
   };
 
-
   useEffect(() => {
-    (async () => {
-      const { data: userRes } = await supabase.auth.getUser();
-      if (!userRes.user) return;
-      const [p, r] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
-      ]);
-      setProfile(p.data);
-      setRoles((r.data ?? []).map((x) => x.role as Role));
-    })();
+    if (identityCache) return;
+    let alive = true;
+    loadIdentity().then((res) => {
+      if (!alive) return;
+      setProfile(res.profile);
+      setRoles(res.roles);
+    });
+    return () => { alive = false; };
   }, []);
 
+  // Close the mobile drawer whenever the route changes
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+
+
   const handleSignOut = async () => {
+    identityCache = null;
+    identityPromise = null;
     await supabase.auth.signOut();
     toast.success("লগআউট সম্পন্ন");
     navigate({ to: "/auth", replace: true });
@@ -92,12 +119,16 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   return (
     <div className="min-h-screen bg-gradient-hero">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
-        <button onClick={() => setOpen(true)} className="rounded-md p-2 hover:bg-accent">
+      <div className="sticky top-0 z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border/60 bg-background/85 px-3 py-2 backdrop-blur-xl lg:hidden">
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="মেনু"
+          className="rounded-xl p-2 transition-transform hover:bg-accent active:scale-95"
+        >
           <Menu className="h-5 w-5" />
         </button>
-        <p className="font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
-        <div className="flex items-center gap-2">
+        <p className="truncate text-center font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
           <OnlineStatus compact />
           <PendingSyncBadge />
         </div>
@@ -107,11 +138,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         {/* Sidebar */}
         <aside
           className={cn(
-            "fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+            "fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[18rem] shrink-0 transform border-r border-sidebar-border bg-sidebar shadow-elegant transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:translate-x-0 lg:shadow-none",
             open ? "translate-x-0" : "-translate-x-full",
             collapsed && "lg:hidden",
           )}
         >
+
 
           <div className="flex h-full flex-col">
             {/* Header */}
@@ -140,27 +172,29 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             </div>
 
             {/* Nav */}
-            <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
+            <nav className="flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
               {nav.filter((i) => !i.adminOnly || roles.includes("admin")).map((item) => {
                 const active = location.pathname.startsWith(item.to);
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
+                    preload="intent"
                     onClick={() => setOpen(false)}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                      "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98] lg:py-2.5",
                       active
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-card"
                         : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
                     )}
                   >
-                    <item.icon className="h-4 w-4" />
-                    {item.label}
+                    <item.icon className={cn("h-4 w-4 shrink-0", active && "text-sacred")} />
+                    <span className="truncate">{item.label}</span>
                   </Link>
                 );
               })}
             </nav>
+
 
             {/* User */}
             <div className="border-t border-sidebar-border p-3">
@@ -275,15 +309,14 @@ export function PageHeader({
 }
 
 export function useUserRoles(): { roles: Role[]; isAdmin: boolean; isManager: boolean } {
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [roles, setRoles] = useState<Role[]>(identityCache?.roles ?? []);
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-      setRoles((data ?? []).map((x) => x.role as Role));
-    })();
+    if (identityCache) return;
+    let alive = true;
+    loadIdentity().then((res) => { if (alive) setRoles(res.roles); });
+    return () => { alive = false; };
   }, []);
+
   return {
     roles,
     isAdmin: roles.includes("admin"),
