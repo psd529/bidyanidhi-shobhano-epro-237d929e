@@ -430,7 +430,7 @@ function MembersPage() {
                 onDragStart={() => setDragId(m.id)}
                 onDragOver={(e) => manualMode && e.preventDefault()}
                 onDrop={() => handleDrop(m.id)}
-                className={`rounded-xl border border-border/60 bg-card p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-elegant ${
+                className={`card-cinematic rounded-xl border border-border/60 bg-card p-4 shadow-card ${
                   manualMode ? "cursor-grab active:cursor-grabbing" : ""
                 } ${dragId === m.id ? "opacity-50" : ""}`}
               >
