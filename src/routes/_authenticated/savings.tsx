@@ -169,13 +169,9 @@ function SavingsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return accounts.filter((a) => {
       if (productFilter !== "all" && a.product_type !== productFilter) return false;
-      if (!q) return true;
-      return a.account_no.toLowerCase().includes(q) ||
-        a.member?.member_no.toLowerCase().includes(q) ||
-        a.member?.full_name.toLowerCase().includes(q);
+      return matchesSearch(search, a.account_no, a.member?.member_no, a.member?.full_name);
     });
   }, [accounts, search, productFilter]);
 
