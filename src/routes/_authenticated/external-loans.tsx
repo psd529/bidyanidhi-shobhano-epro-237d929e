@@ -22,6 +22,7 @@ import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/external-loans")({
   head: () => ({ meta: [{ title: "বাহ্যিক ঋণ — বিদ্যানিধি ERP" }] }),
@@ -287,11 +288,11 @@ function ExtLoanForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
           </div>
           <div>
             <Label>ঋণ গ্রহণের তারিখ *</Label>
-            <Input type="date" value={form.disburse_date} onChange={(e) => setForm({ ...form, disburse_date: e.target.value })} />
+            <DateField value={form.disburse_date} onChange={(v) => setForm({ ...form, disburse_date: v })} />
           </div>
           <div>
             <Label>প্রথম কিস্তির তারিখ *</Label>
-            <Input type="date" value={form.first_installment_date} onChange={(e) => setForm({ ...form, first_installment_date: e.target.value })} />
+            <DateField value={form.first_installment_date} onChange={(v) => setForm({ ...form, first_installment_date: v })} />
           </div>
         </div>
         <div className="mt-2 rounded-xl border border-sacred/30 bg-sacred/5 p-4">

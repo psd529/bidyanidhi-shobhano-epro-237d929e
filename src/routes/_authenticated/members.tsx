@@ -26,6 +26,7 @@ import {
 } from "@/lib/member-photos";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { MemberLedgerDialog } from "@/components/MemberLedgerDialog";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/members")({
   head: () => ({ meta: [{ title: "সদস্য ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -788,15 +789,26 @@ function Field({
   return (
     <div className="space-y-1.5">
       <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        name={name}
-        type={type ?? "text"}
-        defaultValue={defaultValue ?? ""}
-        required={required}
-        min={min}
-        max={max}
-      />
+      {type === "date" ? (
+        <DateField
+          id={name}
+          name={name}
+          defaultValue={defaultValue ?? ""}
+          required={required}
+          min={min}
+          max={max}
+        />
+      ) : (
+        <Input
+          id={name}
+          name={name}
+          type={type ?? "text"}
+          defaultValue={defaultValue ?? ""}
+          required={required}
+          min={min}
+          max={max}
+        />
+      )}
     </div>
   );
 }

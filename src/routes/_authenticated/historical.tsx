@@ -434,7 +434,7 @@ function OpeningBalanceForm({
             </Select>
           </div>
           <Field label="তারিখ (as of)">
-            <Input type="date" value={f.as_of_date} max={today()} onChange={set("as_of_date")} />
+            <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
           </Field>
 
           <SectionTitle>ঋণ সংক্রান্ত</SectionTitle>

@@ -19,6 +19,7 @@ import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/capital")({
   head: () => ({ meta: [{ title: "মূলধন — বিদ্যানিধি ERP" }] }),
@@ -181,7 +182,7 @@ function CapitalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
             </div>
             <div>
               <Label>তারিখ *</Label>
-              <Input type="date" value={form.contribution_date} onChange={(e) => setForm({ ...form, contribution_date: e.target.value })} />
+              <DateField value={form.contribution_date} onChange={(v) => setForm({ ...form, contribution_date: v })} />
             </div>
           </div>
           <div>

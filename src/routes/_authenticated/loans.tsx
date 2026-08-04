@@ -459,7 +459,7 @@ function LoanForm({
             <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
           </Field>
           <Field label="প্রথম কিস্তির তারিখ *">
-            <Input type="date" value={form.first_installment_date} onChange={(e) => setForm({ ...form, first_installment_date: e.target.value })} />
+            <DateField value={form.first_installment_date} onChange={(v) => setForm({ ...form, first_installment_date: v })} />
           </Field>
           <Field label="জামিনদারের নাম">
             <Input value={form.guarantor_name} onChange={(e) => setForm({ ...form, guarantor_name: e.target.value })} />
