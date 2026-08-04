@@ -344,7 +344,7 @@ function QuickTile({
   return (
     <button onClick={onClick} className="group flex flex-col items-center gap-1.5">
       <div
-        className={`grid h-14 w-full place-items-center overflow-hidden rounded-xl border ${TONES[tone]} transition-all duration-300 ease-in-out group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-black/40 group-hover:brightness-125 group-active:scale-95`}
+        className={`card-cinematic grid h-14 w-full place-items-center rounded-xl border ${TONES[tone]} group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-black/40 group-hover:brightness-125 group-active:scale-95`}
       >
         <Icon className="h-5 w-5 transition-all duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-125" />
       </div>
