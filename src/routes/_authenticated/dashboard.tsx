@@ -230,7 +230,7 @@ function Dashboard() {
           {stats.overdueCount > 0 && (
             <button
               onClick={() => navigate({ to: "/loans" })}
-              className="w-full flex items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3.5 text-left transition-all hover:bg-orange-500/15"
+              className="card-cinematic w-full flex items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3.5 text-left hover:bg-orange-500/15"
             >
               <div className="h-10 w-10 shrink-0 grid place-items-center rounded-lg bg-orange-500/20 text-orange-300">
                 <AlertTriangle className="h-5 w-5" />
