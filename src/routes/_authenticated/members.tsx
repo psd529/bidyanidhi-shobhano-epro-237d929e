@@ -173,13 +173,9 @@ function MembersPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     const base = !q ? members : members.filter(
-      (m) =>
-        m.full_name.toLowerCase().includes(q) ||
-        m.member_no.toLowerCase().includes(q) ||
-        (m.phone ?? "").toLowerCase().includes(q) ||
-        (m.nid ?? "").toLowerCase().includes(q),
+      (m) => matchesSearch(q, m.full_name, m.member_no, m.phone, m.nid),
     );
 
     if (manualMode) {
