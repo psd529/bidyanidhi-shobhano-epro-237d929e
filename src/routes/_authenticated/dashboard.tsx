@@ -147,8 +147,10 @@ function Dashboard() {
 
   return (
     <AppShell title="ড্যাশবোর্ড">
+      <OverdueEntranceAlert onAction={() => navigate({ to: "/daily-collection" })} />
       <div className="min-h-screen -mx-4 -my-6 px-4 py-6 sm:-mx-6 sm:px-6 sm:py-8 lg:-mx-8 lg:px-8 bg-[#0a0a0f] text-slate-100">
         <div className="mx-auto max-w-2xl lg:max-w-6xl space-y-5 lg:space-y-6">
+
           {/* Header */}
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
