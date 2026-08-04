@@ -20,6 +20,7 @@ import { History, AlertTriangle } from "lucide-react";
 const nav = [
   { to: "/dashboard", label: "ড্যাশবোর্ড", icon: LayoutDashboard, adminOnly: false },
   { to: "/members", label: "সদস্য", icon: Users, adminOnly: false },
+  { to: "/member-desk", label: "সদস্য ডেস্ক (সব এন্ট্রি)", icon: UserSearch, adminOnly: false },
   { to: "/daily-collection", label: "দৈনিক আদায়", icon: HandCoins, adminOnly: false },
   { to: "/income-expense", label: "আয়/ব্যয়", icon: ArrowUpDown, adminOnly: false },
   { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
