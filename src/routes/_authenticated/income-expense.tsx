@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { Loader2, Plus, TrendingUp, TrendingDown } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toast } from "sonner";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
 import { DateField } from "@/components/DateField";
@@ -270,6 +271,19 @@ function EntriesTable({ loading, rows, onDelete }: { loading: boolean; rows: Row
                   <TableCell className="text-right font-medium">{formatBDT(r.amount)}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.remarks ?? "—"}</TableCell>
                   <TableCell className="text-right">
+                    <AdminEditButton
+                      table={r.table}
+                      match={{ id: r.id }}
+                      invalidate={[r.table]}
+                      title="এন্ট্রি সংশোধন"
+                      onSaved={onDelete}
+                      values={{ amount: r.amount, entry_date: r.date, remarks: r.remarks ?? "" }}
+                      fields={[
+                        { name: "amount", label: "অংক (৳)", type: "number" },
+                        { name: "entry_date", label: "তারিখ", type: "date" },
+                        { name: "remarks", label: "মন্তব্য", full: true },
+                      ]}
+                    />
                     <AdminDeleteButton
                       table={r.table}
                       match={{ id: r.id }}

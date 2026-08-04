@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Plus, Landmark, Loader2, ShieldCheck } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -116,6 +117,25 @@ function CapitalPage() {
                     <TableCell className="text-right font-mono">৳ {toBanglaNumber(Number(r.amount).toFixed(0))}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.note ?? "—"}</TableCell>
                     <TableCell className="text-right">
+                      <AdminEditButton
+                        table="capital_contributions"
+                        match={{ id: r.id }}
+                        invalidate={["capital_contributions"]}
+                        title="মূলধন সংশোধন"
+                        onSaved={load}
+                        values={{
+                          owner_name: r.owner_name,
+                          amount: Number(r.amount),
+                          contribution_date: r.contribution_date,
+                          note: r.note ?? "",
+                        }}
+                        fields={[
+                          { name: "owner_name", label: "মালিকের নাম" },
+                          { name: "amount", label: "পরিমাণ (৳)", type: "number" },
+                          { name: "contribution_date", label: "তারিখ", type: "date" },
+                          { name: "note", label: "মন্তব্য", full: true },
+                        ]}
+                      />
                       <AdminDeleteButton
                         table="capital_contributions"
                         match={{ id: r.id }}

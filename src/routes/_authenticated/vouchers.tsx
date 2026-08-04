@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Search, Receipt, Loader2, Trash2, Eye } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { DateField } from "@/components/DateField";
@@ -287,6 +288,26 @@ function VouchersPage() {
                           <Button size="sm" variant="ghost" onClick={() => openView(v)}>
                             <Eye className="h-3.5 w-3.5" />
                           </Button>
+                          <AdminEditButton
+                            table="vouchers"
+                            match={{ id: v.id }}
+                            invalidate={["vouchers"]}
+                            title={`ভাউচার সংশোধন — ${v.voucher_no}`}
+                            description="ডেবিট/ক্রেডিট এন্ট্রি বদলাতে হলে ভাউচারটি ডিলিট করে নতুন করে দিন।"
+                            onSaved={load}
+                            values={{
+                              voucher_no: v.voucher_no,
+                              voucher_date: v.voucher_date,
+                              reference: v.reference ?? "",
+                              narration: v.narration ?? "",
+                            }}
+                            fields={[
+                              { name: "voucher_no", label: "ভাউচার নং" },
+                              { name: "voucher_date", label: "তারিখ", type: "date" },
+                              { name: "reference", label: "রেফারেন্স" },
+                              { name: "narration", label: "বিবরণ", type: "textarea", full: true },
+                            ]}
+                          />
                           <AdminDeleteButton
                             table="vouchers"
                             match={{ id: v.id }}
