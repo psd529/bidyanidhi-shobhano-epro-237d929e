@@ -110,7 +110,7 @@ function SumCard({ label, value, tone }: { label: string; value: number; tone: "
     <Card>
       <CardContent className="p-4">
         <div className="text-xs text-muted-foreground">{label}</div>
-        <div className={`font-display text-2xl font-bold ${tone === "income" ? "text-green-600" : "text-destructive"}`}>
+        <div className={`font-display text-2xl font-bold ${tone === "income" ? "text-green-300" : "text-destructive"}`}>
           {formatBDT(value)}
         </div>
       </CardContent>

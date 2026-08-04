@@ -320,7 +320,7 @@ function StatBox({ label, value, bar, pct }: { label: string; value: string; bar
     <div className="rounded-xl border border-white/5 bg-[#12121a] p-3.5">
       <p className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">{label}</p>
       <p className="mt-1 font-display text-lg font-bold text-slate-50">{value}</p>
-      <div className="mt-2 h-1 rounded-full bg-white/5 overflow-hidden">
+      <div className="mt-2 h-1 rounded-full bg-card/5 overflow-hidden">
         <div className={`h-full ${bar}`} style={{ width: `${Math.max(4, Math.min(100, pct))}%` }} />
       </div>
     </div>
@@ -351,7 +351,7 @@ function FormulaRow({ label, value, tone, muted }: { label: string; value: numbe
   return (
     <div className={`flex items-center justify-between text-sm ${muted ? "opacity-60 pl-3" : ""}`}>
       <span className="text-muted-foreground">{label}</span>
-      <span className={`font-mono font-semibold ${tone === "in" ? "text-emerald-600" : "text-destructive"}`}>
+      <span className={`font-mono font-semibold ${tone === "in" ? "text-emerald-300" : "text-destructive"}`}>
         {tone === "out" && value > 0 ? "− " : ""}{formatBDT(Math.abs(value), { decimals: 0 })}
       </span>
     </div>

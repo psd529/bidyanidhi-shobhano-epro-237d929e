@@ -41,7 +41,7 @@ export function PendingSyncBadge() {
         await flushQueue(qc);
         setBusy(false);
       }}
-      className="gap-2 border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+      className="gap-2 border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 dark:text-amber-300"
       title={online ? "এখনই সিঙ্ক করুন" : "অফলাইন — নেট এলে অটো সিঙ্ক হবে"}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}

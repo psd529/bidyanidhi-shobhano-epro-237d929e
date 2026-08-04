@@ -224,10 +224,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
             {historicalMode && (
               <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
-                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-amber-700">Historical Data Entry Mode Active</p>
-                  <p className="text-xs text-amber-700/80">
+                  <p className="text-sm font-bold text-amber-300">Historical Data Entry Mode Active</p>
+                  <p className="text-xs text-amber-300/80">
                     পুরনো তথ্য এন্ট্রি মোড চালু — সাধারণ লেনদেন ও অটো ক্যালকুলেশন বন্ধ আছে।
                   </p>
                 </div>

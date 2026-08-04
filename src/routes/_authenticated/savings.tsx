@@ -68,8 +68,8 @@ const productLabel: Record<ProductType, string> = {
   savings: "সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর",
 };
 const productColor: Record<ProductType, string> = {
-  savings: "bg-emerald-500/20 text-emerald-700",
-  dps: "bg-blue-500/20 text-blue-700",
+  savings: "bg-emerald-500/20 text-emerald-300",
+  dps: "bg-blue-500/20 text-blue-300",
   fdr: "bg-purple-500/20 text-purple-700",
 };
 
@@ -541,7 +541,7 @@ function SavingsPage() {
                           </Button>
                           <Button
                             size="sm" variant="outline"
-                            className="border-amber-400/60 text-amber-700 hover:bg-amber-50 dark:text-amber-300"
+                            className="border-amber-400/60 text-amber-300 hover:bg-amber-50 dark:text-amber-300"
                             onClick={() => { resetIntForm(); setIntAmount(suggestInterest(a)); setInterestDialog(a); }}
                             disabled={!a.is_active}
                             title="সুদ প্রদান — সদস্যকে ক্রেডিট + সমিতির খরচ"
@@ -739,7 +739,7 @@ function SavingsPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Percent className="h-4 w-4 text-amber-600" />
+              <Percent className="h-4 w-4 text-amber-300" />
               সুদ প্রদান — {interestDialog?.account_no}
             </DialogTitle>
             <DialogDescription>

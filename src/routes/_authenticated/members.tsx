@@ -650,7 +650,7 @@ function MembersPage() {
             {/* ভর্তি ফি — শুধু নতুন সদস্যে; অটো income_entries এ যুক্ত হবে */}
             {!editing && (
               <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-                <Label className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                <Label className="text-sm font-semibold text-emerald-300 dark:text-emerald-300">
                   ভর্তি ফি (৳) — সদস্য যুক্ত হলে অটো "নগদ আয়" হিসাবে যোগ হবে
                 </Label>
                 <Input

@@ -401,7 +401,7 @@ function ExtLoanDetail({ loan, onClose, onChanged }: { loan: ExtLoan; onClose: (
         </DialogHeader>
         <div className="grid grid-cols-3 gap-3 text-sm">
           <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">মোট পরিশোধ্য</p><p className="font-mono font-bold">৳ {toBanglaNumber(dueTotal.toFixed(0))}</p></div>
-          <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">পরিশোধিত</p><p className="font-mono font-bold text-emerald-600">৳ {toBanglaNumber(paidTotal.toFixed(0))}</p></div>
+          <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">পরিশোধিত</p><p className="font-mono font-bold text-emerald-300">৳ {toBanglaNumber(paidTotal.toFixed(0))}</p></div>
           <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">বাকি</p><p className="font-mono font-bold text-destructive">৳ {toBanglaNumber((dueTotal - paidTotal).toFixed(0))}</p></div>
         </div>
         {loading ? (
@@ -427,7 +427,7 @@ function ExtLoanDetail({ loan, onClose, onChanged }: { loan: ExtLoan; onClose: (
                   <TableCell className="text-right font-mono text-xs">৳ {toBanglaNumber(Number(i.principal_due).toFixed(0))}</TableCell>
                   <TableCell className="text-right font-mono text-xs">৳ {toBanglaNumber(Number(i.interest_due).toFixed(0))}</TableCell>
                   <TableCell className="text-right font-mono text-sm font-semibold">৳ {toBanglaNumber(Number(i.total_due).toFixed(0))}</TableCell>
-                  <TableCell>{i.is_paid ? <Badge className="bg-emerald-500/20 text-emerald-700">পরিশোধিত</Badge> : <Badge variant="secondary">বাকি</Badge>}</TableCell>
+                  <TableCell>{i.is_paid ? <Badge className="bg-emerald-500/20 text-emerald-300">পরিশোধিত</Badge> : <Badge variant="secondary">বাকি</Badge>}</TableCell>
                   <TableCell>
                     {!i.is_paid && (
                       <Button size="sm" onClick={() => pay(i)} className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" />পরিশোধ</Button>
