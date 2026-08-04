@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Building2, Loader2, ShieldCheck, Eye, CheckCircle2 } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -151,6 +152,39 @@ function ExtLoansPage() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-0.5">
                         <Button size="sm" variant="ghost" onClick={() => setView(r)}><Eye className="h-4 w-4" /></Button>
+                        <AdminEditButton
+                          table="external_loans"
+                          match={{ id: r.id }}
+                          invalidate={["external_loans"]}
+                          title={`বাহ্যিক ঋণ সংশোধন — ${r.source_name}`}
+                          onSaved={load}
+                          values={{
+                            source_name: r.source_name,
+                            source_type: r.source_type,
+                            principal: Number(r.principal),
+                            interest_rate: Number(r.interest_rate),
+                            total_installments: Number(r.total_installments),
+                            disburse_date: r.disburse_date,
+                            first_installment_date: r.first_installment_date,
+                            status: r.status,
+                            note: r.note ?? "",
+                          }}
+                          fields={[
+                            { name: "source_name", label: "উৎসের নাম" },
+                            { name: "source_type", label: "উৎসের ধরন" },
+                            { name: "principal", label: "মূলধন (৳)", type: "number" },
+                            { name: "interest_rate", label: "সুদের হার %", type: "number" },
+                            { name: "total_installments", label: "মোট কিস্তি", type: "number", step: "1" },
+                            { name: "disburse_date", label: "গ্রহণের তারিখ", type: "date" },
+                            { name: "first_installment_date", label: "১ম কিস্তির তারিখ", type: "date" },
+                            { name: "status", label: "অবস্থা", type: "select", options: [
+                              { value: "active", label: "চলমান" },
+                              { value: "closed", label: "পরিশোধিত" },
+                              { value: "defaulted", label: "খেলাপি" },
+                            ] },
+                            { name: "note", label: "মন্তব্য", full: true },
+                          ]}
+                        />
                         <AdminDeleteButton
                           table="external_loans"
                           match={{ id: r.id }}

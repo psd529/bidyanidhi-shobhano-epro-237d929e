@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Plus, Search, Wallet, Loader2, Eye, CheckCircle2, Receipt } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -267,6 +268,46 @@ function LoansPage() {
                       <Button size="sm" variant="ghost" onClick={() => setViewLoan(l)}>
                         <Eye className="h-4 w-4" />
                       </Button>
+                      <AdminEditButton
+                        table="loans"
+                        match={{ id: l.id }}
+                        invalidate={["loans"]}
+                        title={`ঋণ সংশোধন — ${l.loan_no}`}
+                        description="শুধু অ্যাডমিন। কিস্তির অংক বদলালে কিস্তি তালিকা আলাদাভাবে সংশোধন করুন।"
+                        onSaved={load}
+                        values={{
+                          loan_no: l.loan_no,
+                          principal: Number(l.principal),
+                          profit_rate: Number(l.profit_rate),
+                          insurance_rate: Number(l.insurance_rate),
+                          installment_amount: Number(l.installment_amount),
+                          total_installments: Number(l.total_installments || l.term_months),
+                          loan_sequence: Number(l.loan_sequence || 1),
+                          status: l.status,
+                          disburse_date: l.disburse_date ?? "",
+                          first_installment_date: l.first_installment_date ?? "",
+                          purpose: l.purpose ?? "",
+                        }}
+                        fields={[
+                          { name: "loan_no", label: "ঋণ নং" },
+                          { name: "principal", label: "মূলধন (৳)", type: "number" },
+                          { name: "profit_rate", label: "মুনাফা %", type: "number" },
+                          { name: "insurance_rate", label: "বীমা %", type: "number" },
+                          { name: "installment_amount", label: "প্রতি কিস্তি (৳)", type: "number" },
+                          { name: "total_installments", label: "মোট কিস্তি", type: "number", step: "1" },
+                          { name: "loan_sequence", label: "কততম ঋণ", type: "number", step: "1" },
+                          { name: "status", label: "অবস্থা", type: "select", options: [
+                            { value: "pending", label: "অপেক্ষমাণ" },
+                            { value: "approved", label: "অনুমোদিত" },
+                            { value: "active", label: "চলমান" },
+                            { value: "closed", label: "পরিশোধিত" },
+                            { value: "defaulted", label: "খেলাপি" },
+                          ] },
+                          { name: "disburse_date", label: "বিতরণ তারিখ", type: "date" },
+                          { name: "first_installment_date", label: "১ম কিস্তির তারিখ", type: "date" },
+                          { name: "purpose", label: "উদ্দেশ্য", full: true },
+                        ]}
+                      />
                       <AdminDeleteButton
                         table="loans"
                         match={{ id: l.id }}
@@ -832,11 +873,70 @@ function LoanDetail({
                         )}
                       </TableCell>
                       <TableCell className="text-right">
-                        {!i.is_paid && isManager && (
-                          <Button size="sm" variant="outline" className="gap-1.5" onClick={() => payInstallment(i)}>
-                            <Receipt className="h-3.5 w-3.5" /> আদায়
-                          </Button>
-                        )}
+                        <div className="flex items-center justify-end gap-0.5">
+                          {!i.is_paid && isManager && (
+                            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => payInstallment(i)}>
+                              <Receipt className="h-3.5 w-3.5" /> আদায়
+                            </Button>
+                          )}
+                          <AdminEditButton
+                            table="loan_installments"
+                            match={{ id: i.id }}
+                            invalidate={["loan_installments"]}
+                            title={`কিস্তি ${i.installment_no} সংশোধন`}
+                            description="পরিশোধিত অবস্থা বদলালে ঋণের লাভ (আয়) স্বয়ংক্রিয়ভাবে সমন্বয় হবে।"
+                            onSaved={loadInst}
+                            values={{
+                              due_date: i.due_date,
+                              principal_due: Number(i.principal_due),
+                              profit_due: Number(i.profit_due),
+                              paid_amount: Number(i.paid_amount),
+                              paid_date: i.paid_date ?? "",
+                              is_paid: i.is_paid,
+                            }}
+                            fields={[
+                              { name: "due_date", label: "নির্ধারিত তারিখ", type: "date" },
+                              { name: "principal_due", label: "মূলধন (৳)", type: "number" },
+                              { name: "profit_due", label: "মুনাফা (৳)", type: "number" },
+                              { name: "paid_amount", label: "পরিশোধিত (৳)", type: "number" },
+                              { name: "paid_date", label: "পরিশোধের তারিখ", type: "date" },
+                              { name: "is_paid", label: "পরিশোধিত?", type: "switch" },
+                            ]}
+                            transform={(v) => {
+                              const principal = Number(v.principal_due) || 0;
+                              const profit = Number(v.profit_due) || 0;
+                              const total = principal + profit + Number(i.insurance_due || 0);
+                              const paid = Number(v.paid_amount) || 0;
+                              const isPaid = Boolean(v.is_paid);
+                              return {
+                                due_date: v.due_date,
+                                principal_due: principal,
+                                profit_due: profit,
+                                total_due: total,
+                                paid_amount: paid,
+                                paid_date: v.paid_date === "" ? null : v.paid_date,
+                                is_paid: isPaid,
+                              };
+                            }}
+                            beforeSave={async (v) => {
+                              await syncInstallmentProfit(loan, i, {
+                                isPaid: Boolean(v.is_paid),
+                                profit: Number(v.profit_due) || 0,
+                                date: (v.paid_date as string) || (v.due_date as string),
+                              });
+                            }}
+                          />
+                          <AdminDeleteButton
+                            table="loan_installments"
+                            match={{ id: i.id }}
+                            invalidate={["loan_installments"]}
+                            label={`কিস্তি ${i.installment_no} — ৳${Number(i.total_due).toFixed(0)}`}
+                            description="এই কিস্তির সাথে যুক্ত ঋণের লাভ (আয়) এন্ট্রিও মুছে যাবে।"
+                            onDeleted={loadInst}
+                            successMessage="কিস্তি ডিলিট হয়েছে"
+                            preDelete={async () => { await removeInstallmentProfit(loan.id, i.installment_no); }}
+                          />
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -852,6 +952,40 @@ function LoanDetail({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** কিস্তির সাথে যুক্ত "ঋণের লাভ" আয় এন্ট্রি মুছে ফেলে */
+async function removeInstallmentProfit(loanId: string, installmentNo: number) {
+  const { data } = await supabase
+    .from("income_entries")
+    .select("id, remarks")
+    .eq("loan_id", loanId)
+    .eq("income_type", "loan_profit");
+  const ids = (data ?? [])
+    .filter((r) => (r.remarks ?? "").startsWith(`কিস্তি ${installmentNo} —`))
+    .map((r) => r.id);
+  if (ids.length) await supabase.from("income_entries").delete().in("id", ids);
+}
+
+/** সংশোধনের পর কিস্তির লাভ-আয় সমন্বয় করে (পরিশোধিত হলে বসে, নাহলে মুছে যায়) */
+async function syncInstallmentProfit(
+  loan: Loan,
+  i: Installment,
+  next: { isPaid: boolean; profit: number; date: string },
+) {
+  await removeInstallmentProfit(loan.id, i.installment_no);
+  if (next.isPaid && next.profit > 0) {
+    const { data: u } = await supabase.auth.getUser();
+    await supabase.from("income_entries").insert({
+      income_type: "loan_profit",
+      loan_id: loan.id,
+      member_id: loan.member_id ?? null,
+      amount: next.profit,
+      entry_date: next.date || new Date().toISOString().slice(0, 10),
+      remarks: `কিস্তি ${i.installment_no} — ঋণের লাভ`,
+      created_by: u.user?.id ?? null,
+    });
+  }
 }
 
 function Info({ label, value }: { label: string; value: string }) {
