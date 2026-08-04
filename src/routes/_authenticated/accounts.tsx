@@ -92,11 +92,9 @@ function AccountsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return accounts.filter((a) => {
       if (typeFilter !== "all" && a.account_type !== typeFilter) return false;
-      if (!q) return true;
-      return a.code.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
+      return matchesSearch(search, a.code, a.name);
     });
   }, [accounts, search, typeFilter]);
 
