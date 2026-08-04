@@ -17,6 +17,7 @@ import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } fr
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/historical")({
   head: () => ({
@@ -707,7 +708,7 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
               </SelectContent>
             </Select>
           </Field>
-          <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="তারিখ"><DateField max={today()} value={date} onChange={(v) => setDate(v)} /></Field>
           <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           {kind === "income" && (
             <Field label="সদস্য (ঐচ্ছিক)">

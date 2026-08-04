@@ -20,6 +20,7 @@ import {
 import { Lock, Unlock, Loader2, CalendarDays, Trash2, Calculator, ShieldCheck } from "lucide-react";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/closing")({
   head: () => ({ meta: [{ title: "হিসাব ক্লোজিং — বিদ্যানিধি ERP" }] }),
@@ -301,11 +302,11 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
           </div>
           <div>
             <Label>শুরুর তারিখ</Label>
-            <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+            <DateField value={start} onChange={(v) => setStart(v)} />
           </div>
           <div>
             <Label>শেষ তারিখ</Label>
-            <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+            <DateField value={end} onChange={(v) => setEnd(v)} />
           </div>
         </div>
         <div className="rounded-xl border border-sacred/30 bg-sacred/5 p-3 text-sm">

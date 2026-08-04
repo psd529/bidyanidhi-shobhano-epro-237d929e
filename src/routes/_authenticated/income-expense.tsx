@@ -18,6 +18,7 @@ import { Loader2, Plus, TrendingUp, TrendingDown } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toast } from "sonner";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/income-expense")({
   head: () => ({ meta: [{ title: "আয়/ব্যয় — বিদ্যানিধি ERP" }] }),
@@ -159,7 +160,7 @@ function IncomeForm({ onSaved }: { onSaved: () => void }) {
           </div>
           <div className="space-y-1.5">
             <Label>তারিখ</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateField value={date} onChange={(v) => setDate(v)} />
           </div>
           <div className="space-y-1.5">
             <Label>মন্তব্য</Label>
@@ -220,7 +221,7 @@ function ExpenseForm({ onSaved }: { onSaved: () => void }) {
           </div>
           <div className="space-y-1.5">
             <Label>তারিখ</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <DateField value={date} onChange={(v) => setDate(v)} />
           </div>
           <div className="space-y-1.5">
             <Label>প্রাপক</Label>

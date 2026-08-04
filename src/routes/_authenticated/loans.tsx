@@ -22,6 +22,7 @@ import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [{ title: "ঋণ ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -775,7 +776,7 @@ function LoanDetail({
                   </div>
                   <div>
                     <Label className="text-xs">তারিখ</Label>
-                    <Input type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} />
+                    <DateField value={advDate} onChange={(v) => setAdvDate(v)} />
                   </div>
                   <div className="flex items-end">
                     <Button onClick={payAdvance} disabled={busy || !advAmount} className="gap-1.5">

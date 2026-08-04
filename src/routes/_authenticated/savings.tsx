@@ -26,6 +26,7 @@ import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, Histo
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/savings")({
   head: () => ({ meta: [{ title: "সঞ্চয় ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -603,7 +604,7 @@ function SavingsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>খোলার তারিখ</Label>
-                <Input type="date" value={openedDate} onChange={(e) => setOpenedDate(e.target.value)} />
+                <DateField value={openedDate} onChange={(v) => setOpenedDate(v)} />
               </div>
               {productType !== "savings" && (
                 <div>
@@ -664,7 +665,7 @@ function SavingsPage() {
             )}
             <div>
               <Label>তারিখ</Label>
-              <Input type="date" value={txnDate} onChange={(e) => setTxnDate(e.target.value)} />
+              <DateField value={txnDate} onChange={(v) => setTxnDate(v)} />
             </div>
             <div>
               <Label>রেফারেন্স</Label>
@@ -733,7 +734,7 @@ function SavingsPage() {
             </div>
             <div>
               <Label>তারিখ</Label>
-              <Input type="date" value={intDate} onChange={(e) => setIntDate(e.target.value)} />
+              <DateField value={intDate} onChange={(v) => setIntDate(v)} />
             </div>
             <div>
               <Label>মন্তব্য</Label>

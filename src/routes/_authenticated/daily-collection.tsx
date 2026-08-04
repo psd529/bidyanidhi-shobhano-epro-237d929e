@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Info } from "lucide-react";
 import { toast } from "sonner";
 import { formatBDT, toBanglaNumber } from "@/lib/bangla";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/daily-collection")({
   head: () => ({ meta: [{ title: "দৈনিক আদায় — বিদ্যানিধি ERP" }] }),
@@ -231,7 +232,7 @@ function DailyCollectionPage() {
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
               <Label>তারিখ</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <DateField value={date} onChange={(v) => setDate(v)} />
             </div>
             <div className="space-y-1.5">
               <Label>সদস্য</Label>
