@@ -119,12 +119,16 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   return (
     <div className="min-h-screen bg-gradient-hero">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur-md lg:hidden">
-        <button onClick={() => setOpen(true)} className="rounded-md p-2 hover:bg-accent">
+      <div className="sticky top-0 z-40 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-border/60 bg-background/85 px-3 py-2 backdrop-blur-xl lg:hidden">
+        <button
+          onClick={() => setOpen(true)}
+          aria-label="মেনু"
+          className="rounded-xl p-2 transition-transform hover:bg-accent active:scale-95"
+        >
           <Menu className="h-5 w-5" />
         </button>
-        <p className="font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
-        <div className="flex items-center gap-2">
+        <p className="truncate text-center font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
           <OnlineStatus compact />
           <PendingSyncBadge />
         </div>
@@ -134,11 +138,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         {/* Sidebar */}
         <aside
           className={cn(
-            "fixed inset-y-0 left-0 z-50 w-72 shrink-0 transform border-r border-sidebar-border bg-sidebar transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+            "fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[18rem] shrink-0 transform border-r border-sidebar-border bg-sidebar shadow-elegant transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:translate-x-0 lg:shadow-none",
             open ? "translate-x-0" : "-translate-x-full",
             collapsed && "lg:hidden",
           )}
         >
+
 
           <div className="flex h-full flex-col">
             {/* Header */}
