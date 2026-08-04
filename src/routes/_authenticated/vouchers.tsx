@@ -105,13 +105,9 @@ function VouchersPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return vouchers.filter((v) => {
       if (typeFilter !== "all" && v.voucher_type !== typeFilter) return false;
-      if (!q) return true;
-      return v.voucher_no.toLowerCase().includes(q)
-        || (v.narration ?? "").toLowerCase().includes(q)
-        || (v.reference ?? "").toLowerCase().includes(q);
+      return matchesSearch(search, v.voucher_no, v.narration, v.reference);
     });
   }, [vouchers, search, typeFilter]);
 
