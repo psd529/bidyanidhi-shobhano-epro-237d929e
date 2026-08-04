@@ -347,7 +347,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">ঋণ বিতরণ</p>
-              <p className="font-mono font-bold text-purple-600">{formatBDT(computed.disbursed, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-purple-300">{formatBDT(computed.disbursed, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মূলধন প্রাপ্তি</p>

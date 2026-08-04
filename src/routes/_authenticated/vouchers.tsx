@@ -58,9 +58,9 @@ const typeLabel: Record<VoucherType, string> = {
 };
 const typeColor: Record<VoucherType, string> = {
   receipt: "bg-emerald-500/20 text-emerald-300",
-  payment: "bg-rose-500/20 text-rose-600",
+  payment: "bg-rose-500/20 text-rose-300",
   journal: "bg-blue-500/20 text-blue-300",
-  contra: "bg-purple-500/20 text-purple-600",
+  contra: "bg-purple-500/20 text-purple-300",
 };
 
 function VouchersPage() {

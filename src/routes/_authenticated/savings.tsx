@@ -70,7 +70,7 @@ const productLabel: Record<ProductType, string> = {
 const productColor: Record<ProductType, string> = {
   savings: "bg-emerald-500/20 text-emerald-300",
   dps: "bg-blue-500/20 text-blue-300",
-  fdr: "bg-purple-500/20 text-purple-700",
+  fdr: "bg-purple-500/20 text-purple-300",
 };
 
 const openSchema = z.object({
