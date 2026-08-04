@@ -44,6 +44,30 @@ const nav = [
 type Profile = { full_name: string | null };
 type Role = "admin" | "manager" | "cashier";
 
+// Module-level cache so navigating between modules doesn't refetch
+// profile/roles on every page mount (that caused the laggy feel).
+let identityCache: { profile: Profile | null; roles: Role[] } | null = null;
+let identityPromise: Promise<{ profile: Profile | null; roles: Role[] }> | null = null;
+
+async function loadIdentity() {
+  if (identityCache) return identityCache;
+  if (!identityPromise) {
+    identityPromise = (async () => {
+      const { data: userRes } = await supabase.auth.getUser();
+      if (!userRes.user) return { profile: null, roles: [] as Role[] };
+      const [p, r] = await Promise.all([
+        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
+        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
+      ]);
+      const result = { profile: p.data as Profile | null, roles: (r.data ?? []).map((x) => x.role as Role) };
+      identityCache = result;
+      return result;
+    })();
+  }
+  return identityPromise;
+}
+
+
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
