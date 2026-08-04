@@ -11,6 +11,8 @@ import {
   Shield, BookOpen, HandCoins, TrendingDown, RefreshCw, AlertTriangle, ArrowRight,
 } from "lucide-react";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
+import { OverdueEntranceAlert } from "@/components/OverdueEntranceAlert";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "ড্যাশবোর্ড — বিদ্যানিধি ERP" }] }),
@@ -145,8 +147,10 @@ function Dashboard() {
 
   return (
     <AppShell title="ড্যাশবোর্ড">
+      <OverdueEntranceAlert onAction={() => navigate({ to: "/daily-collection" })} />
       <div className="min-h-screen -mx-4 -my-6 px-4 py-6 sm:-mx-6 sm:px-6 sm:py-8 lg:-mx-8 lg:px-8 bg-[#0a0a0f] text-slate-100">
         <div className="mx-auto max-w-2xl lg:max-w-6xl space-y-5 lg:space-y-6">
+
           {/* Header */}
           <header className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -339,12 +343,17 @@ function QuickTile({
 }: { icon: React.ElementType; label: string; tone: keyof typeof TONES; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group flex flex-col items-center gap-1.5">
-      <div className={`grid h-14 w-full place-items-center rounded-xl border ${TONES[tone]} transition-transform group-active:scale-95 group-hover:-translate-y-0.5`}>
-        <Icon className="h-5 w-5" />
+      <div
+        className={`grid h-14 w-full place-items-center overflow-hidden rounded-xl border ${TONES[tone]} transition-all duration-300 ease-in-out group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-black/40 group-hover:brightness-125 group-active:scale-95`}
+      >
+        <Icon className="h-5 w-5 transition-all duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-125" />
       </div>
-      <span className="text-[10px] font-medium text-slate-300">{label}</span>
+      <span className="text-[10px] font-medium text-slate-300 transition-colors duration-300 ease-in-out group-hover:text-orange-300">
+        {label}
+      </span>
     </button>
   );
+
 }
 
 function FormulaRow({ label, value, tone, muted }: { label: string; value: number; tone: "in" | "out"; muted?: boolean }) {
