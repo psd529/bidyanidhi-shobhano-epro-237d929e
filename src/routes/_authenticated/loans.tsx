@@ -153,15 +153,9 @@ function LoansPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return loans.filter((l) => {
       if (statusFilter !== "all" && l.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        l.loan_no.toLowerCase().includes(q) ||
-        (l.members?.full_name ?? "").toLowerCase().includes(q) ||
-        (l.members?.member_no ?? "").toLowerCase().includes(q)
-      );
+      return matchesSearch(query, l.loan_no, l.members?.full_name, l.members?.member_no);
     });
   }, [loans, query, statusFilter]);
 
