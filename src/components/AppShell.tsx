@@ -105,6 +105,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
 
   const handleSignOut = async () => {
+    identityCache = null;
+    identityPromise = null;
     await supabase.auth.signOut();
     toast.success("লগআউট সম্পন্ন");
     navigate({ to: "/auth", replace: true });
@@ -300,15 +302,14 @@ export function PageHeader({
 }
 
 export function useUserRoles(): { roles: Role[]; isAdmin: boolean; isManager: boolean } {
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [roles, setRoles] = useState<Role[]>(identityCache?.roles ?? []);
   useEffect(() => {
-    (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-      setRoles((data ?? []).map((x) => x.role as Role));
-    })();
+    if (identityCache) return;
+    let alive = true;
+    loadIdentity().then((res) => { if (alive) setRoles(res.roles); });
+    return () => { alive = false; };
   }, []);
+
   return {
     roles,
     isAdmin: roles.includes("admin"),
