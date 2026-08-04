@@ -321,7 +321,7 @@ function Dashboard() {
 
 function StatBox({ label, value, bar, pct }: { label: string; value: string; bar: string; pct: number }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-[#12121a] p-3.5">
+    <div className="card-cinematic rounded-xl border border-white/5 bg-[#12121a] p-3.5">
       <p className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">{label}</p>
       <p className="mt-1 font-display text-lg font-bold text-slate-50">{value}</p>
       <div className="mt-2 h-1 rounded-full bg-card/5 overflow-hidden">
