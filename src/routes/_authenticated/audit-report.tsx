@@ -14,6 +14,7 @@ import { Loader2, FileCheck2, Printer } from "lucide-react";
 import { formatBDT } from "@/lib/bangla";
 import { toast } from "sonner";
 import { printReport } from "@/lib/reports";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/audit-report")({
   head: () => ({ meta: [{ title: "অডিট রিপোর্ট — বিদ্যানিধি ERP" }] }),
@@ -235,11 +236,11 @@ function AuditReportPage() {
         <CardContent className="grid gap-3 p-4 sm:grid-cols-4">
           <div>
             <Label>শুরু তারিখ</Label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <DateField value={from} onChange={(v) => setFrom(v)} />
           </div>
           <div>
             <Label>শেষ তারিখ</Label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <DateField value={to} onChange={(v) => setTo(v)} />
           </div>
           <div className="sm:col-span-2 flex items-end gap-2">
             <Button onClick={generate} disabled={loading} className="w-full">

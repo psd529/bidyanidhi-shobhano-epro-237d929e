@@ -22,6 +22,7 @@ import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { z } from "zod";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/loans")({
   head: () => ({ meta: [{ title: "ঋণ ব্যবস্থাপনা — বিদ্যানিধি ERP" }] }),
@@ -458,7 +459,7 @@ function LoanForm({
             <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
           </Field>
           <Field label="প্রথম কিস্তির তারিখ *">
-            <Input type="date" value={form.first_installment_date} onChange={(e) => setForm({ ...form, first_installment_date: e.target.value })} />
+            <DateField value={form.first_installment_date} onChange={(v) => setForm({ ...form, first_installment_date: v })} />
           </Field>
           <Field label="জামিনদারের নাম">
             <Input value={form.guarantor_name} onChange={(e) => setForm({ ...form, guarantor_name: e.target.value })} />
@@ -775,7 +776,7 @@ function LoanDetail({
                   </div>
                   <div>
                     <Label className="text-xs">তারিখ</Label>
-                    <Input type="date" value={advDate} onChange={(e) => setAdvDate(e.target.value)} />
+                    <DateField value={advDate} onChange={(v) => setAdvDate(v)} />
                   </div>
                   <div className="flex items-end">
                     <Button onClick={payAdvance} disabled={busy || !advAmount} className="gap-1.5">

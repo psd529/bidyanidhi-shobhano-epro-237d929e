@@ -22,6 +22,7 @@ import { Plus, Search, Receipt, Loader2, Trash2, Eye } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
+import { DateField } from "@/components/DateField";
 
 export const Route = createFileRoute("/_authenticated/vouchers")({
   head: () => ({ meta: [{ title: "ভাউচার — বিদ্যানিধি ERP" }] }),
@@ -333,7 +334,7 @@ function VouchersPage() {
               </div>
               <div>
                 <Label>তারিখ</Label>
-                <Input type="date" value={vDate} onChange={(e) => setVDate(e.target.value)} />
+                <DateField value={vDate} onChange={(v) => setVDate(v)} />
               </div>
               <div>
                 <Label>রেফারেন্স</Label>
