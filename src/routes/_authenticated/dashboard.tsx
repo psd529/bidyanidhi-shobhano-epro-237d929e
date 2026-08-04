@@ -170,7 +170,7 @@ function Dashboard() {
           {/* Hero: Cash card (click to open formula) */}
           <button
             onClick={() => setCashOpen(true)}
-            className="group relative w-full overflow-hidden rounded-2xl border border-white/5 bg-gradient-to-br from-[#1f1147] via-[#2a1656] to-[#3a1a3f] p-5 text-left shadow-2xl transition-all hover:border-orange-400/30"
+            className="card-cinematic group relative w-full rounded-2xl border border-white/5 bg-gradient-to-br from-[#1f1147] via-[#2a1656] to-[#3a1a3f] p-5 text-left shadow-2xl hover:border-orange-400/30"
           >
             <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-orange-500/20 blur-3xl" />
             <div className="absolute -left-6 -bottom-10 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-3xl" />
@@ -230,7 +230,7 @@ function Dashboard() {
           {stats.overdueCount > 0 && (
             <button
               onClick={() => navigate({ to: "/loans" })}
-              className="w-full flex items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3.5 text-left transition-all hover:bg-orange-500/15"
+              className="card-cinematic w-full flex items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3.5 text-left hover:bg-orange-500/15"
             >
               <div className="h-10 w-10 shrink-0 grid place-items-center rounded-lg bg-orange-500/20 text-orange-300">
                 <AlertTriangle className="h-5 w-5" />
@@ -321,7 +321,7 @@ function Dashboard() {
 
 function StatBox({ label, value, bar, pct }: { label: string; value: string; bar: string; pct: number }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-[#12121a] p-3.5">
+    <div className="card-cinematic rounded-xl border border-white/5 bg-[#12121a] p-3.5">
       <p className="text-[10px] uppercase tracking-wider text-slate-400 font-medium">{label}</p>
       <p className="mt-1 font-display text-lg font-bold text-slate-50">{value}</p>
       <div className="mt-2 h-1 rounded-full bg-card/5 overflow-hidden">
@@ -344,7 +344,7 @@ function QuickTile({
   return (
     <button onClick={onClick} className="group flex flex-col items-center gap-1.5">
       <div
-        className={`grid h-14 w-full place-items-center overflow-hidden rounded-xl border ${TONES[tone]} transition-all duration-300 ease-in-out group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-black/40 group-hover:brightness-125 group-active:scale-95`}
+        className={`card-cinematic grid h-14 w-full place-items-center rounded-xl border ${TONES[tone]} group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-black/40 group-hover:brightness-125 group-active:scale-95`}
       >
         <Icon className="h-5 w-5 transition-all duration-300 ease-in-out group-hover:-translate-y-0.5 group-hover:scale-125" />
       </div>

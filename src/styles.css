@@ -213,11 +213,18 @@
 @utility premium-card {
   position: relative;
   border-radius: 1.25rem;
+  overflow: hidden;
   background:
     linear-gradient(180deg, color-mix(in oklab, var(--color-card) 96%, white 4%) 0%, var(--color-card) 100%);
   border: 1px solid color-mix(in oklab, var(--color-border) 90%, transparent);
   box-shadow: var(--shadow-card);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  transform: translateZ(0);
+  will-change: transform;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.45s ease,
+    filter 0.45s ease;
 
   &::before {
     content: "";
@@ -232,18 +239,115 @@
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.45s ease;
+    z-index: 1;
+  }
+
+  /* cinematic light sweep — feels like a video frame passing across the card */
+  &::after {
+    content: "";
+    position: absolute;
+    top: -60%;
+    bottom: -60%;
+    left: -75%;
+    width: 45%;
+    pointer-events: none;
+    z-index: 1;
+    transform: translateX(0) rotate(12deg);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, white 12%, transparent) 45%,
+      color-mix(in oklab, white 22%, transparent) 55%,
+      transparent 100%
+    );
+    opacity: 0;
+    transition: opacity 0.2s ease;
   }
 
   &:hover {
-    transform: translateY(-3px);
+    transform: translateY(-4px) scale(1.012);
     box-shadow: var(--shadow-elegant);
+    filter: saturate(1.06) brightness(1.03);
   }
 
   &:hover::before {
-    opacity: 0.55;
+    opacity: 0.6;
+  }
+
+  &:hover::after {
+    opacity: 1;
+    animation: card-sheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  &:active {
+    transform: translateY(-1px) scale(0.997);
+    transition-duration: 0.15s;
   }
 }
+
+@keyframes card-sheen {
+  from {
+    transform: translateX(0) rotate(12deg);
+  }
+  to {
+    transform: translateX(420%) rotate(12deg);
+  }
+}
+
+/* Reusable cinematic hover for non-Card surfaces (tiles, list rows, stat boxes) */
+@utility card-cinematic {
+  position: relative;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.45s ease,
+    filter 0.45s ease;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -60%;
+    bottom: -60%;
+    left: -75%;
+    width: 45%;
+    pointer-events: none;
+    transform: translateX(0) rotate(12deg);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, white 12%, transparent) 45%,
+      color-mix(in oklab, white 20%, transparent) 55%,
+      transparent 100%
+    );
+    opacity: 0;
+  }
+
+  &:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: var(--shadow-elegant);
+    filter: saturate(1.06) brightness(1.04);
+  }
+
+  &:hover::after {
+    opacity: 1;
+    animation: card-sheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-card,
+  .card-cinematic {
+    transition-duration: 0.01ms;
+  }
+  .premium-card::after,
+  .card-cinematic::after {
+    display: none;
+  }
+}
+
 
 @utility gradient-btn {
   background: var(--gradient-primary);
