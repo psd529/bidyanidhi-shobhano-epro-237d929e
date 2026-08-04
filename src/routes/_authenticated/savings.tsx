@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/tabs";
 import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History, Percent } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
+import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import { DateField } from "@/components/DateField";
@@ -92,6 +93,23 @@ const txnSchema = z.object({
   remarks: z.string().optional(),
 });
 
+
+/** অ্যাকাউন্টের সব লেনদেন ধারাবাহিকভাবে পুনঃগণনা করে ব্যালেন্স ঠিক করে */
+async function recalcAccountBalances(accountId: string) {
+  const { data } = await supabase
+    .from("savings_transactions")
+    .select("id, txn_type, amount, txn_date, created_at")
+    .eq("account_id", accountId)
+    .order("txn_date", { ascending: true })
+    .order("created_at", { ascending: true });
+  let bal = 0;
+  for (const t of (data ?? []) as { id: string; txn_type: TxnType; amount: number }[]) {
+    bal += (t.txn_type === "withdrawal" ? -1 : 1) * Number(t.amount);
+    await supabase.from("savings_transactions").update({ balance_after: bal }).eq("id", t.id);
+  }
+  await supabase.from("savings_accounts").update({ balance: bal }).eq("id", accountId);
+  return bal;
+}
 
 function SavingsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -533,6 +551,37 @@ function SavingsPage() {
                           <Button size="sm" variant="ghost" onClick={() => openHistory(a)}>
                             <History className="h-3.5 w-3.5" />
                           </Button>
+                          <AdminEditButton
+                            table="savings_accounts"
+                            match={{ id: a.id }}
+                            invalidate={["savings_accounts"]}
+                            title={`অ্যাকাউন্ট সংশোধন — ${a.account_no}`}
+                            onSaved={loadAll}
+                            values={{
+                              account_no: a.account_no,
+                              product_type: a.product_type,
+                              interest_rate: Number(a.interest_rate),
+                              opened_date: a.opened_date,
+                              monthly_installment: a.monthly_installment ?? "",
+                              tenure_months: a.tenure_months ?? "",
+                              principal: a.principal ?? "",
+                              is_active: a.is_active,
+                            }}
+                            fields={[
+                              { name: "account_no", label: "অ্যাকাউন্ট নং" },
+                              { name: "product_type", label: "ধরন", type: "select", options: [
+                                { value: "savings", label: "সঞ্চয়" },
+                                { value: "dps", label: "ডিপিএস" },
+                                { value: "fdr", label: "এফডিআর" },
+                              ] },
+                              { name: "interest_rate", label: "সুদের হার %", type: "number" },
+                              { name: "opened_date", label: "খোলার তারিখ", type: "date" },
+                              { name: "monthly_installment", label: "মাসিক কিস্তি (ডিপিএস)", type: "number" },
+                              { name: "tenure_months", label: "মেয়াদ (মাস)", type: "number", step: "1" },
+                              { name: "principal", label: "এফডিআর মূলধন", type: "number" },
+                              { name: "is_active", label: "সক্রিয়?", type: "switch" },
+                            ]}
+                          />
                           <AdminDeleteButton
                             table="savings_accounts"
                             match={{ id: a.id }}
@@ -792,6 +841,40 @@ function SavingsPage() {
                         <TableCell className="text-right">{formatBDT(Number(t.balance_after))}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">{t.reference ?? "—"}</TableCell>
                         <TableCell className="p-1">
+                          <div className="flex justify-end gap-0.5">
+                          <AdminEditButton
+                            table="savings_transactions"
+                            match={{ id: t.id }}
+                            invalidate={["savings_transactions", "savings_accounts"]}
+                            title="লেনদেন সংশোধন"
+                            description="সংশোধনের পর অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
+                            values={{
+                              txn_type: t.txn_type,
+                              amount: Number(t.amount),
+                              txn_date: t.txn_date,
+                              reference: t.reference ?? "",
+                              remarks: t.remarks ?? "",
+                            }}
+                            fields={[
+                              { name: "txn_type", label: "ধরন", type: "select", options: [
+                                { value: "deposit", label: "জমা" },
+                                { value: "withdrawal", label: "উত্তোলন" },
+                                { value: "interest", label: "সুদ" },
+                                { value: "adjustment", label: "সমন্বয়" },
+                              ] },
+                              { name: "amount", label: "পরিমাণ (৳)", type: "number" },
+                              { name: "txn_date", label: "তারিখ", type: "date" },
+                              { name: "reference", label: "রেফারেন্স" },
+                              { name: "remarks", label: "মন্তব্য", type: "textarea", full: true },
+                            ]}
+                            onSaved={async () => {
+                              if (historyFor) {
+                                await recalcAccountBalances(historyFor.id);
+                                await openHistory(historyFor);
+                                loadAll();
+                              }
+                            }}
+                          />
                           <AdminDeleteButton
                             table="savings_transactions"
                             match={{ id: t.id }}
@@ -800,21 +883,14 @@ function SavingsPage() {
                             description="এই লেনদেন মুছে অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
                             onDeleted={async () => {
                               if (historyFor) {
-                                const { data: remaining } = await supabase
-                                  .from("savings_transactions")
-                                  .select("txn_type, amount, balance_after, txn_date, created_at")
-                                  .eq("account_id", historyFor.id)
-                                  .order("txn_date", { ascending: false })
-                                  .order("created_at", { ascending: false });
-                                const rows = (remaining ?? []) as { txn_type: TxnType; amount: number; balance_after: number }[];
-                                const newBal = rows.length > 0 ? Number(rows[0].balance_after) : 0;
-                                await supabase.from("savings_accounts").update({ balance: newBal }).eq("id", historyFor.id);
+                                await recalcAccountBalances(historyFor.id);
                                 await openHistory(historyFor);
                                 loadAll();
                               }
                             }}
                             successMessage="লেনদেন ডিলিট হয়েছে ও ব্যালেন্স হালনাগাদ হয়েছে"
                           />
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
