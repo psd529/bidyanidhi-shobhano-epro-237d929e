@@ -71,8 +71,8 @@ async function loadIdentity() {
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(identityCache?.profile ?? null);
+  const [roles, setRoles] = useState<Role[]>(identityCache?.roles ?? []);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const { active: historicalMode } = useHistoricalMode();
@@ -89,19 +89,20 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
     });
   };
 
-
   useEffect(() => {
-    (async () => {
-      const { data: userRes } = await supabase.auth.getUser();
-      if (!userRes.user) return;
-      const [p, r] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
-      ]);
-      setProfile(p.data);
-      setRoles((r.data ?? []).map((x) => x.role as Role));
-    })();
+    if (identityCache) return;
+    let alive = true;
+    loadIdentity().then((res) => {
+      if (!alive) return;
+      setProfile(res.profile);
+      setRoles(res.roles);
+    });
+    return () => { alive = false; };
   }, []);
+
+  // Close the mobile drawer whenever the route changes
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
