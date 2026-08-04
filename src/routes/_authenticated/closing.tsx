@@ -132,7 +132,7 @@ function ClosingPage() {
                     <TableCell className="text-right font-mono text-xs">
                       ৳ {toBanglaNumber(Number(r.opening_cash).toFixed(0))}
                     </TableCell>
-                    <TableCell className="text-right font-mono text-xs text-emerald-600">
+                    <TableCell className="text-right font-mono text-xs text-emerald-300">
                       ৳ {toBanglaNumber(Number(r.total_income).toFixed(0))}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs text-destructive">
@@ -143,7 +143,7 @@ function ClosingPage() {
                     </TableCell>
                     <TableCell>
                       {r.is_locked
-                        ? <Badge className="gap-1 bg-amber-500/20 text-amber-700"><Lock className="h-3 w-3" /> লকড</Badge>
+                        ? <Badge className="gap-1 bg-amber-500/20 text-amber-300"><Lock className="h-3 w-3" /> লকড</Badge>
                         : <Badge variant="secondary" className="gap-1"><Unlock className="h-3 w-3" /> ওপেন</Badge>}
                     </TableCell>
                     {isAdmin && (
@@ -323,15 +323,15 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
           <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট আয়</p>
-              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.income, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-emerald-300">{formatBDT(computed.income, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">বীমা আয় (অটো)</p>
-              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.insuranceIn, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-emerald-300">{formatBDT(computed.insuranceIn, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মোট আদায়</p>
-              <p className="font-mono font-bold text-blue-600">{formatBDT(computed.collection, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-blue-300">{formatBDT(computed.collection, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">ঋণের লাভ (কিস্তির মধ্যে)</p>
@@ -347,15 +347,15 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">ঋণ বিতরণ</p>
-              <p className="font-mono font-bold text-purple-600">{formatBDT(computed.disbursed, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-purple-300">{formatBDT(computed.disbursed, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">মূলধন প্রাপ্তি</p>
-              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.capitalIn, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-emerald-300">{formatBDT(computed.capitalIn, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">বহিঃঋণ প্রাপ্তি</p>
-              <p className="font-mono font-bold text-emerald-600">{formatBDT(computed.extLoanIn, { decimals: 0 })}</p>
+              <p className="font-mono font-bold text-emerald-300">{formatBDT(computed.extLoanIn, { decimals: 0 })}</p>
             </div>
             <div className="rounded-lg border p-2">
               <p className="text-[10px] text-muted-foreground">বহিঃঋণ পরিশোধ</p>

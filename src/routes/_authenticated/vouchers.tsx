@@ -57,10 +57,10 @@ const typeLabel: Record<VoucherType, string> = {
   receipt: "রসিদ", payment: "পেমেন্ট", journal: "জার্নাল", contra: "কন্ট্রা",
 };
 const typeColor: Record<VoucherType, string> = {
-  receipt: "bg-emerald-500/20 text-emerald-600",
-  payment: "bg-rose-500/20 text-rose-600",
-  journal: "bg-blue-500/20 text-blue-600",
-  contra: "bg-purple-500/20 text-purple-600",
+  receipt: "bg-emerald-500/20 text-emerald-300",
+  payment: "bg-rose-500/20 text-rose-300",
+  journal: "bg-blue-500/20 text-blue-300",
+  contra: "bg-purple-500/20 text-purple-300",
 };
 
 function VouchersPage() {
@@ -220,7 +220,7 @@ function VouchersPage() {
       />
 
       {accounts.length < 2 && (
-        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-400">
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-300 dark:text-amber-400">
           ভাউচার তৈরির আগে হিসাব খাত পেজে অন্তত ২টি সক্রিয় খাত যোগ করুন।
         </div>
       )}

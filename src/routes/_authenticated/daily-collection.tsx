@@ -196,7 +196,7 @@ function DailyCollectionPage() {
       />
 
       {/* Info banner */}
-      <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-blue-900 dark:text-blue-200">
+      <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-blue-300 dark:text-blue-200">
         <div className="flex items-start gap-2">
           <Info className="mt-0.5 h-4 w-4 shrink-0" />
           <div>

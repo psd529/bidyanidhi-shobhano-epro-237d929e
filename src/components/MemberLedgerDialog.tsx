@@ -288,10 +288,10 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
 
 function SumBox({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone: "emerald" | "blue" | "amber" | "purple" }) {
   const cls: Record<string, string> = {
-    emerald: "border-emerald-500/30 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300",
-    blue: "border-blue-500/30 bg-blue-500/5 text-blue-700 dark:text-blue-300",
-    amber: "border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300",
-    purple: "border-purple-500/30 bg-purple-500/5 text-purple-700 dark:text-purple-300",
+    emerald: "border-emerald-500/30 bg-emerald-500/5 text-emerald-300 dark:text-emerald-300",
+    blue: "border-blue-500/30 bg-blue-500/5 text-blue-300 dark:text-blue-300",
+    amber: "border-amber-500/30 bg-amber-500/5 text-amber-300 dark:text-amber-300",
+    purple: "border-purple-500/30 bg-purple-500/5 text-purple-300 dark:text-purple-300",
   };
   return (
     <div className={`rounded-lg border p-3 ${cls[tone]}`}>

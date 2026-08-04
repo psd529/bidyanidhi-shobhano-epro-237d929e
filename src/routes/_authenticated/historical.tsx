@@ -185,7 +185,7 @@ function HistoricalPage() {
               </div>
 
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
-                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
+                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
                 মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
                 হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
               </div>
@@ -748,7 +748,7 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
           <div className="divide-y divide-border/60">
             {(entries.data ?? []).map((r) => (
               <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
-                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-600" : "text-destructive"}>
+                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
                   {r.kind === "income" ? "আয়" : "ব্যয়"}
                 </Badge>
                 <div className="min-w-0 flex-1">

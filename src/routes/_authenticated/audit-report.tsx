@@ -302,7 +302,7 @@ function AuditReportPage() {
               <h3 className="mb-3 font-display text-lg font-bold text-sacred">উদ্বৃত্তপত্র (দু'দিক সমান)</h3>
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <div className="mb-2 font-semibold text-emerald-700">সম্পত্তি</div>
+                  <div className="mb-2 font-semibold text-emerald-300">সম্পত্তি</div>
                   <div className="flex justify-between border-b py-1"><span>হাতে নগদ</span><span>{formatBDT(report.cashByIdentity)}</span></div>
                   <div className="flex justify-between border-b py-1"><span>বকেয়া ঋণ</span><span>{formatBDT(report.loansReceivable)}</span></div>
                   <div className="mt-2 flex justify-between border-t-2 py-1 font-bold">
@@ -310,7 +310,7 @@ function AuditReportPage() {
                   </div>
                 </div>
                 <div>
-                  <div className="mb-2 font-semibold text-blue-700">দায় ও তহবিল</div>
+                  <div className="mb-2 font-semibold text-blue-300">দায় ও তহবিল</div>
                   <div className="flex justify-between border-b py-1"><span>সদস্য সঞ্চয়</span><span>{formatBDT(report.memberSavingsBalance)}</span></div>
                   <div className="flex justify-between border-b py-1"><span>সদস্য ডিপিএস</span><span>{formatBDT(report.memberDPSBalance)}</span></div>
                   <div className="flex justify-between border-b py-1"><span>সদস্য এফডিআর</span><span>{formatBDT(report.memberFDRBalance)}</span></div>
@@ -349,7 +349,7 @@ function AuditReportPage() {
                 </div>
                 <div className="rounded-lg border p-3">
                   <p className="text-xs text-muted-foreground">পার্থক্য (অডিটে ব্যাখ্যাযোগ্য)</p>
-                  <p className={`mt-1 font-display text-xl font-bold ${Math.abs(cashDiff) < 1 ? "text-emerald-600" : "text-amber-600"}`}>
+                  <p className={`mt-1 font-display text-xl font-bold ${Math.abs(cashDiff) < 1 ? "text-emerald-300" : "text-amber-300"}`}>
                     {formatBDT(cashDiff)}
                   </p>
                 </div>

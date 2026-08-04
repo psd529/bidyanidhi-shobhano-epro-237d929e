@@ -112,7 +112,7 @@ const statusMeta: Record<LoanStatus, { label: string; className: string }> = {
   pending: { label: "অপেক্ষমাণ", className: "bg-muted text-foreground" },
   approved: { label: "অনুমোদিত", className: "bg-sacred/20 text-sacred" },
   active: { label: "বিতরণকৃত", className: "bg-primary/20 text-primary" },
-  closed: { label: "পরিশোধিত", className: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300" },
+  closed: { label: "পরিশোধিত", className: "bg-emerald-500/20 text-emerald-300 dark:text-emerald-300" },
   defaulted: { label: "খেলাপি", className: "bg-destructive/20 text-destructive" },
 };
 
@@ -778,7 +778,7 @@ function LoanDetail({
                 <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
                   <div className="mb-2 flex items-center justify-between text-xs font-semibold">
                     <span>ঋণ পরিশোধ অগ্রগতি (মূলধন + ১২% মুনাফা)</span>
-                    <span className="text-emerald-700 dark:text-emerald-300">{toBanglaNumber(pct.toFixed(1))}%</span>
+                    <span className="text-emerald-300 dark:text-emerald-300">{toBanglaNumber(pct.toFixed(1))}%</span>
                   </div>
                   <div className="mb-3 h-2 overflow-hidden rounded-full bg-muted">
                     <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
@@ -790,7 +790,7 @@ function LoanDetail({
                     </div>
                     <div className="rounded bg-background/60 p-2">
                       <div className="text-muted-foreground">আদায়কৃত (মূল+মুনাফা)</div>
-                      <div className="font-mono font-bold text-emerald-600">৳ {toBanglaNumber(totalPaid.toFixed(0))}</div>
+                      <div className="font-mono font-bold text-emerald-300">৳ {toBanglaNumber(totalPaid.toFixed(0))}</div>
                       <div className="mt-0.5 text-[10px] text-muted-foreground">মূল ৳{toBanglaNumber(paidPrincipal.toFixed(0))} + মুনাফা ৳{toBanglaNumber(paidProfit.toFixed(0))}</div>
                     </div>
                     <div className="rounded bg-background/60 p-2">
@@ -809,7 +809,7 @@ function LoanDetail({
             {/* অগ্রিম কিস্তি */}
             {isManager && loan.status === "active" && inst.some((i) => !i.is_paid) && (
               <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3">
-                <div className="mb-2 text-sm font-semibold text-blue-700 dark:text-blue-300">অগ্রিম কিস্তি জমা</div>
+                <div className="mb-2 text-sm font-semibold text-blue-300 dark:text-blue-300">অগ্রিম কিস্তি জমা</div>
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <div>
                     <Label className="text-xs">পরিমাণ (৳)</Label>
@@ -835,7 +835,7 @@ function LoanDetail({
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
               <div className="text-xs text-muted-foreground">
-                আদায়: <span className="font-mono font-bold text-emerald-600">৳ {toBanglaNumber(totalPaid.toFixed(0))}</span>
+                আদায়: <span className="font-mono font-bold text-emerald-300">৳ {toBanglaNumber(totalPaid.toFixed(0))}</span>
                 {" / "}
                 <span className="font-mono">৳ {toBanglaNumber(totalDue.toFixed(0))}</span>
               </div>
@@ -865,7 +865,7 @@ function LoanDetail({
                       <TableCell className="text-right font-mono text-sm font-semibold">৳ {toBanglaNumber(Number(i.total_due).toFixed(0))}</TableCell>
                       <TableCell>
                         {i.is_paid ? (
-                          <Badge className="bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">পরিশোধিত</Badge>
+                          <Badge className="bg-emerald-500/20 text-emerald-300 dark:text-emerald-300">পরিশোধিত</Badge>
                         ) : new Date(i.due_date) < new Date() ? (
                           <Badge className="bg-destructive/20 text-destructive">বকেয়া</Badge>
                         ) : (

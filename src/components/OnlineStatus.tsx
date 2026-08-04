@@ -22,8 +22,8 @@ export function OnlineStatus({ compact = false }: { compact?: boolean }) {
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium",
         online
-          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 dark:text-emerald-300"
+          : "border-amber-500/40 bg-amber-500/10 text-amber-300 dark:text-amber-300",
       )}
       title={online ? "ইন্টারনেট সংযুক্ত — সরাসরি সার্ভারে সংরক্ষণ" : "অফলাইন — লোকাল কিউতে জমা, নেট এলে অটো সিঙ্ক"}
     >

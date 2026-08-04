@@ -5,17 +5,17 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * বিদ্যানিধি ERP — Design System
- * Warm, spiritual palette (saffron/gold + deep indigo) with premium Bengali typography.
- * All colors in oklch. Never hardcode colors in components.
+ * বিদ্যানিধি ERP — Design System (Premium Dark)
+ * Deep navy/slate surfaces + orange→pink→purple gradient accent.
+ * All colors are semantic tokens in oklch. Never hardcode colors in components.
  */
 
 @theme inline {
   --font-sans: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
   --font-display: "Noto Serif Bengali", "Hind Siliguri", serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
@@ -55,103 +55,83 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --gradient-sacred: linear-gradient(135deg, oklch(0.72 0.18 55) 0%, oklch(0.62 0.20 30) 100%);
-  --gradient-hero: linear-gradient(180deg, oklch(0.98 0.02 80) 0%, oklch(0.95 0.04 70) 100%);
-  --shadow-elegant: 0 10px 40px -12px oklch(0.35 0.15 45 / 0.25);
-  --shadow-card: 0 2px 12px -4px oklch(0.35 0.10 45 / 0.12);
+  --gradient-primary: linear-gradient(90deg, #ff7a18 0%, #ff3cac 50%, #7b61ff 100%);
+  --gradient-sacred: linear-gradient(135deg, #ff7a18 0%, #ff3cac 55%, #7b61ff 100%);
+  --gradient-hero: radial-gradient(1200px 600px at 15% -10%, oklch(0.45 0.18 20 / 0.22), transparent 60%),
+    radial-gradient(1000px 600px at 90% 0%, oklch(0.45 0.20 300 / 0.20), transparent 60%),
+    linear-gradient(180deg, hsl(222 50% 4%) 0%, hsl(222 47% 7%) 100%);
+  --shadow-elegant: 0 24px 60px -24px rgb(0 0 0 / 0.75), 0 0 40px -22px rgb(255 60 172 / 0.45);
+  --shadow-card: 0 12px 34px -18px rgb(0 0 0 / 0.7);
+  --shadow-glow: 0 0 0 1px rgb(255 122 24 / 0.18), 0 22px 50px -20px rgb(123 97 255 / 0.5);
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1.125rem;
 
-  /* Warm parchment background, deep ink foreground */
-  --background: oklch(0.985 0.012 85);
-  --foreground: oklch(0.22 0.04 260);
+  --background: hsl(222 50% 4%);
+  --foreground: hsl(222 100% 96%);
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.04 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.04 260);
+  --card: hsl(222 45% 8%);
+  --card-foreground: hsl(222 100% 96%);
+  --popover: hsl(222 47% 7%);
+  --popover-foreground: hsl(222 100% 96%);
 
-  /* Deep indigo primary (রাজকীয় নীল) */
-  --primary: oklch(0.32 0.12 265);
-  --primary-foreground: oklch(0.99 0.01 85);
+  --primary: oklch(0.72 0.19 35);
+  --primary-foreground: oklch(0.16 0.03 265);
 
-  /* Saffron/marigold secondary (কেশরিয়া) */
-  --secondary: oklch(0.95 0.05 75);
-  --secondary-foreground: oklch(0.32 0.12 265);
+  --secondary: hsl(222 40% 13%);
+  --secondary-foreground: hsl(222 100% 96%);
 
-  --muted: oklch(0.96 0.015 80);
-  --muted-foreground: oklch(0.50 0.03 260);
+  --muted: hsl(222 38% 12%);
+  --muted-foreground: hsl(220 22% 68%);
 
-  --accent: oklch(0.92 0.08 70);
-  --accent-foreground: oklch(0.30 0.10 45);
+  --accent: hsl(222 40% 15%);
+  --accent-foreground: hsl(222 100% 96%);
 
-  /* Sacred gold — for the "শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ" line */
-  --sacred: oklch(0.62 0.18 45);
-  --sacred-foreground: oklch(0.99 0.01 85);
+  --sacred: oklch(0.76 0.17 45);
+  --sacred-foreground: oklch(0.16 0.03 265);
 
-  --destructive: oklch(0.58 0.24 27);
-  --destructive-foreground: oklch(0.99 0.01 85);
-  --success: oklch(0.62 0.15 145);
-  --success-foreground: oklch(0.99 0.01 85);
-  --warning: oklch(0.75 0.15 75);
-  --warning-foreground: oklch(0.25 0.05 45);
+  --destructive: oklch(0.62 0.23 22);
+  --destructive-foreground: oklch(0.98 0.01 85);
+  --success: oklch(0.72 0.16 155);
+  --success-foreground: oklch(0.16 0.03 265);
+  --warning: oklch(0.80 0.15 80);
+  --warning-foreground: oklch(0.16 0.03 265);
 
-  --border: oklch(0.90 0.02 75);
-  --input: oklch(0.92 0.015 75);
-  --ring: oklch(0.62 0.18 45);
+  --border: hsl(222 32% 18%);
+  --input: hsl(222 34% 15%);
+  --ring: oklch(0.70 0.19 330);
 
-  --sidebar: oklch(0.28 0.08 265);
-  --sidebar-foreground: oklch(0.96 0.02 80);
-  --sidebar-primary: oklch(0.62 0.18 45);
-  --sidebar-primary-foreground: oklch(0.99 0.01 85);
-  --sidebar-accent: oklch(0.34 0.10 265);
-  --sidebar-accent-foreground: oklch(0.96 0.02 80);
-  --sidebar-border: oklch(0.36 0.08 265);
-  --sidebar-ring: oklch(0.62 0.18 45);
+  --sidebar: hsl(222 47% 6%);
+  --sidebar-foreground: hsl(222 100% 96%);
+  --sidebar-primary: oklch(0.72 0.19 35);
+  --sidebar-primary-foreground: oklch(0.16 0.03 265);
+  --sidebar-accent: hsl(222 40% 13%);
+  --sidebar-accent-foreground: hsl(222 100% 96%);
+  --sidebar-border: hsl(222 32% 16%);
+  --sidebar-ring: oklch(0.70 0.19 330);
 }
 
 .dark {
-  --background: oklch(0.16 0.03 260);
-  --foreground: oklch(0.96 0.02 80);
-  --card: oklch(0.22 0.04 260);
-  --card-foreground: oklch(0.96 0.02 80);
-  --popover: oklch(0.22 0.04 260);
-  --popover-foreground: oklch(0.96 0.02 80);
-
-  --primary: oklch(0.72 0.16 55);
-  --primary-foreground: oklch(0.18 0.04 260);
-
-  --secondary: oklch(0.28 0.06 265);
-  --secondary-foreground: oklch(0.96 0.02 80);
-  --muted: oklch(0.26 0.04 265);
-  --muted-foreground: oklch(0.72 0.03 80);
-  --accent: oklch(0.32 0.08 55);
-  --accent-foreground: oklch(0.96 0.02 80);
-
-  --sacred: oklch(0.75 0.17 55);
-  --sacred-foreground: oklch(0.18 0.04 260);
-
-  --destructive: oklch(0.65 0.22 25);
-  --destructive-foreground: oklch(0.99 0.01 85);
-  --success: oklch(0.70 0.15 145);
-  --success-foreground: oklch(0.18 0.04 260);
-  --warning: oklch(0.78 0.15 75);
-  --warning-foreground: oklch(0.18 0.04 260);
-
-  --border: oklch(0.30 0.04 265);
-  --input: oklch(0.28 0.04 265);
-  --ring: oklch(0.72 0.16 55);
-
-  --sidebar: oklch(0.14 0.03 260);
-  --sidebar-foreground: oklch(0.96 0.02 80);
-  --sidebar-primary: oklch(0.72 0.16 55);
-  --sidebar-primary-foreground: oklch(0.18 0.04 260);
-  --sidebar-accent: oklch(0.22 0.05 265);
-  --sidebar-accent-foreground: oklch(0.96 0.02 80);
-  --sidebar-border: oklch(0.26 0.04 265);
-  --sidebar-ring: oklch(0.72 0.16 55);
+  --background: hsl(222 50% 4%);
+  --foreground: hsl(222 100% 96%);
+  --card: hsl(222 45% 8%);
+  --card-foreground: hsl(222 100% 96%);
+  --popover: hsl(222 47% 7%);
+  --popover-foreground: hsl(222 100% 96%);
+  --primary: oklch(0.72 0.19 35);
+  --primary-foreground: oklch(0.16 0.03 265);
+  --secondary: hsl(222 40% 13%);
+  --secondary-foreground: hsl(222 100% 96%);
+  --muted: hsl(222 38% 12%);
+  --muted-foreground: hsl(220 22% 68%);
+  --accent: hsl(222 40% 15%);
+  --accent-foreground: hsl(222 100% 96%);
+  --sacred: oklch(0.76 0.17 45);
+  --sacred-foreground: oklch(0.16 0.03 265);
+  --border: hsl(222 32% 18%);
+  --input: hsl(222 34% 15%);
+  --ring: oklch(0.70 0.19 330);
 }
 
 @layer base {
@@ -161,10 +141,14 @@
 
   html {
     font-family: var(--font-sans);
+    color-scheme: dark;
   }
 
   body {
     background-color: var(--color-background);
+    background-image: radial-gradient(900px 520px at 12% -8%, rgb(255 122 24 / 0.10), transparent 60%),
+      radial-gradient(900px 520px at 88% -6%, rgb(123 97 255 / 0.12), transparent 60%);
+    background-attachment: fixed;
     color: var(--color-foreground);
     font-feature-settings: "kern", "liga";
     -webkit-font-smoothing: antialiased;
@@ -174,10 +158,36 @@
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
+
+  /* Inputs / selects / textareas — soft dark surfaces */
+  input, textarea, select {
+    color-scheme: dark;
+  }
+
+  table thead th {
+    color: var(--color-muted-foreground);
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--color-border) 80%, transparent);
+    border-radius: 999px;
+  }
 }
 
 @utility bg-gradient-sacred {
   background: var(--gradient-sacred);
+}
+
+@utility bg-gradient-primary {
+  background: var(--gradient-primary);
+}
+
+@utility text-gradient {
+  background: var(--gradient-primary);
+  background-clip: text;
+  color: transparent;
 }
 
 @utility bg-gradient-hero {
@@ -190,4 +200,63 @@
 
 @utility shadow-card {
   box-shadow: var(--shadow-card);
+}
+
+@utility shadow-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+/* Premium card surface — dark, rounded, soft glow, gradient hairline border */
+@utility premium-card {
+  position: relative;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--color-card) 96%, white 4%) 0%, var(--color-card) 100%);
+  border: 1px solid color-mix(in oklab, var(--color-border) 90%, transparent);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--gradient-primary);
+    opacity: 0.18;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-elegant);
+  }
+
+  &:hover::before {
+    opacity: 0.55;
+  }
+}
+
+@utility gradient-btn {
+  background: var(--gradient-primary);
+  color: #fff;
+  border: 0;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease;
+
+  &:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px -12px rgb(255 60 172 / 0.7);
+  }
+}
+
+@utility badge-gradient {
+  background: var(--gradient-primary);
+  color: #fff;
+  border: 0;
 }

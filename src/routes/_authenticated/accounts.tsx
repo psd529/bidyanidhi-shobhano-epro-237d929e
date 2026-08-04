@@ -50,11 +50,11 @@ const typeLabel: Record<AccountType, string> = {
   asset: "সম্পদ", liability: "দায়", equity: "মূলধন", income: "আয়", expense: "ব্যয়",
 };
 const typeColor: Record<AccountType, string> = {
-  asset: "bg-blue-500/20 text-blue-600",
-  liability: "bg-orange-500/20 text-orange-600",
-  equity: "bg-purple-500/20 text-purple-600",
-  income: "bg-emerald-500/20 text-emerald-600",
-  expense: "bg-rose-500/20 text-rose-600",
+  asset: "bg-blue-500/20 text-blue-300",
+  liability: "bg-orange-500/20 text-orange-300",
+  equity: "bg-purple-500/20 text-purple-300",
+  income: "bg-emerald-500/20 text-emerald-300",
+  expense: "bg-rose-500/20 text-rose-300",
 };
 
 function AccountsPage() {
