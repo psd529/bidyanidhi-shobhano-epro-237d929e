@@ -169,11 +169,8 @@ function MemberDeskPage() {
   useEffect(() => { loadMember(memberId); }, [memberId]);
 
   const filteredMembers = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return members;
-    return members.filter((m) =>
-      m.full_name.toLowerCase().includes(q) || m.member_no.toLowerCase().includes(q) ||
-      (m.phone ?? "").includes(q));
+    if (!search.trim()) return members;
+    return members.filter((m) => matchesSearch(search, m.full_name, m.member_no, m.phone));
   }, [members, search]);
 
   const activeLoan = loans.find((l) => l.id === form.loanId) ?? loans[0] ?? null;
