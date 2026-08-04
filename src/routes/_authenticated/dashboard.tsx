@@ -11,6 +11,8 @@ import {
   Shield, BookOpen, HandCoins, TrendingDown, RefreshCw, AlertTriangle, ArrowRight,
 } from "lucide-react";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
+import { OverdueEntranceAlert } from "@/components/OverdueEntranceAlert";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "ড্যাশবোর্ড — বিদ্যানিধি ERP" }] }),
