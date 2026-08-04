@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue } from "@/lib/write-or-queue";
