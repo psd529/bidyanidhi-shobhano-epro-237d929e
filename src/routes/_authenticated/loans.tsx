@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
@@ -153,15 +154,9 @@ function LoansPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return loans.filter((l) => {
       if (statusFilter !== "all" && l.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        l.loan_no.toLowerCase().includes(q) ||
-        (l.members?.full_name ?? "").toLowerCase().includes(q) ||
-        (l.members?.member_no ?? "").toLowerCase().includes(q)
-      );
+      return matchesSearch(query, l.loan_no, l.members?.full_name, l.members?.member_no);
     });
   }, [loans, query, statusFilter]);
 

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,15 +96,9 @@ function UsersPage() {
     return m;
   }, [roles]);
 
-  const filtered = useMemo(() => profiles.filter((p) => {
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (
-      p.full_name.toLowerCase().includes(s) ||
-      (p.phone ?? "").toLowerCase().includes(s) ||
-      (p.designation ?? "").toLowerCase().includes(s)
-    );
-  }), [profiles, search]);
+  const filtered = useMemo(() => profiles.filter((p) =>
+    matchesSearch(search, p.full_name, p.phone, p.designation),
+  ), [profiles, search]);
 
   const toggleRole = async (userId: string, role: Role, has: boolean) => {
     setBusy(`${userId}:${role}`);

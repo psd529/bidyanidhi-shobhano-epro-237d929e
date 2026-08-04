@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
@@ -92,11 +93,9 @@ function AccountsPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return accounts.filter((a) => {
       if (typeFilter !== "all" && a.account_type !== typeFilter) return false;
-      if (!q) return true;
-      return a.code.toLowerCase().includes(q) || a.name.toLowerCase().includes(q);
+      return matchesSearch(search, a.code, a.name);
     });
   }, [accounts, search, typeFilter]);
 

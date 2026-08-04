@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { insertOrQueue, updateOrQueue, offlineToast } from "@/lib/write-or-queue";
@@ -173,13 +174,9 @@ function MembersPage() {
   }, []);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     const base = !q ? members : members.filter(
-      (m) =>
-        m.full_name.toLowerCase().includes(q) ||
-        m.member_no.toLowerCase().includes(q) ||
-        (m.phone ?? "").toLowerCase().includes(q) ||
-        (m.nid ?? "").toLowerCase().includes(q),
+      (m) => matchesSearch(q, m.full_name, m.member_no, m.phone, m.nid),
     );
 
     if (manualMode) {

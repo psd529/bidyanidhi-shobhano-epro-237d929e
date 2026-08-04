@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { matchesSearch } from "@/lib/search";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
@@ -65,13 +66,7 @@ function AuditLogsPage() {
 
   const filtered = useMemo(() => rows.filter((r) => {
     if (entityFilter !== "all" && r.entity !== entityFilter) return false;
-    if (!search) return true;
-    const s = search.toLowerCase();
-    return (
-      r.action.toLowerCase().includes(s) ||
-      r.entity.toLowerCase().includes(s) ||
-      (profiles.get(r.user_id ?? "") ?? "").toLowerCase().includes(s)
-    );
+    return matchesSearch(search, r.action, r.entity, profiles.get(r.user_id ?? ""));
   }), [rows, search, entityFilter, profiles]);
 
   if (!isAdmin) {
