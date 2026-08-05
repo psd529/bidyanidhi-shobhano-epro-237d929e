@@ -18,6 +18,8 @@ import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
 import { DateField } from "@/components/DateField";
+import { clearMaterializedOpening, materializeOpening } from "@/lib/opening-materialize";
+
 
 export const Route = createFileRoute("/_authenticated/historical")({
   head: () => ({
@@ -220,7 +222,10 @@ function HistoricalPage() {
           <OpeningBalanceForm
             members={members.data ?? []}
             openings={(openings.data ?? []) as any}
-            onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
+            onSaved={() => {
+              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
+                qc.invalidateQueries({ queryKey: [k] });
+            }}
           />
         </TabsContent>
 
@@ -361,13 +366,22 @@ function OpeningBalanceForm({
   }
 
   async function remove(o: OB) {
-    if (!confirm("এই প্রারম্ভিক এন্ট্রি ডিলিট করবেন?")) return;
+    if (!confirm("এই প্রারম্ভিক এন্ট্রি ও এর অটো-তৈরি ঋণ/সঞ্চয় রেকর্ড ডিলিট করবেন?")) return;
+    const m = members.find((x) => x.id === o.member_id);
     const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
+    if (m) {
+      try {
+        await clearMaterializedOpening(o.member_id, m.member_no);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "অটো রেকর্ড মুছতে সমস্যা");
+      }
+    }
     if (editId === o.id) { setEditId(null); setF(emptyForm()); }
     toast.success("ডিলিট হয়েছে");
     onSaved();
   }
+
 
   async function save() {
     if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
@@ -405,12 +419,46 @@ function OpeningBalanceForm({
     const { error } = editId
       ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
+    if (error) { setBusy(false); return toast.error(error.message); }
+
+    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
+    const mem = members.find((x) => x.id === f.member_id);
+    try {
+      if (mem) {
+        await materializeOpening({
+          member_id: f.member_id,
+          member_no: mem.member_no,
+          as_of_date: f.as_of_date,
+          savings_opening: n(f.savings_opening),
+          dps_opening: n(f.dps_opening),
+          fdr_opening: n(f.fdr_opening),
+          withdrawal_total: n(f.withdrawal_total),
+          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+          fdr_profit_amount: n(f.fdr_profit_amount),
+          loan_principal_opening: n(f.loan_principal_opening),
+          loan_profit_total: n(f.loan_profit_total),
+          loan_paid_total: n(f.loan_paid_total),
+          loan_interest_opening: n(f.loan_interest_opening),
+          installment_amount: n(f.installment_amount),
+          installment_type: f.installment_type,
+          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+        });
+      }
+    } catch (e) {
+      setBusy(false);
+      return toast.error(
+        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+      );
+    }
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(editId ? "সংশোধন সংরক্ষিত" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত");
+    toast.success(
+      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
+    );
     setEditId(null);
     setF(emptyForm());
     onSaved();
+
   }
 
   return (
