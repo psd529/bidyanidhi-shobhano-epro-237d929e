@@ -116,7 +116,7 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
       .single();
     if (accErr) throw accErr;
 
-    const txns: Record<string, unknown>[] = [
+    const txns = [
       {
         account_id: acc.id,
         txn_type: "deposit",
@@ -201,7 +201,19 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
   if (loanErr) throw loanErr;
 
   // কিস্তি ভাগ — প্রতিটিতে আসল ও মুনাফা আনুপাতিক
-  const rows: Record<string, unknown>[] = [];
+  const rows: {
+    loan_id: string;
+    installment_no: number;
+    due_date: string;
+    principal_due: number;
+    profit_due: number;
+    insurance_due: number;
+    total_due: number;
+    paid_amount: number;
+    paid_date: string | null;
+    is_paid: boolean;
+    is_historical: boolean;
+  }[] = [];
   let leftPrincipal = principal;
   let leftProfit = profitTotal;
   let leftPaid = paidTotal;
@@ -239,10 +251,10 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
   // পরিশোধিত অংশের মুনাফা = অর্জিত আয় (একবারই, ডাবল হবে না)
   const earnedProfit = round2(
     rows.reduce((a, r) => {
-      const td = Number(r["total_due"]);
-      const pa = Number(r["paid_amount"]);
+      const td = r.total_due;
+      const pa = r.paid_amount;
       if (td <= 0 || pa <= 0) return a;
-      return a + Number(r["profit_due"]) * (pa / td);
+      return a + r.profit_due * (pa / td);
     }, 0),
   );
   if (earnedProfit > 0) {
