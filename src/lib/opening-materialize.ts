@@ -116,10 +116,20 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
       .single();
     if (accErr) throw accErr;
 
-    const txns = [
+    const txns: {
+      account_id: string;
+      txn_type: "deposit" | "withdrawal";
+      amount: number;
+      txn_date: string;
+      balance_after: number;
+      reference: string;
+      remarks: string;
+      created_by: string | null;
+      is_historical: boolean;
+    }[] = [
       {
         account_id: acc.id,
-        txn_type: "deposit" as const,
+        txn_type: "deposit",
         amount: p.gross,
         txn_date: date,
         balance_after: p.gross,
@@ -132,7 +142,7 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
     if (wd > 0) {
       txns.push({
         account_id: acc.id,
-        txn_type: "withdrawal" as const,
+        txn_type: "withdrawal",
         amount: wd,
         txn_date: date,
         balance_after: balance,
