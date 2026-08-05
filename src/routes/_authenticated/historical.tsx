@@ -414,12 +414,46 @@ function OpeningBalanceForm({
     const { error } = editId
       ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
+    if (error) { setBusy(false); return toast.error(error.message); }
+
+    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
+    const mem = members.find((x) => x.id === f.member_id);
+    try {
+      if (mem) {
+        await materializeOpening({
+          member_id: f.member_id,
+          member_no: mem.member_no,
+          as_of_date: f.as_of_date,
+          savings_opening: n(f.savings_opening),
+          dps_opening: n(f.dps_opening),
+          fdr_opening: n(f.fdr_opening),
+          withdrawal_total: n(f.withdrawal_total),
+          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+          fdr_profit_amount: n(f.fdr_profit_amount),
+          loan_principal_opening: n(f.loan_principal_opening),
+          loan_profit_total: n(f.loan_profit_total),
+          loan_paid_total: n(f.loan_paid_total),
+          loan_interest_opening: n(f.loan_interest_opening),
+          installment_amount: n(f.installment_amount),
+          installment_type: f.installment_type,
+          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+        });
+      }
+    } catch (e) {
+      setBusy(false);
+      return toast.error(
+        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+      );
+    }
     setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(editId ? "সংশোধন সংরক্ষিত" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত");
+    toast.success(
+      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
+    );
     setEditId(null);
     setF(emptyForm());
     onSaved();
+
   }
 
   return (
