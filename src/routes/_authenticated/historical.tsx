@@ -13,12 +13,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
 import { DateField } from "@/components/DateField";
-import { clearMaterializedOpening, materializeOpening } from "@/lib/opening-materialize";
+import {
+  clearMaterializedOpening,
+  materializeOpening,
+  planOpening,
+  type OpeningInput,
+  type OpeningPlan,
+} from "@/lib/opening-materialize";
 
 
 export const Route = createFileRoute("/_authenticated/historical")({
@@ -330,8 +336,11 @@ function OpeningBalanceForm({
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) =>
+  const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
+  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
+    setPreview(null);
     setF((p) => ({ ...p, [k]: e.target.value }));
+  };
   const n = (v: string) => Number(v) || 0;
 
   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
@@ -341,6 +350,7 @@ function OpeningBalanceForm({
     n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
 
   function startEdit(o: OB) {
+    setPreview(null);
     setEditId(o.id);
     setF({
       member_id: o.member_id,
@@ -383,13 +393,47 @@ function OpeningBalanceForm({
   }
 
 
+  function buildInput(): OpeningInput | null {
+    if (!f.member_id) { toast.error("সদস্য নির্বাচন করুন"); return null; }
+    if (f.as_of_date > today()) { toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না"); return null; }
+    if (n(f.loan_paid_total) > derivedPayable) {
+      toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
+      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    const mem = members.find((x) => x.id === f.member_id);
+    if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
+    return {
+      member_id: f.member_id,
+      member_no: mem.member_no,
+      as_of_date: f.as_of_date,
+      savings_opening: n(f.savings_opening),
+      dps_opening: n(f.dps_opening),
+      fdr_opening: n(f.fdr_opening),
+      withdrawal_total: n(f.withdrawal_total),
+      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+      fdr_profit_amount: n(f.fdr_profit_amount),
+      loan_principal_opening: n(f.loan_principal_opening),
+      loan_profit_total: n(f.loan_profit_total),
+      loan_paid_total: n(f.loan_paid_total),
+      loan_interest_opening: n(f.loan_interest_opening),
+      installment_amount: n(f.installment_amount),
+      installment_type: f.installment_type,
+      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+    };
+  }
+
+  function doPreview() {
+    const input = buildInput();
+    if (!input) return;
+    setPreview({ input, plan: planOpening(input) });
+  }
+
   async function save() {
-    if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
-    if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
-    if (n(f.loan_paid_total) > derivedPayable)
-      return toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না");
-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening))
-      return toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না");
+    const input = preview?.input ?? buildInput();
+    if (!input) return;
 
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
@@ -422,29 +466,8 @@ function OpeningBalanceForm({
     if (error) { setBusy(false); return toast.error(error.message); }
 
     // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
-    const mem = members.find((x) => x.id === f.member_id);
     try {
-      if (mem) {
-        await materializeOpening({
-          member_id: f.member_id,
-          member_no: mem.member_no,
-          as_of_date: f.as_of_date,
-          savings_opening: n(f.savings_opening),
-          dps_opening: n(f.dps_opening),
-          fdr_opening: n(f.fdr_opening),
-          withdrawal_total: n(f.withdrawal_total),
-          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-          fdr_profit_amount: n(f.fdr_profit_amount),
-          loan_principal_opening: n(f.loan_principal_opening),
-          loan_profit_total: n(f.loan_profit_total),
-          loan_paid_total: n(f.loan_paid_total),
-          loan_interest_opening: n(f.loan_interest_opening),
-          installment_amount: n(f.installment_amount),
-          installment_type: f.installment_type,
-          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-        });
-      }
+      await materializeOpening(input);
     } catch (e) {
       setBusy(false);
       return toast.error(
@@ -456,10 +479,12 @@ function OpeningBalanceForm({
       editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
     );
     setEditId(null);
+    setPreview(null);
     setF(emptyForm());
     onSaved();
 
   }
+
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -472,7 +497,7 @@ function OpeningBalanceForm({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>সদস্য</Label>
-            <Select value={f.member_id} onValueChange={(v) => setF((p) => ({ ...p, member_id: v }))}>
+            <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
@@ -524,19 +549,31 @@ function OpeningBalanceForm({
           </div>
 
           <Field label="নোট"><Input value={f.note} onChange={set("note")} /></Field>
-          <div className="flex gap-2">
-            <Button onClick={save} disabled={busy}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={preview ? "outline" : "default"} onClick={doPreview} disabled={busy}>
+              <Eye className="mr-2 h-4 w-4" />
+              প্রিভিউ দেখুন
+            </Button>
+            <Button onClick={save} disabled={busy || !preview}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+              {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
             </Button>
             {editId && (
-              <Button variant="outline" onClick={() => { setEditId(null); setF(emptyForm()); }}>
+              <Button variant="ghost" onClick={() => { setEditId(null); setPreview(null); setF(emptyForm()); }}>
                 বাতিল
               </Button>
             )}
           </div>
+          {!preview && (
+            <p className="text-xs text-muted-foreground">
+              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
+            </p>
+          )}
+
+          {preview && <OpeningPreview plan={preview.plan} />}
         </CardContent>
       </Card>
+
 
       <Card>
         <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
@@ -820,4 +857,119 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
     </div>
   );
 
+}
+
+/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
+function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+  const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
+  return (
+    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
+        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
+        <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
+        <Badge variant="outline">
+          কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}
+        </Badge>
+      </div>
+
+      {plan.warnings.length > 0 && (
+        <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-xs">
+          {plan.warnings.map((w, i) => (
+            <p key={i} className="flex gap-1.5 text-destructive">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {w}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {plan.accounts.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground">সঞ্চয় / ডিপিএস / এফডিআর অ্যাকাউন্ট</p>
+          {plan.accounts.map((a) => (
+            <div key={a.account_no} className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{a.label} — {a.account_no}</span>
+                <span>ব্যালান্স {money(a.balance)}</span>
+              </div>
+              <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                {a.txns.map((t, i) => (
+                  <li key={i}>
+                    • {t.txn_type === "deposit" ? "জমা" : "উত্তোলন"} {money(t.amount)} — {t.txn_date} (ব্যালান্স {money(t.balance_after)})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {plan.loan && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground">ঋণ ও কিস্তি</p>
+          <div className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">ঋণ নং {plan.loan.loan_no}</span>
+              <Badge variant={plan.loan.status === "closed" ? "secondary" : "default"}>
+                {plan.loan.status === "closed" ? "পরিশোধিত" : "চলমান"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-muted-foreground">
+              আসল {money(plan.loan.principal)} + মুনাফা {money(plan.loan.profit_total)} = পরিশোধযোগ্য {money(plan.loan.payable)} ·
+              {" "}পরিশোধিত {money(plan.loan.paid_total)} · বকেয়া {money(plan.loan.outstanding)}
+            </p>
+            <p className="text-muted-foreground">
+              কিস্তি {money(plan.loan.installment_amount)} × {bn(plan.loan.total_installments)} · প্রথম কিস্তি {plan.loan.first_installment_date}
+            </p>
+            <div className="mt-2 max-h-56 overflow-y-auto rounded border border-border/50">
+              <table className="w-full text-[11px]">
+                <thead className="sticky top-0 bg-muted/60 text-muted-foreground">
+                  <tr>
+                    <th className="p-1 text-left">নং</th>
+                    <th className="p-1 text-left">তারিখ</th>
+                    <th className="p-1 text-right">আসল</th>
+                    <th className="p-1 text-right">মুনাফা</th>
+                    <th className="p-1 text-right">মোট</th>
+                    <th className="p-1 text-right">পরিশোধ</th>
+                    <th className="p-1 text-center">অবস্থা</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.loan.installments.map((r) => (
+                    <tr key={r.installment_no} className="border-t border-border/40">
+                      <td className="p-1">{bn(r.installment_no)}</td>
+                      <td className="p-1">{r.due_date}</td>
+                      <td className="p-1 text-right">{bn(r.principal_due)}</td>
+                      <td className="p-1 text-right">{bn(r.profit_due)}</td>
+                      <td className="p-1 text-right">{bn(r.total_due)}</td>
+                      <td className="p-1 text-right">{bn(r.paid_amount)}</td>
+                      <td className="p-1 text-center">{r.is_paid ? "✔" : "বকেয়া"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {plan.entries.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
+          {plan.entries.map((e, i) => (
+            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
+              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
+                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {plan.totals.recordCount === 0 && (
+        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
+      )}
+    </div>
+  );
 }

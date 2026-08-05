@@ -1,8 +1,8 @@
 // প্রারম্ভিক ব্যালান্স (Opening Balance) → বাস্তব রেকর্ডে রূপান্তর।
 //
-// হিস্টোরিক্যাল পেজে একজন সদস্যের ওপেনিং সেভ করলে এখানকার ফাংশন
-// স্বয়ংক্রিয়ভাবে সঞ্চয়/DPS/FDR অ্যাকাউন্ট + লেনদেন এবং ঋণ + কিস্তি তৈরি করে,
-// যাতে বাকি সব মডিউল (লেজার, বকেয়া, ড্যাশবোর্ড, ক্লোজিং, অডিট) নিজে থেকেই মিলে যায়।
+// দুই ধাপ:
+//   ১) planOpening()      — শুধু হিসাব করে, ডাটাবেসে কিছুই লেখে না (Preview)
+//   ২) materializeOpening() — ওই প্ল্যান অনুযায়ী বাস্তব রেকর্ড তৈরি করে
 //
 // সব জেনারেটেড রেকর্ড is_historical = true এবং "OB-" ট্যাগ দিয়ে চিহ্নিত,
 // তাই সংশোধন/ডিলিটে আগেরগুলো মুছে নতুন করে বানানো হয় (idempotent)।
@@ -42,6 +42,269 @@ function addPeriod(iso: string, freq: "daily" | "weekly" | "monthly", n: number)
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
+// ─────────────────────────── প্ল্যান (Preview) ───────────────────────────
+
+export type PlannedTxn = {
+  txn_type: "deposit" | "withdrawal";
+  amount: number;
+  txn_date: string;
+  balance_after: number;
+  reference: string;
+  remarks: string;
+  is_historical: boolean;
+};
+
+export type PlannedAccount = {
+  account_no: string;
+  product_type: "savings" | "dps" | "fdr";
+  label: string;
+  gross: number;
+  withdrawal: number;
+  balance: number;
+  opened_date: string;
+  txns: PlannedTxn[];
+};
+
+export type PlannedInstallment = {
+  installment_no: number;
+  due_date: string;
+  principal_due: number;
+  profit_due: number;
+  total_due: number;
+  paid_amount: number;
+  is_paid: boolean;
+};
+
+export type PlannedLoan = {
+  loan_no: string;
+  principal: number;
+  profit_total: number;
+  payable: number;
+  paid_total: number;
+  outstanding: number;
+  installment_amount: number;
+  total_installments: number;
+  frequency: "daily" | "weekly" | "monthly";
+  disburse_date: string;
+  first_installment_date: string;
+  status: "active" | "closed";
+  installments: PlannedInstallment[];
+  earned_profit: number;
+};
+
+export type PlannedEntry = { kind: "income" | "expense"; type: string; label: string; amount: number; date: string };
+
+export type OpeningPlan = {
+  accounts: PlannedAccount[];
+  loan: PlannedLoan | null;
+  entries: PlannedEntry[];
+  warnings: string[];
+  totals: {
+    savingsNet: number;
+    loanOutstanding: number;
+    paidInstallments: number;
+    unpaidInstallments: number;
+    recordCount: number;
+  };
+};
+
+const PRODUCT_LABEL: Record<"savings" | "dps" | "fdr", string> = {
+  savings: "সাধারণ সঞ্চয়",
+  dps: "ডিপিএস",
+  fdr: "এফডিআর",
+};
+
+/** ডাটাবেসে কিছু না লিখে হিসাব করে দেখায় — কোন কোন রেকর্ড তৈরি হবে। */
+export function planOpening(ob: OpeningInput): OpeningPlan {
+  const date = ob.as_of_date;
+  const warnings: string[] = [];
+  const accounts: PlannedAccount[] = [];
+  const entries: PlannedEntry[] = [];
+
+  const grossTotal = round2(
+    Math.max(0, ob.savings_opening) + Math.max(0, ob.dps_opening) + Math.max(0, ob.fdr_opening),
+  );
+  if (ob.withdrawal_total > grossTotal) {
+    warnings.push("উত্তোলন মোট জমার চেয়ে বেশি — অতিরিক্ত অংশ বাদ দেওয়া হবে।");
+  }
+
+  let remainingWd = Math.max(0, Math.min(ob.withdrawal_total, grossTotal));
+  const products: { key: "savings" | "dps" | "fdr"; suffix: string; gross: number }[] = [
+    { key: "savings", suffix: "S", gross: Math.max(0, ob.savings_opening) },
+    { key: "dps", suffix: "D", gross: Math.max(0, ob.dps_opening) },
+    { key: "fdr", suffix: "F", gross: Math.max(0, ob.fdr_opening) },
+  ];
+
+  for (const p of products) {
+    if (p.gross <= 0) continue;
+    const wd = Math.min(remainingWd, p.gross);
+    remainingWd = round2(remainingWd - wd);
+    const balance = round2(p.gross - wd);
+
+    const txns: PlannedTxn[] = [
+      {
+        txn_type: "deposit",
+        amount: p.gross,
+        txn_date: date,
+        balance_after: p.gross,
+        reference: "OPENING",
+        remarks: "প্রারম্ভিক জমা (হিস্টোরিক্যাল)",
+        is_historical: true,
+      },
+    ];
+    if (wd > 0) {
+      txns.push({
+        txn_type: "withdrawal",
+        amount: wd,
+        txn_date: date,
+        balance_after: balance,
+        reference: "OPENING",
+        remarks: "প্রারম্ভিক উত্তোলন (হিস্টোরিক্যাল)",
+        is_historical: true,
+      });
+    }
+
+    accounts.push({
+      account_no: `${tag(ob.member_no)}${p.suffix}`,
+      product_type: p.key,
+      label: PRODUCT_LABEL[p.key],
+      gross: p.gross,
+      withdrawal: wd,
+      balance,
+      opened_date: date,
+      txns,
+    });
+  }
+
+  if (ob.fdr_profit_amount > 0) {
+    entries.push({
+      kind: "expense",
+      type: "fdr_interest",
+      label: `সঞ্চয়/এফডিআর লাভ প্রদান (সমিতির খরচ)${ob.fdr_profit_count > 0 ? ` — ${ob.fdr_profit_count} বার` : ""}`,
+      amount: ob.fdr_profit_amount,
+      date,
+    });
+  }
+
+  // ── ঋণ ──
+  const principal = Math.max(0, ob.loan_principal_opening);
+  const profitTotal = Math.max(0, ob.loan_profit_total);
+  const payable = round2(principal + profitTotal);
+
+  let loan: PlannedLoan | null = null;
+  if (payable > 0) {
+    if (ob.loan_paid_total > payable) {
+      warnings.push("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি — সর্বোচ্চ পরিশোধযোগ্য ধরা হবে।");
+    }
+    if (ob.installment_amount <= 0) {
+      warnings.push("কিস্তির পরিমাণ দেওয়া হয়নি — পুরো ঋণ এক কিস্তিতে ধরা হবে।");
+    }
+
+    const freq: "daily" | "weekly" | "monthly" =
+      ob.installment_type === "daily" ? "daily" : ob.installment_type === "weekly" ? "weekly" : "monthly";
+    const instAmt = ob.installment_amount > 0 ? ob.installment_amount : payable;
+    const totalInst = Math.max(1, Math.ceil(round2(payable / instAmt) - 0.001));
+    const paidTotal = Math.min(Math.max(0, ob.loan_paid_total), payable);
+    const closed = round2(payable - paidTotal) <= 0.01;
+
+    const installments: PlannedInstallment[] = [];
+    let leftPrincipal = principal;
+    let leftProfit = profitTotal;
+    let leftPaid = paidTotal;
+
+    for (let i = 1; i <= totalInst; i++) {
+      const last = i === totalInst;
+      const share = last ? 1 : instAmt / payable;
+      const pDue = last ? round2(leftPrincipal) : round2(principal * share);
+      const prDue = last ? round2(leftProfit) : round2(profitTotal * share);
+      leftPrincipal = round2(leftPrincipal - pDue);
+      leftProfit = round2(leftProfit - prDue);
+      const totalDue = round2(pDue + prDue);
+
+      const paidHere = Math.min(leftPaid, totalDue);
+      leftPaid = round2(leftPaid - paidHere);
+      const isPaid = round2(totalDue - paidHere) <= 0.01 && totalDue > 0;
+
+      installments.push({
+        installment_no: i,
+        due_date: addPeriod(date, freq, i),
+        principal_due: pDue,
+        profit_due: prDue,
+        total_due: totalDue,
+        paid_amount: paidHere,
+        is_paid: isPaid,
+      });
+    }
+
+    const earnedProfit = round2(
+      installments.reduce((a, r) => {
+        if (r.total_due <= 0 || r.paid_amount <= 0) return a;
+        return a + r.profit_due * (r.paid_amount / r.total_due);
+      }, 0),
+    );
+
+    const paidCount = installments.filter((r) => r.is_paid).length;
+    if (ob.installments_paid_count > 0 && ob.installments_paid_count !== paidCount) {
+      warnings.push(
+        `আপনি ${ob.installments_paid_count} কিস্তি পরিশোধ লিখেছেন, কিন্তু পরিশোধিত টাকা অনুযায়ী ${paidCount} কিস্তি সম্পূর্ণ হয় — অঙ্ক মিলিয়ে দেখুন।`,
+      );
+    }
+
+    loan = {
+      loan_no: `${tag(ob.member_no)}L${ob.loan_serial}`,
+      principal,
+      profit_total: profitTotal,
+      payable,
+      paid_total: paidTotal,
+      outstanding: round2(payable - paidTotal),
+      installment_amount: round2(instAmt),
+      total_installments: totalInst,
+      frequency: freq,
+      disburse_date: date,
+      first_installment_date: addPeriod(date, freq, 1),
+      status: closed ? "closed" : "active",
+      installments,
+      earned_profit: earnedProfit,
+    };
+
+    if (earnedProfit > 0) {
+      entries.push({
+        kind: "income",
+        type: "loan_profit",
+        label: "আদায়কৃত অংশের ঋণ মুনাফা (আয়)",
+        amount: earnedProfit,
+        date,
+      });
+    }
+  } else if (ob.loan_paid_total > 0 || ob.installment_amount > 0) {
+    warnings.push("ঋণের আসল/মুনাফা শূন্য — কোনো ঋণ রেকর্ড তৈরি হবে না।");
+  }
+
+  if (ob.loan_interest_opening > 0 && ob.loan_interest_opening > profitTotal) {
+    warnings.push("বকেয়া মুনাফা মোট মুনাফার চেয়ে বেশি — যাচাই করুন।");
+  }
+
+  const txnCount = accounts.reduce((a, x) => a + x.txns.length, 0);
+  const recordCount =
+    accounts.length + txnCount + entries.length + (loan ? 1 + loan.installments.length : 0);
+
+  return {
+    accounts,
+    loan,
+    entries,
+    warnings,
+    totals: {
+      savingsNet: round2(accounts.reduce((a, x) => a + x.balance, 0)),
+      loanOutstanding: loan?.outstanding ?? 0,
+      paidInstallments: loan ? loan.installments.filter((r) => r.is_paid).length : 0,
+      unpaidInstallments: loan ? loan.installments.filter((r) => !r.is_paid).length : 0,
+      recordCount,
+    },
+  };
+}
+
+// ────────────────────────── বাস্তব রেকর্ড তৈরি ──────────────────────────
+
 /** এই সদস্যের আগের অটো-জেনারেটেড (OB-) রেকর্ডগুলো মুছে ফেলে। */
 export async function clearMaterializedOpening(memberId: string, memberNo: string) {
   const like = `${tag(memberNo)}%`;
@@ -74,94 +337,58 @@ export async function clearMaterializedOpening(memberId: string, memberNo: strin
 }
 
 /**
- * ওপেনিং ব্যালান্স থেকে বাস্তব রেকর্ড তৈরি করে।
+ * ওপেনিং ব্যালান্স থেকে বাস্তব রেকর্ড তৈরি করে (planOpening অনুযায়ী)।
  * আগে পুরনো OB- রেকর্ড মুছে ফেলে, তাই বারবার চালালেও ডাবল এন্ট্রি হয় না।
  */
 export async function materializeOpening(ob: OpeningInput): Promise<void> {
+  const plan = planOpening(ob);
   const { data: u } = await supabase.auth.getUser();
   const uid = u.user?.id ?? null;
   const date = ob.as_of_date;
 
   await clearMaterializedOpening(ob.member_id, ob.member_no);
 
-  // ── ১) সঞ্চয় / DPS / FDR ──────────────────────────────────────────────
-  // উত্তোলন ক্রমান্বয়ে সাধারণ সঞ্চয় → DPS → FDR থেকে কাটা হয়।
-  let remainingWd = Math.max(0, ob.withdrawal_total);
-  const products: { key: "savings" | "dps" | "fdr"; suffix: string; gross: number }[] = [
-    { key: "savings", suffix: "S", gross: ob.savings_opening },
-    { key: "dps", suffix: "D", gross: ob.dps_opening },
-    { key: "fdr", suffix: "F", gross: ob.fdr_opening },
-  ];
-
-  for (const p of products) {
-    if (p.gross <= 0) continue;
-    const wd = Math.min(remainingWd, p.gross);
-    remainingWd = round2(remainingWd - wd);
-    const balance = round2(p.gross - wd);
-
+  // ── ১) সঞ্চয় / DPS / FDR ──
+  for (const p of plan.accounts) {
     const { data: acc, error: accErr } = await supabase
       .from("savings_accounts")
       .insert({
-        account_no: `${tag(ob.member_no)}${p.suffix}`,
+        account_no: p.account_no,
         member_id: ob.member_id,
-        product_type: p.key,
-        balance,
+        product_type: p.product_type,
+        balance: p.balance,
         interest_rate: 0,
-        opened_date: date,
+        opened_date: p.opened_date,
         is_active: true,
         is_historical: true,
-        ...(p.key === "fdr" ? { principal: p.gross } : {}),
+        ...(p.product_type === "fdr" ? { principal: p.gross } : {}),
       })
       .select("id")
       .single();
     if (accErr) throw accErr;
 
-    const txns: {
-      account_id: string;
-      txn_type: "deposit" | "withdrawal";
-      amount: number;
-      txn_date: string;
-      balance_after: number;
-      reference: string;
-      remarks: string;
-      created_by: string | null;
-      is_historical: boolean;
-    }[] = [
-      {
+    const { error: txErr } = await supabase.from("savings_transactions").insert(
+      p.txns.map((t) => ({
         account_id: acc.id,
-        txn_type: "deposit",
-        amount: p.gross,
-        txn_date: date,
-        balance_after: p.gross,
-        reference: "OPENING",
-        remarks: "প্রারম্ভিক জমা (হিস্টোরিক্যাল)",
+        txn_type: t.txn_type,
+        amount: t.amount,
+        txn_date: t.txn_date,
+        balance_after: t.balance_after,
+        reference: t.reference,
+        remarks: t.remarks,
         created_by: uid,
         is_historical: true,
-      },
-    ];
-    if (wd > 0) {
-      txns.push({
-        account_id: acc.id,
-        txn_type: "withdrawal",
-        amount: wd,
-        txn_date: date,
-        balance_after: balance,
-        reference: "OPENING",
-        remarks: "প্রারম্ভিক উত্তোলন (হিস্টোরিক্যাল)",
-        created_by: uid,
-        is_historical: true,
-      });
-    }
-    const { error: txErr } = await supabase.from("savings_transactions").insert(txns);
+      })),
+    );
     if (txErr) throw txErr;
   }
 
-  // FDR/সঞ্চয়ে আগে দেওয়া লাভ = সমিতির খরচ
-  if (ob.fdr_profit_amount > 0) {
+  // ── ২) সঞ্চয়/FDR-এ আগে দেওয়া লাভ = সমিতির খরচ ──
+  for (const e of plan.entries.filter((x) => x.kind === "expense")) {
     const { error } = await supabase.from("expense_entries").insert({
       expense_type: "fdr_interest",
-      amount: ob.fdr_profit_amount,
-      entry_date: date,
+      amount: e.amount,
+      entry_date: e.date,
       paid_to: null,
       remarks: obRef(ob.member_id),
       created_by: uid,
@@ -170,38 +397,33 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
     if (error) throw error;
   }
 
-  // ── ২) ঋণ + কিস্তি ────────────────────────────────────────────────────
-  const principal = Math.max(0, ob.loan_principal_opening);
-  const profitTotal = Math.max(0, ob.loan_profit_total);
-  const payable = round2(principal + profitTotal);
-  if (payable <= 0) return;
+  // ── ৩) ঋণ + কিস্তি ──
+  const L = plan.loan;
+  if (!L) return;
 
-  const freq: "daily" | "weekly" | "monthly" =
-    ob.installment_type === "daily" ? "daily" : ob.installment_type === "weekly" ? "weekly" : "monthly";
-
-  const instAmt = ob.installment_amount > 0 ? ob.installment_amount : payable;
-  const totalInst = Math.max(1, Math.ceil(round2(payable / instAmt) - 0.001));
-  const termMonths = freq === "monthly" ? totalInst : freq === "weekly" ? Math.ceil(totalInst / 4) : Math.ceil(totalInst / 30);
-
-  const paidTotal = Math.min(Math.max(0, ob.loan_paid_total), payable);
-  const closed = round2(payable - paidTotal) <= 0.01;
+  const termMonths =
+    L.frequency === "monthly"
+      ? L.total_installments
+      : L.frequency === "weekly"
+        ? Math.ceil(L.total_installments / 4)
+        : Math.ceil(L.total_installments / 30);
 
   const { data: loan, error: loanErr } = await supabase
     .from("loans")
     .insert({
-      loan_no: `${tag(ob.member_no)}L${ob.loan_serial}`,
+      loan_no: L.loan_no,
       member_id: ob.member_id,
-      principal,
-      profit_rate: principal > 0 ? round2((profitTotal / principal) * 100) : 0,
+      principal: L.principal,
+      profit_rate: L.principal > 0 ? round2((L.profit_total / L.principal) * 100) : 0,
       insurance_rate: 0,
       term_months: termMonths,
-      total_installments: totalInst,
-      frequency: freq,
+      total_installments: L.total_installments,
+      frequency: L.frequency,
       loan_sequence: Math.max(1, ob.loan_serial),
-      installment_amount: round2(instAmt),
-      disburse_date: date,
-      first_installment_date: addPeriod(date, freq, 1),
-      status: closed ? "closed" : "active",
+      installment_amount: L.installment_amount,
+      disburse_date: L.disburse_date,
+      first_installment_date: L.first_installment_date,
+      status: L.status,
       purpose: "প্রারম্ভিক ব্যালান্স (হিস্টোরিক্যাল)",
       created_by: uid,
       is_historical: true,
@@ -210,69 +432,30 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
     .single();
   if (loanErr) throw loanErr;
 
-  // কিস্তি ভাগ — প্রতিটিতে আসল ও মুনাফা আনুপাতিক
-  const rows: {
-    loan_id: string;
-    installment_no: number;
-    due_date: string;
-    principal_due: number;
-    profit_due: number;
-    insurance_due: number;
-    total_due: number;
-    paid_amount: number;
-    paid_date: string | null;
-    is_paid: boolean;
-    is_historical: boolean;
-  }[] = [];
-  let leftPrincipal = principal;
-  let leftProfit = profitTotal;
-  let leftPaid = paidTotal;
-
-  for (let i = 1; i <= totalInst; i++) {
-    const last = i === totalInst;
-    const share = last ? 1 : instAmt / payable;
-    const pDue = last ? round2(leftPrincipal) : round2(principal * share);
-    const prDue = last ? round2(leftProfit) : round2(profitTotal * share);
-    leftPrincipal = round2(leftPrincipal - pDue);
-    leftProfit = round2(leftProfit - prDue);
-    const totalDue = round2(pDue + prDue);
-
-    const paidHere = Math.min(leftPaid, totalDue);
-    leftPaid = round2(leftPaid - paidHere);
-    const isPaid = round2(totalDue - paidHere) <= 0.01 && totalDue > 0;
-
-    rows.push({
+  const { error: instErr } = await supabase.from("loan_installments").insert(
+    L.installments.map((r) => ({
       loan_id: loan.id,
-      installment_no: i,
-      due_date: addPeriod(date, freq, i),
-      principal_due: pDue,
-      profit_due: prDue,
+      installment_no: r.installment_no,
+      due_date: r.due_date,
+      principal_due: r.principal_due,
+      profit_due: r.profit_due,
       insurance_due: 0,
-      total_due: totalDue,
-      paid_amount: paidHere,
-      paid_date: paidHere > 0 ? date : null,
-      is_paid: isPaid,
+      total_due: r.total_due,
+      paid_amount: r.paid_amount,
+      paid_date: r.paid_amount > 0 ? date : null,
+      is_paid: r.is_paid,
       is_historical: true,
-    });
-  }
-  const { error: instErr } = await supabase.from("loan_installments").insert(rows);
+    })),
+  );
   if (instErr) throw instErr;
 
   // পরিশোধিত অংশের মুনাফা = অর্জিত আয় (একবারই, ডাবল হবে না)
-  const earnedProfit = round2(
-    rows.reduce((a, r) => {
-      const td = r.total_due;
-      const pa = r.paid_amount;
-      if (td <= 0 || pa <= 0) return a;
-      return a + r.profit_due * (pa / td);
-    }, 0),
-  );
-  if (earnedProfit > 0) {
+  if (L.earned_profit > 0) {
     const { error } = await supabase.from("income_entries").insert({
       income_type: "loan_profit",
       member_id: ob.member_id,
       loan_id: loan.id,
-      amount: earnedProfit,
+      amount: L.earned_profit,
       entry_date: date,
       remarks: obRef(ob.member_id),
       created_by: uid,
