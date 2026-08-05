@@ -222,7 +222,10 @@ function HistoricalPage() {
           <OpeningBalanceForm
             members={members.data ?? []}
             openings={(openings.data ?? []) as any}
-            onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
+            onSaved={() => {
+              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
+                qc.invalidateQueries({ queryKey: [k] });
+            }}
           />
         </TabsContent>
 
