@@ -16,7 +16,10 @@ export type OpeningInput = {
   savings_opening: number;
   dps_opening: number;
   fdr_opening: number;
-  withdrawal_total: number;
+  /** প্রতিটি পণ্যের উত্তোলন আলাদা — একসাথে মেলানো হয় না */
+  savings_withdrawal: number;
+  dps_withdrawal: number;
+  fdr_withdrawal: number;
   fdr_profit_count: number;
   fdr_profit_amount: number;
   loan_principal_opening: number;
@@ -121,24 +124,25 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
   const accounts: PlannedAccount[] = [];
   const entries: PlannedEntry[] = [];
 
-  const grossTotal = round2(
-    Math.max(0, ob.savings_opening) + Math.max(0, ob.dps_opening) + Math.max(0, ob.fdr_opening),
-  );
-  if (ob.withdrawal_total > grossTotal) {
-    warnings.push("উত্তোলন মোট জমার চেয়ে বেশি — অতিরিক্ত অংশ বাদ দেওয়া হবে।");
-  }
-
-  let remainingWd = Math.max(0, Math.min(ob.withdrawal_total, grossTotal));
-  const products: { key: "savings" | "dps" | "fdr"; suffix: string; gross: number }[] = [
-    { key: "savings", suffix: "S", gross: Math.max(0, ob.savings_opening) },
-    { key: "dps", suffix: "D", gross: Math.max(0, ob.dps_opening) },
-    { key: "fdr", suffix: "F", gross: Math.max(0, ob.fdr_opening) },
+  const PLABEL = { savings: "সাধারণ সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর" } as const;
+  const products: {
+    key: "savings" | "dps" | "fdr";
+    suffix: string;
+    gross: number;
+    wdRaw: number;
+  }[] = [
+    { key: "savings", suffix: "S", gross: Math.max(0, ob.savings_opening), wdRaw: Math.max(0, ob.savings_withdrawal) },
+    { key: "dps", suffix: "D", gross: Math.max(0, ob.dps_opening), wdRaw: Math.max(0, ob.dps_withdrawal) },
+    { key: "fdr", suffix: "F", gross: Math.max(0, ob.fdr_opening), wdRaw: Math.max(0, ob.fdr_withdrawal) },
   ];
 
   for (const p of products) {
+    // প্রতিটি পণ্যের উত্তোলন শুধু সেই পণ্যের জমা থেকেই কাটা হয় (অন্য পণ্যে ছড়ায় না)
+    if (p.wdRaw > p.gross) {
+      warnings.push(`${PLABEL[p.key]}-এর উত্তোলন (${p.wdRaw}) ওই খাতের জমার (${p.gross}) চেয়ে বেশি — অতিরিক্ত অংশ বাদ যাবে।`);
+    }
     if (p.gross <= 0) continue;
-    const wd = Math.min(remainingWd, p.gross);
-    remainingWd = round2(remainingWd - wd);
+    const wd = Math.min(p.wdRaw, p.gross);
     const balance = round2(p.gross - wd);
 
     const txns: PlannedTxn[] = [

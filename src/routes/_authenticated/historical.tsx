@@ -296,6 +296,9 @@ type OB = {
   dps_opening: number;
   fdr_opening: number;
   withdrawal_total: number;
+  savings_withdrawal: number;
+  dps_withdrawal: number;
+  fdr_withdrawal: number;
   fdr_profit_count: number;
   fdr_profit_amount: number;
   note: string | null;
@@ -317,7 +320,9 @@ const emptyForm = () => ({
   savings_opening: "0",
   dps_opening: "0",
   fdr_opening: "0",
-  withdrawal_total: "0",
+  savings_withdrawal: "0",
+  dps_withdrawal: "0",
+  fdr_withdrawal: "0",
   fdr_profit_count: "0",
   fdr_profit_amount: "0",
   note: "",
@@ -346,8 +351,10 @@ function OpeningBalanceForm({
   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
   const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
   const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
-  const netSavings =
-    n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
+  // প্রতিটি খাত আলাদা — যোগ করে একক নিট হিসাব করা হয় না
+  const netSavingsOnly = n(f.savings_opening) - n(f.savings_withdrawal);
+  const netDps = n(f.dps_opening) - n(f.dps_withdrawal);
+  const netFdr = n(f.fdr_opening) - n(f.fdr_withdrawal);
 
   function startEdit(o: OB) {
     setPreview(null);
@@ -368,7 +375,9 @@ function OpeningBalanceForm({
       savings_opening: String(o.savings_opening ?? 0),
       dps_opening: String(o.dps_opening ?? 0),
       fdr_opening: String(o.fdr_opening ?? 0),
-      withdrawal_total: String(o.withdrawal_total ?? 0),
+      savings_withdrawal: String(o.savings_withdrawal ?? 0),
+      dps_withdrawal: String(o.dps_withdrawal ?? 0),
+      fdr_withdrawal: String(o.fdr_withdrawal ?? 0),
       fdr_profit_count: String(o.fdr_profit_count ?? 0),
       fdr_profit_amount: String(o.fdr_profit_amount ?? 0),
       note: o.note ?? "",
@@ -399,8 +408,14 @@ function OpeningBalanceForm({
     if (n(f.loan_paid_total) > derivedPayable) {
       toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
     }
-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
-      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
+    if (n(f.savings_withdrawal) > n(f.savings_opening)) {
+      toast.error("সঞ্চয় উত্তোলন সঞ্চয় জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.dps_withdrawal) > n(f.dps_opening)) {
+      toast.error("ডিপিএস উত্তোলন ডিপিএস জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.fdr_withdrawal) > n(f.fdr_opening)) {
+      toast.error("এফডিআর উত্তোলন এফডিআর জমার চেয়ে বেশি হতে পারে না"); return null;
     }
     const mem = members.find((x) => x.id === f.member_id);
     if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
@@ -411,7 +426,9 @@ function OpeningBalanceForm({
       savings_opening: n(f.savings_opening),
       dps_opening: n(f.dps_opening),
       fdr_opening: n(f.fdr_opening),
-      withdrawal_total: n(f.withdrawal_total),
+      savings_withdrawal: n(f.savings_withdrawal),
+      dps_withdrawal: n(f.dps_withdrawal),
+      fdr_withdrawal: n(f.fdr_withdrawal),
       fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
       fdr_profit_amount: n(f.fdr_profit_amount),
       loan_principal_opening: n(f.loan_principal_opening),
@@ -443,7 +460,10 @@ function OpeningBalanceForm({
       savings_opening: n(f.savings_opening),
       dps_opening: n(f.dps_opening),
       fdr_opening: n(f.fdr_opening),
-      withdrawal_total: n(f.withdrawal_total),
+      savings_withdrawal: n(f.savings_withdrawal),
+      dps_withdrawal: n(f.dps_withdrawal),
+      fdr_withdrawal: n(f.fdr_withdrawal),
+      withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
       fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
       fdr_profit_amount: n(f.fdr_profit_amount),
       loan_principal_opening: n(f.loan_principal_opening),
@@ -537,14 +557,19 @@ function OpeningBalanceForm({
 
           <SectionTitle>সঞ্চয় / ডিপিএস / এফডিআর</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="মোট সঞ্চয়"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
-            <Field label="মোট ডিপিএস"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
-            <Field label="মোট এফডিআর"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
-            <Field label="মোট উত্তোলন"><Input type="number" value={f.withdrawal_total} onChange={set("withdrawal_total")} /></Field>
+            <Field label="সাধারণ সঞ্চয় জমা"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
+            <Field label="সাধারণ সঞ্চয় উত্তোলন"><Input type="number" value={f.savings_withdrawal} onChange={set("savings_withdrawal")} /></Field>
+            <Field label="ডিপিএস জমা"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
+            <Field label="ডিপিএস উত্তোলন"><Input type="number" value={f.dps_withdrawal} onChange={set("dps_withdrawal")} /></Field>
+            <Field label="এফডিআর জমা"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
+            <Field label="এফডিআর উত্তোলন"><Input type="number" value={f.fdr_withdrawal} onChange={set("fdr_withdrawal")} /></Field>
             <Field label="এফডিআর লাভ কত তম (বার)"><Input type="number" min={0} value={f.fdr_profit_count} onChange={set("fdr_profit_count")} /></Field>
             <Field label="এফডিআর লাভ কত নিল"><Input type="number" value={f.fdr_profit_amount} onChange={set("fdr_profit_amount")} /></Field>
-            <div className="sm:col-span-2 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
-              নিট জমা (সঞ্চয়+ডিপিএস+এফডিআর − উত্তোলন): <b>{bn(netSavings)}</b> টাকা
+            <div className="sm:col-span-2 grid gap-1 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
+              <span>প্রতিটি খাত আলাদা হিসাব — একসাথে যোগ করা হয় না।</span>
+              <span>সাধারণ সঞ্চয় স্থিতি: <b>{bn(netSavingsOnly)}</b> টাকা</span>
+              <span>ডিপিএস স্থিতি: <b>{bn(netDps)}</b> টাকা</span>
+              <span>এফডিআর স্থিতি: <b>{bn(netFdr)}</b> টাকা</span>
             </div>
           </div>
 
@@ -597,8 +622,8 @@ function OpeningBalanceForm({
                     {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    সঞ্চয় {bn(o.savings_opening ?? 0)} · DPS {bn(o.dps_opening ?? 0)} · FDR {bn(o.fdr_opening ?? 0)} ·
-                    {" "}উত্তোলন {bn(o.withdrawal_total ?? 0)} · FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
+                    সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
+                    {" "}FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
                   </p>
                 </div>
               );
@@ -866,7 +891,11 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
-        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
+        {plan.accounts.map((a) => (
+          <Badge key={a.account_no} variant="outline">
+            {a.label} স্থিতি {money(a.balance)}
+          </Badge>
+        ))}
         <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
         <Badge variant="outline">
           কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}

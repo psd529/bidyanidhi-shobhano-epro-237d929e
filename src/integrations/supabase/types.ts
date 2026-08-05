@@ -699,9 +699,11 @@ export type Database = {
           created_at: string
           created_by: string | null
           dps_opening: number
+          dps_withdrawal: number
           fdr_opening: number
           fdr_profit_amount: number
           fdr_profit_count: number
+          fdr_withdrawal: number
           id: string
           installment_amount: number
           installment_type: string
@@ -717,6 +719,7 @@ export type Database = {
           member_id: string
           note: string | null
           savings_opening: number
+          savings_withdrawal: number
           updated_at: string
           withdrawal_total: number
         }
@@ -725,9 +728,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           dps_opening?: number
+          dps_withdrawal?: number
           fdr_opening?: number
           fdr_profit_amount?: number
           fdr_profit_count?: number
+          fdr_withdrawal?: number
           id?: string
           installment_amount?: number
           installment_type?: string
@@ -743,6 +748,7 @@ export type Database = {
           member_id: string
           note?: string | null
           savings_opening?: number
+          savings_withdrawal?: number
           updated_at?: string
           withdrawal_total?: number
         }
@@ -751,9 +757,11 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           dps_opening?: number
+          dps_withdrawal?: number
           fdr_opening?: number
           fdr_profit_amount?: number
           fdr_profit_count?: number
+          fdr_withdrawal?: number
           id?: string
           installment_amount?: number
           installment_type?: string
@@ -769,6 +777,7 @@ export type Database = {
           member_id?: string
           note?: string | null
           savings_opening?: number
+          savings_withdrawal?: number
           updated_at?: string
           withdrawal_total?: number
         }
