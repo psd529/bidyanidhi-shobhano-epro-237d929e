@@ -18,7 +18,13 @@ import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
 import { DateField } from "@/components/DateField";
-import { clearMaterializedOpening, materializeOpening } from "@/lib/opening-materialize";
+import {
+  clearMaterializedOpening,
+  materializeOpening,
+  planOpening,
+  type OpeningInput,
+  type OpeningPlan,
+} from "@/lib/opening-materialize";
 
 
 export const Route = createFileRoute("/_authenticated/historical")({
