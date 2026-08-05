@@ -296,6 +296,9 @@ type OB = {
   dps_opening: number;
   fdr_opening: number;
   withdrawal_total: number;
+  savings_withdrawal: number;
+  dps_withdrawal: number;
+  fdr_withdrawal: number;
   fdr_profit_count: number;
   fdr_profit_amount: number;
   note: string | null;
