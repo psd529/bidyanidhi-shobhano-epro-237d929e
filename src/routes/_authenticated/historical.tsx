@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
@@ -496,7 +496,7 @@ function OpeningBalanceForm({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>সদস্য</Label>
-            <Select value={f.member_id} onValueChange={(v) => setF((p) => ({ ...p, member_id: v }))}>
+            <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
