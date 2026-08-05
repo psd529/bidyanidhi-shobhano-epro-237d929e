@@ -548,19 +548,31 @@ function OpeningBalanceForm({
           </div>
 
           <Field label="নোট"><Input value={f.note} onChange={set("note")} /></Field>
-          <div className="flex gap-2">
-            <Button onClick={save} disabled={busy}>
+          <div className="flex flex-wrap gap-2">
+            <Button variant={preview ? "outline" : "default"} onClick={doPreview} disabled={busy}>
+              <Eye className="mr-2 h-4 w-4" />
+              প্রিভিউ দেখুন
+            </Button>
+            <Button onClick={save} disabled={busy || !preview}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+              {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
             </Button>
             {editId && (
-              <Button variant="outline" onClick={() => { setEditId(null); setF(emptyForm()); }}>
+              <Button variant="ghost" onClick={() => { setEditId(null); setPreview(null); setF(emptyForm()); }}>
                 বাতিল
               </Button>
             )}
           </div>
+          {!preview && (
+            <p className="text-xs text-muted-foreground">
+              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
+            </p>
+          )}
+
+          {preview && <OpeningPreview plan={preview.plan} />}
         </CardContent>
       </Card>
+
 
       <Card>
         <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
