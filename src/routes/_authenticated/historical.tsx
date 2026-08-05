@@ -557,14 +557,19 @@ function OpeningBalanceForm({
 
           <SectionTitle>সঞ্চয় / ডিপিএস / এফডিআর</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="মোট সঞ্চয়"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
-            <Field label="মোট ডিপিএস"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
-            <Field label="মোট এফডিআর"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
-            <Field label="মোট উত্তোলন"><Input type="number" value={f.withdrawal_total} onChange={set("withdrawal_total")} /></Field>
+            <Field label="সাধারণ সঞ্চয় জমা"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
+            <Field label="সাধারণ সঞ্চয় উত্তোলন"><Input type="number" value={f.savings_withdrawal} onChange={set("savings_withdrawal")} /></Field>
+            <Field label="ডিপিএস জমা"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
+            <Field label="ডিপিএস উত্তোলন"><Input type="number" value={f.dps_withdrawal} onChange={set("dps_withdrawal")} /></Field>
+            <Field label="এফডিআর জমা"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
+            <Field label="এফডিআর উত্তোলন"><Input type="number" value={f.fdr_withdrawal} onChange={set("fdr_withdrawal")} /></Field>
             <Field label="এফডিআর লাভ কত তম (বার)"><Input type="number" min={0} value={f.fdr_profit_count} onChange={set("fdr_profit_count")} /></Field>
             <Field label="এফডিআর লাভ কত নিল"><Input type="number" value={f.fdr_profit_amount} onChange={set("fdr_profit_amount")} /></Field>
-            <div className="sm:col-span-2 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
-              নিট জমা (সঞ্চয়+ডিপিএস+এফডিআর − উত্তোলন): <b>{bn(netSavings)}</b> টাকা
+            <div className="sm:col-span-2 grid gap-1 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
+              <span>প্রতিটি খাত আলাদা হিসাব — একসাথে যোগ করা হয় না।</span>
+              <span>সাধারণ সঞ্চয় স্থিতি: <b>{bn(netSavingsOnly)}</b> টাকা</span>
+              <span>ডিপিএস স্থিতি: <b>{bn(netDps)}</b> টাকা</span>
+              <span>এফডিআর স্থিতি: <b>{bn(netFdr)}</b> টাকা</span>
             </div>
           </div>
 
