@@ -16,7 +16,10 @@ export type OpeningInput = {
   savings_opening: number;
   dps_opening: number;
   fdr_opening: number;
-  withdrawal_total: number;
+  /** প্রতিটি পণ্যের উত্তোলন আলাদা — একসাথে মেলানো হয় না */
+  savings_withdrawal: number;
+  dps_withdrawal: number;
+  fdr_withdrawal: number;
   fdr_profit_count: number;
   fdr_profit_amount: number;
   loan_principal_opening: number;
