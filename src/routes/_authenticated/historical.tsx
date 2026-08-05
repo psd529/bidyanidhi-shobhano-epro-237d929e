@@ -350,6 +350,7 @@ function OpeningBalanceForm({
     n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
 
   function startEdit(o: OB) {
+    setPreview(null);
     setEditId(o.id);
     setF({
       member_id: o.member_id,
@@ -856,4 +857,119 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
     </div>
   );
 
+}
+
+/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
+function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+  const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
+  return (
+    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
+        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
+        <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
+        <Badge variant="outline">
+          কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}
+        </Badge>
+      </div>
+
+      {plan.warnings.length > 0 && (
+        <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-xs">
+          {plan.warnings.map((w, i) => (
+            <p key={i} className="flex gap-1.5 text-destructive">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {w}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {plan.accounts.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground">সঞ্চয় / ডিপিএস / এফডিআর অ্যাকাউন্ট</p>
+          {plan.accounts.map((a) => (
+            <div key={a.account_no} className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">{a.label} — {a.account_no}</span>
+                <span>ব্যালান্স {money(a.balance)}</span>
+              </div>
+              <ul className="mt-1 space-y-0.5 text-muted-foreground">
+                {a.txns.map((t, i) => (
+                  <li key={i}>
+                    • {t.txn_type === "deposit" ? "জমা" : "উত্তোলন"} {money(t.amount)} — {t.txn_date} (ব্যালান্স {money(t.balance_after)})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {plan.loan && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground">ঋণ ও কিস্তি</p>
+          <div className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">ঋণ নং {plan.loan.loan_no}</span>
+              <Badge variant={plan.loan.status === "closed" ? "secondary" : "default"}>
+                {plan.loan.status === "closed" ? "পরিশোধিত" : "চলমান"}
+              </Badge>
+            </div>
+            <p className="mt-1 text-muted-foreground">
+              আসল {money(plan.loan.principal)} + মুনাফা {money(plan.loan.profit_total)} = পরিশোধযোগ্য {money(plan.loan.payable)} ·
+              {" "}পরিশোধিত {money(plan.loan.paid_total)} · বকেয়া {money(plan.loan.outstanding)}
+            </p>
+            <p className="text-muted-foreground">
+              কিস্তি {money(plan.loan.installment_amount)} × {bn(plan.loan.total_installments)} · প্রথম কিস্তি {plan.loan.first_installment_date}
+            </p>
+            <div className="mt-2 max-h-56 overflow-y-auto rounded border border-border/50">
+              <table className="w-full text-[11px]">
+                <thead className="sticky top-0 bg-muted/60 text-muted-foreground">
+                  <tr>
+                    <th className="p-1 text-left">নং</th>
+                    <th className="p-1 text-left">তারিখ</th>
+                    <th className="p-1 text-right">আসল</th>
+                    <th className="p-1 text-right">মুনাফা</th>
+                    <th className="p-1 text-right">মোট</th>
+                    <th className="p-1 text-right">পরিশোধ</th>
+                    <th className="p-1 text-center">অবস্থা</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.loan.installments.map((r) => (
+                    <tr key={r.installment_no} className="border-t border-border/40">
+                      <td className="p-1">{bn(r.installment_no)}</td>
+                      <td className="p-1">{r.due_date}</td>
+                      <td className="p-1 text-right">{bn(r.principal_due)}</td>
+                      <td className="p-1 text-right">{bn(r.profit_due)}</td>
+                      <td className="p-1 text-right">{bn(r.total_due)}</td>
+                      <td className="p-1 text-right">{bn(r.paid_amount)}</td>
+                      <td className="p-1 text-center">{r.is_paid ? "✔" : "বকেয়া"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {plan.entries.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
+          {plan.entries.map((e, i) => (
+            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
+              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
+                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {plan.totals.recordCount === 0 && (
+        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
+      )}
+    </div>
+  );
 }
