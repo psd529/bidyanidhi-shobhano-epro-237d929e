@@ -383,13 +383,47 @@ function OpeningBalanceForm({
   }
 
 
+  function buildInput(): OpeningInput | null {
+    if (!f.member_id) { toast.error("সদস্য নির্বাচন করুন"); return null; }
+    if (f.as_of_date > today()) { toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না"); return null; }
+    if (n(f.loan_paid_total) > derivedPayable) {
+      toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
+      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    const mem = members.find((x) => x.id === f.member_id);
+    if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
+    return {
+      member_id: f.member_id,
+      member_no: mem.member_no,
+      as_of_date: f.as_of_date,
+      savings_opening: n(f.savings_opening),
+      dps_opening: n(f.dps_opening),
+      fdr_opening: n(f.fdr_opening),
+      withdrawal_total: n(f.withdrawal_total),
+      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+      fdr_profit_amount: n(f.fdr_profit_amount),
+      loan_principal_opening: n(f.loan_principal_opening),
+      loan_profit_total: n(f.loan_profit_total),
+      loan_paid_total: n(f.loan_paid_total),
+      loan_interest_opening: n(f.loan_interest_opening),
+      installment_amount: n(f.installment_amount),
+      installment_type: f.installment_type,
+      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+    };
+  }
+
+  function doPreview() {
+    const input = buildInput();
+    if (!input) return;
+    setPreview({ input, plan: planOpening(input) });
+  }
+
   async function save() {
-    if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
-    if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
-    if (n(f.loan_paid_total) > derivedPayable)
-      return toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না");
-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening))
-      return toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না");
+    const input = preview?.input ?? buildInput();
+    if (!input) return;
 
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
@@ -422,29 +456,8 @@ function OpeningBalanceForm({
     if (error) { setBusy(false); return toast.error(error.message); }
 
     // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
-    const mem = members.find((x) => x.id === f.member_id);
     try {
-      if (mem) {
-        await materializeOpening({
-          member_id: f.member_id,
-          member_no: mem.member_no,
-          as_of_date: f.as_of_date,
-          savings_opening: n(f.savings_opening),
-          dps_opening: n(f.dps_opening),
-          fdr_opening: n(f.fdr_opening),
-          withdrawal_total: n(f.withdrawal_total),
-          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-          fdr_profit_amount: n(f.fdr_profit_amount),
-          loan_principal_opening: n(f.loan_principal_opening),
-          loan_profit_total: n(f.loan_profit_total),
-          loan_paid_total: n(f.loan_paid_total),
-          loan_interest_opening: n(f.loan_interest_opening),
-          installment_amount: n(f.installment_amount),
-          installment_type: f.installment_type,
-          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-        });
-      }
+      await materializeOpening(input);
     } catch (e) {
       setBusy(false);
       return toast.error(
@@ -456,10 +469,12 @@ function OpeningBalanceForm({
       editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
     );
     setEditId(null);
+    setPreview(null);
     setF(emptyForm());
     onSaved();
 
   }
+
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
