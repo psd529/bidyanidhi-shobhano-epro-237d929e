@@ -891,7 +891,11 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
-        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
+        {plan.accounts.map((a) => (
+          <Badge key={a.account_no} variant="outline">
+            {a.label} স্থিতি {money(a.balance)}
+          </Badge>
+        ))}
         <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
         <Badge variant="outline">
           কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}
