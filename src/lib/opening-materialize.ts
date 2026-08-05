@@ -119,7 +119,7 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
     const txns = [
       {
         account_id: acc.id,
-        txn_type: "deposit",
+        txn_type: "deposit" as const,
         amount: p.gross,
         txn_date: date,
         balance_after: p.gross,
@@ -132,7 +132,7 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
     if (wd > 0) {
       txns.push({
         account_id: acc.id,
-        txn_type: "withdrawal",
+        txn_type: "withdrawal" as const,
         amount: wd,
         txn_date: date,
         balance_after: balance,
