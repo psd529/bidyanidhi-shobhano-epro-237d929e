@@ -408,8 +408,14 @@ function OpeningBalanceForm({
     if (n(f.loan_paid_total) > derivedPayable) {
       toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
     }
-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
-      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
+    if (n(f.savings_withdrawal) > n(f.savings_opening)) {
+      toast.error("সঞ্চয় উত্তোলন সঞ্চয় জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.dps_withdrawal) > n(f.dps_opening)) {
+      toast.error("ডিপিএস উত্তোলন ডিপিএস জমার চেয়ে বেশি হতে পারে না"); return null;
+    }
+    if (n(f.fdr_withdrawal) > n(f.fdr_opening)) {
+      toast.error("এফডিআর উত্তোলন এফডিআর জমার চেয়ে বেশি হতে পারে না"); return null;
     }
     const mem = members.find((x) => x.id === f.member_id);
     if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
