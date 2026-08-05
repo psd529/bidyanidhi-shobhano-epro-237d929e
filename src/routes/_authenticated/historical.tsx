@@ -336,8 +336,11 @@ function OpeningBalanceForm({
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) =>
+  const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
+  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
+    setPreview(null);
     setF((p) => ({ ...p, [k]: e.target.value }));
+  };
   const n = (v: string) => Number(v) || 0;
 
   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
