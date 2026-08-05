@@ -350,6 +350,7 @@ function OpeningBalanceForm({
 
   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
   const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
+  const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
   // প্রতিটি খাত আলাদা — যোগ করে একক নিট হিসাব করা হয় না
   const netSavingsOnly = n(f.savings_opening) - n(f.savings_withdrawal);
   const netDps = n(f.dps_opening) - n(f.dps_withdrawal);
