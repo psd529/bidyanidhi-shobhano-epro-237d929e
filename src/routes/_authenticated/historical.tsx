@@ -622,8 +622,8 @@ function OpeningBalanceForm({
                     {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    সঞ্চয় {bn(o.savings_opening ?? 0)} · DPS {bn(o.dps_opening ?? 0)} · FDR {bn(o.fdr_opening ?? 0)} ·
-                    {" "}উত্তোলন {bn(o.withdrawal_total ?? 0)} · FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
+                    সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
+                    {" "}FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
                   </p>
                 </div>
               );
