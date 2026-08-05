@@ -361,13 +361,22 @@ function OpeningBalanceForm({
   }
 
   async function remove(o: OB) {
-    if (!confirm("এই প্রারম্ভিক এন্ট্রি ডিলিট করবেন?")) return;
+    if (!confirm("এই প্রারম্ভিক এন্ট্রি ও এর অটো-তৈরি ঋণ/সঞ্চয় রেকর্ড ডিলিট করবেন?")) return;
+    const m = members.find((x) => x.id === o.member_id);
     const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
+    if (m) {
+      try {
+        await clearMaterializedOpening(o.member_id, m.member_no);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "অটো রেকর্ড মুছতে সমস্যা");
+      }
+    }
     if (editId === o.id) { setEditId(null); setF(emptyForm()); }
     toast.success("ডিলিট হয়েছে");
     onSaved();
   }
+
 
   async function save() {
     if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
