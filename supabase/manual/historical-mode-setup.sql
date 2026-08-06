@@ -115,7 +115,13 @@ ALTER TABLE public.member_opening_balances
   ADD COLUMN IF NOT EXISTS fdr_opening numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS withdrawal_total numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS fdr_profit_count integer NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS fdr_profit_amount numeric NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS fdr_profit_amount numeric NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS savings_withdrawal numeric NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS dps_withdrawal numeric NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS fdr_withdrawal numeric NOT NULL DEFAULT 0;
+
+-- API স্কিমা ক্যাশ রিফ্রেশ (নতুন কলাম সাথে সাথে চিনবে)
+NOTIFY pgrst, 'reload schema';
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.member_opening_balances TO authenticated;
 GRANT ALL ON public.member_opening_balances TO service_role;
