@@ -194,33 +194,50 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   // Opening cash: forward from previous closing of same or earlier period
   const openingCash = useMemo(() => Number(previous?.closing_cash ?? 0), [previous]);
 
-  // Auto-adjust end when period_type changes
+  // পিরিয়ড স্বয়ংক্রিয় নর্মালাইজ:
+  //  দৈনিক  → ঐ একদিন
+  //  মাসিক  → ঐ মাসের ১ তারিখ থেকে মাসের শেষ দিন (২৮/২৯/৩০/৩১ যেটাই হোক)
+  //  বাৎসরিক → ঐ বছরের ১ জানুয়ারি – ৩১ ডিসেম্বর
   useEffect(() => {
-    if (periodType === "daily") setEnd(start);
-    else if (periodType === "monthly") {
-      const d = new Date(start);
+    const d = new Date(`${start}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return;
+    const iso = (x: Date) =>
+      `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    if (periodType === "daily") {
+      setEnd(start);
+    } else if (periodType === "monthly") {
+      const first = new Date(d.getFullYear(), d.getMonth(), 1);
       const last = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-      setEnd(last.toISOString().slice(0, 10));
+      if (iso(first) !== start) setStart(iso(first));
+      setEnd(iso(last));
     } else {
-      const d = new Date(start);
-      setEnd(new Date(d.getFullYear(), 11, 31).toISOString().slice(0, 10));
+      const first = new Date(d.getFullYear(), 0, 1);
+      if (iso(first) !== start) setStart(iso(first));
+      setEnd(iso(new Date(d.getFullYear(), 11, 31)));
     }
   }, [periodType, start]);
+
+  // দৈনিক ক্লোজিংয়ে হিস্টোরিক্যাল (ব্যাকডেট) এন্ট্রি গণনা হবে না —
+  // সেগুলো শুধু মাসিক ও বাৎসরিক ক্লোজিংয়ে তারিখ অনুযায়ী যোগ হবে।
+  const excludeHistorical = periodType === "daily";
+  const keep = <T extends { is_historical?: boolean | null }>(rows: T[] | null | undefined): T[] =>
+    (rows ?? []).filter((r) => !excludeHistorical || r.is_historical !== true);
 
   const compute = async () => {
     setComputing(true);
     const [inc, exp, sav, inst, disb, cap, extIn, extOut] = await Promise.all([
-      supabase.from("income_entries").select("amount, income_type").gte("entry_date", start).lte("entry_date", end),
-      supabase.from("expense_entries").select("amount, expense_type").gte("entry_date", start).lte("entry_date", end),
-      supabase.from("savings_transactions").select("amount, txn_type").gte("txn_date", start).lte("txn_date", end),
-      supabase.from("loan_installments").select("paid_amount").gte("paid_date", start).lte("paid_date", end),
-      supabase.from("loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
-      supabase.from("capital_contributions").select("amount").gte("contribution_date", start).lte("contribution_date", end),
-      supabase.from("external_loans").select("principal").gte("disburse_date", start).lte("disburse_date", end),
+      supabase.from("income_entries").select("amount, income_type, is_historical").gte("entry_date", start).lte("entry_date", end),
+      supabase.from("expense_entries").select("amount, expense_type, is_historical").gte("entry_date", start).lte("entry_date", end),
+      supabase.from("savings_transactions").select("amount, txn_type, is_historical").gte("txn_date", start).lte("txn_date", end),
+      supabase.from("loan_installments").select("paid_amount, is_historical").gte("paid_date", start).lte("paid_date", end),
+      supabase.from("loans").select("principal, is_historical").gte("disburse_date", start).lte("disburse_date", end),
+      supabase.from("capital_contributions").select("amount, is_historical").gte("contribution_date", start).lte("contribution_date", end),
+      supabase.from("external_loans").select("principal, is_historical").gte("disburse_date", start).lte("disburse_date", end),
       supabase.from("external_loan_installments").select("principal_due, paid_amount, is_paid").gte("paid_date", start).lte("paid_date", end),
     ]);
     // Cash income only: loan_profit is already included inside installment paid_amount.
-    const incomeRows = inc.data ?? [];
+    const incomeRows = keep(inc.data);
+    const expenseRows = keep(exp.data);
     const income = incomeRows
       .filter((r) => r.income_type !== "loan_profit")
       .reduce((s, r) => s + Number(r.amount), 0);
@@ -232,16 +249,16 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       .reduce((s, r) => s + Number(r.amount), 0);
     // Exclude savings/DPS/FDR interest — those are member-savings credits, not cash outflow
     // All expenses count as cash-out — including সঞ্চয় সুদ (সমিতির লস)
-    const expense = (exp.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
-    const savingsInterestExp = (exp.data ?? [])
+    const expense = expenseRows.reduce((s, r) => s + Number(r.amount), 0);
+    const savingsInterestExp = expenseRows
       .filter((r) => ["savings_interest", "dps_interest", "fdr_interest"].includes(r.expense_type ?? ""))
       .reduce((s, r) => s + Number(r.amount), 0);
-    const savingsNet = (sav.data ?? []).reduce((s, r) =>
+    const savingsNet = keep(sav.data).reduce((s, r) =>
       s + (r.txn_type === "deposit" ? Number(r.amount) : r.txn_type === "withdrawal" ? -Number(r.amount) : 0), 0);
-    const instTotal = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
-    const disbursed = (disb.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
-    const capitalIn = (cap.data ?? []).reduce((s, r) => s + Number(r.amount), 0);
-    const extLoanIn = (extIn.data ?? []).reduce((s, r) => s + Number(r.principal), 0);
+    const instTotal = keep(inst.data).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
+    const disbursed = keep(disb.data).reduce((s, r) => s + Number(r.principal), 0);
+    const capitalIn = keep(cap.data).reduce((s, r) => s + Number(r.amount), 0);
+    const extLoanIn = keep(extIn.data).reduce((s, r) => s + Number(r.principal), 0);
     const extInstOut = (extOut.data ?? []).filter((r) => r.is_paid).reduce((s, r) => s + Number(r.principal_due ?? 0), 0);
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
@@ -250,6 +267,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     });
     setComputing(false);
   };
+
 
   // Cash expense excludes savings interest (non-cash for balance credit; cash payout already deducted via withdrawal in collection)
   const closing = computed
