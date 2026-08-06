@@ -17,6 +17,8 @@ import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
+import { matchesSearch } from "@/lib/search";
+
 import { DateField } from "@/components/DateField";
 import {
   clearMaterializedOpening,
