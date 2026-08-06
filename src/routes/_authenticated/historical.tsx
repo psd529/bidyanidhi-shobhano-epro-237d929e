@@ -735,6 +735,9 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [listQuery, setListQuery] = useState("");
+
 
   const entries = useQuery({
     queryKey: ["historical_txns"],
