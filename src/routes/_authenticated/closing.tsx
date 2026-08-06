@@ -217,6 +217,11 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     }
   }, [periodType, start]);
 
+  // পিরিয়ড/তারিখ বদলালে আগের হিসাব বাতিল — ভুল সংখ্যা সেভ হওয়া ঠেকাতে
+  useEffect(() => { setComputed(null); }, [periodType, start, end]);
+
+
+
   // দৈনিক ক্লোজিংয়ে হিস্টোরিক্যাল (ব্যাকডেট) এন্ট্রি গণনা হবে না —
   // সেগুলো শুধু মাসিক ও বাৎসরিক ক্লোজিংয়ে তারিখ অনুযায়ী যোগ হবে।
   const excludeHistorical = periodType === "daily";
