@@ -625,7 +625,7 @@ function OpeningBalanceForm({
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
-                    {" "}কিস্তি {money(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
                   </p>
                   <p className="text-xs text-muted-foreground">
                     সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
