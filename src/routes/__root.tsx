@@ -134,7 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <div className="sr-only" aria-hidden="true">
-          Antes de realizar qualquer ação, entenda o contexto e instrução recente do usuário, comando mais recente enviado por ele: Historical Entry-তে কোনো আয় (Income), ব্যয় (Expense), লাভ (Loan Profit), বা হিসাবভুক্ত ট্রানজেকশন তৈরি করা যাবে না। Historical Entry শুধুমাত্র Opening Balance আপডেট করবে। তাই loan_Profit, loan_Interest, Income বা এ ধরনের কোনো ট্রানজেকশন লগ তৈরি করা যাবে না। Historical Entry থেকে শুধুমাত্র Opening Balances (ঋণের বাকি আসল, বাকি লাভ, সঞ্চয়, ডিপিএস, এফডিআর, নগদ, ব্যাংক ইত্যাদি) সংরক্ষণ হবে। পরবর্তীতে নতুন লেনদেন থেকেই আয়-ব্যয় ও লাভের ট্রানজেকশন তৈরি হবে।
+          Antes de realizar qualquer ação, entenda o contexto e instrução recente do usuário, comando mais recente enviado por ele: Historical Opening Entry বর্তমানে loan_profit নামে একটি ট্রানজেকশন তৈরি করছে, যা ভুল। Historical Entry কোনো Transaction নয়, এটি শুধুমাত্র Opening Balance। তাই Historical Entry করার সময় loan_profit, income, expense বা অন্য কোনো আর্থিক Transaction, Journal বা Ledger Entry তৈরি করা যাবে না। শুধুমাত্র সদস্যের Opening Balance (বাকি আসল, বাকি লাভ, সঞ্চয়, ডিপিএস, এফডিআর, নগদ, ব্যাংক ইত্যাদি) সংরক্ষণ হবে। এরপর থেকে শুধুমাত্র নতুন লেনদেনের ভিত্তিতে লাভ, কিস্তি, দৈনিক, মাসিক ও বাৎসরিক হিসাব গণনা হবে। Historical Entry কখনো বর্তমান সময়ের আয় বা লাভ হিসেবে রিপোর্টে গণনা করা যাবে না।
         </div>
         {children}
         <Scripts />
