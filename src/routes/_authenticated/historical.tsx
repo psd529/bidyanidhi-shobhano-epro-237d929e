@@ -17,6 +17,8 @@ import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2
 import { toast } from "sonner";
 import { useHistoricalMode } from "@/lib/historical-mode";
 import { toBanglaNumber as bn } from "@/lib/bangla";
+import { matchesSearch } from "@/lib/search";
+
 import { DateField } from "@/components/DateField";
 import {
   clearMaterializedOpening,
@@ -343,7 +345,22 @@ function OpeningBalanceForm({
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [listQuery, setListQuery] = useState("");
   const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
+  const memberOptions = useMemo(
+    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
+    [members, memberQuery],
+  );
+  const visibleOpenings = useMemo(
+    () =>
+      openings.filter((o) => {
+        const m = members.find((x) => x.id === o.member_id);
+        return matchesSearch(listQuery, m?.member_no, m?.full_name, o.as_of_date, o.note);
+      }),
+    [openings, members, listQuery],
+  );
+
   const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
     setPreview(null);
     setF((p) => ({ ...p, [k]: e.target.value }));
@@ -522,15 +539,24 @@ function OpeningBalanceForm({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>সদস্য</Label>
+            <Input
+              value={memberQuery}
+              onChange={(e) => setMemberQuery(e.target.value)}
+              placeholder="সদস্য খুঁজুন — নাম বা আইডি (বাংলা/ইংরেজি)"
+            />
             <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
               <SelectContent>
-                {members.map((m) => (
+                {memberOptions.map((m) => (
                   <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
                 ))}
+                {memberOptions.length === 0 && (
+                  <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
+                )}
               </SelectContent>
             </Select>
           </div>
+
           <Field label="তারিখ (as of)">
             <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
           </Field>
@@ -607,10 +633,19 @@ function OpeningBalanceForm({
 
 
       <Card>
-        <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
+        <CardHeader className="space-y-2">
+          <CardTitle className="text-base">
+            দেওয়া প্রারম্ভিক ব্যালান্স ({bn(visibleOpenings.length)}/{bn(openings.length)})
+          </CardTitle>
+          <Input
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="সার্চ — সদস্যের নাম, আইডি, তারিখ বা মন্তব্য"
+          />
+        </CardHeader>
         <CardContent className="max-h-[560px] overflow-y-auto p-0">
           <div className="divide-y divide-border/60">
-            {openings.map((o) => {
+            {visibleOpenings.map((o) => {
               const m = members.find((x) => x.id === o.member_id);
               return (
                 <div key={o.id} className="p-3 text-sm">
@@ -634,7 +669,8 @@ function OpeningBalanceForm({
                 </div>
               );
             })}
-            {openings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">এখনো কিছু নেই</p>}
+            {visibleOpenings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">কিছু মেলেনি</p>}
+
           </div>
         </CardContent>
       </Card>
@@ -699,6 +735,9 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const [remarks, setRemarks] = useState("");
   const [busy, setBusy] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [listQuery, setListQuery] = useState("");
+
 
   const entries = useQuery({
     queryKey: ["historical_txns"],
@@ -789,12 +828,32 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
 
+  const memberName = (id: string | null | undefined) => {
+    const m = members.find((x) => x.id === id);
+    return m ? `${m.member_no} — ${m.full_name}` : "";
+  };
+
+  const memberOptions = useMemo(
+    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
+    [members, memberQuery],
+  );
+
+  const visibleEntries = useMemo(
+    () =>
+      (entries.data ?? []).filter((r) =>
+        matchesSearch(listQuery, memberName(r.member_id), r.type, r.entry_date, r.remarks, r.amount),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entries.data, listQuery, members],
+  );
+
   const totals = useMemo(() => {
-    const rows = entries.data ?? [];
+    const rows = visibleEntries;
     const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
     const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
     return { inc, exp, net: inc - exp };
-  }, [entries.data]);
+  }, [visibleEntries]);
+
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -828,14 +887,24 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
           <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
           {kind === "income" && (
             <Field label="সদস্য (ঐচ্ছিক)">
-              <Select value={memberId} onValueChange={setMemberId}>
-                <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
-                <SelectContent>
-                  {members.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Input
+                  value={memberQuery}
+                  onChange={(e) => setMemberQuery(e.target.value)}
+                  placeholder="সদস্য খুঁজুন — নাম বা আইডি"
+                />
+                <Select value={memberId} onValueChange={setMemberId}>
+                  <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+                  <SelectContent>
+                    {memberOptions.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                    ))}
+                    {memberOptions.length === 0 && (
+                      <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
             </Field>
           )}
           <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
@@ -846,6 +915,10 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
             </Button>
             {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
           </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            তারিখই মূল ভিত্তি — ব্যাকডেট এন্ট্রি দৈনিক লাভ-ক্ষতিতে আসবে না, তবে ঐ তারিখের মাসের
+            মাসিক ক্লোজিং (১ – মাসের শেষ দিন) ও বাৎসরিক ক্লোজিংয়ে যুক্ত হবে।
+          </p>
           {!active && (
             <p className="text-xs text-muted-foreground sm:col-span-2">
               Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
@@ -855,21 +928,28 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="space-y-2">
           <CardTitle className="text-base">
             পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
           </CardTitle>
+          <Input
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="সার্চ — সদস্য, খাত, তারিখ, টাকা বা মন্তব্য"
+          />
         </CardHeader>
         <CardContent className="max-h-[520px] overflow-y-auto p-0">
           <div className="divide-y divide-border/60">
-            {(entries.data ?? []).map((r) => (
+            {visibleEntries.map((r) => (
               <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
                 <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
                   {r.kind === "income" ? "আয়" : "ব্যয়"}
                 </Badge>
                 <div className="min-w-0 flex-1">
                   <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
-                  <p className="text-xs text-muted-foreground">{r.entry_date} · {r.remarks}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {r.entry_date} · {memberName(r.member_id) || "—"} · {r.remarks}
+                  </p>
                 </div>
                 <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
                   <Pencil className="h-4 w-4" />
@@ -879,9 +959,10 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
                 </Button>
               </div>
             ))}
-            {(entries.data ?? []).length === 0 && (
+            {visibleEntries.length === 0 && (
               <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
             )}
+
           </div>
         </CardContent>
       </Card>
