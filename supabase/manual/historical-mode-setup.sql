@@ -118,7 +118,8 @@ ALTER TABLE public.member_opening_balances
   ADD COLUMN IF NOT EXISTS fdr_profit_amount numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS savings_withdrawal numeric NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS dps_withdrawal numeric NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS fdr_withdrawal numeric NOT NULL DEFAULT 0;
+  ADD COLUMN IF NOT EXISTS fdr_withdrawal numeric NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS total_installments integer NOT NULL DEFAULT 0;
 
 -- API স্কিমা ক্যাশ রিফ্রেশ (নতুন কলাম সাথে সাথে চিনবে)
 NOTIFY pgrst, 'reload schema';
