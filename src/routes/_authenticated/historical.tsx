@@ -290,6 +290,7 @@ type OB = {
   installment_amount: number;
   installment_type: string;
   loan_serial: number;
+  total_installments: number;
   loan_outstanding: number;
   loan_paid_total: number;
   installments_paid_count: number;
@@ -313,6 +314,7 @@ const emptyForm = () => ({
   installment_amount: "0",
   installment_type: "monthly",
   loan_serial: "1",
+  total_installments: "0",
   loan_outstanding: "0",
   loan_interest_opening: "0",
   loan_paid_total: "0",
@@ -368,6 +370,7 @@ function OpeningBalanceForm({
       installment_amount: String(o.installment_amount ?? 0),
       installment_type: o.installment_type ?? "monthly",
       loan_serial: String(o.loan_serial ?? 1),
+      total_installments: String(o.total_installments ?? 0),
       loan_outstanding: String(o.loan_outstanding ?? 0),
       loan_interest_opening: String(o.loan_interest_opening ?? 0),
       loan_paid_total: String(o.loan_paid_total ?? 0),
@@ -438,6 +441,7 @@ function OpeningBalanceForm({
       installment_amount: n(f.installment_amount),
       installment_type: f.installment_type,
       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
       installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
     };
   }
@@ -475,6 +479,7 @@ function OpeningBalanceForm({
       installment_amount: n(f.installment_amount),
       installment_type: f.installment_type,
       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
       installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
       note: f.note || null,
       is_historical: true,
@@ -538,6 +543,7 @@ function OpeningBalanceForm({
               <Input readOnly value={bn(derivedPayable)} className="bg-muted/50" />
             </Field>
             <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
+            <Field label="মোট কিস্তির সংখ্যা (যেমন ১১২)"><Input type="number" min={0} value={f.total_installments} onChange={set("total_installments")} /></Field>
             <Field label="কিস্তির ধরন">
               <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -546,7 +552,7 @@ function OpeningBalanceForm({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="কিস্তির পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
+            <Field label="কিস্তির টাকার পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
             <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
             <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
             <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
@@ -619,7 +625,7 @@ function OpeningBalanceForm({
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
-                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
                   </p>
                   <p className="text-xs text-muted-foreground">
                     সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·

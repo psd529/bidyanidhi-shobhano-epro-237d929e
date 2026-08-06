@@ -29,6 +29,8 @@ export type OpeningInput = {
   installment_amount: number;
   installment_type: string;
   loan_serial: number;
+  /** মোট কিস্তির সংখ্যা (যেমন ১১২)। ০ হলে টাকার অঙ্ক থেকে হিসাব হবে। */
+  total_installments: number;
   installments_paid_count: number;
 };
 
@@ -200,14 +202,32 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     if (ob.loan_paid_total > payable) {
       warnings.push("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি — সর্বোচ্চ পরিশোধযোগ্য ধরা হবে।");
     }
-    if (ob.installment_amount <= 0) {
-      warnings.push("কিস্তির পরিমাণ দেওয়া হয়নি — পুরো ঋণ এক কিস্তিতে ধরা হবে।");
+    const givenCount = Math.max(0, Math.trunc(ob.total_installments || 0));
+    if (ob.installment_amount <= 0 && givenCount <= 0) {
+      warnings.push("কিস্তির টাকার পরিমাণ বা মোট কিস্তির সংখ্যা কোনোটিই দেওয়া হয়নি — পুরো ঋণ এক কিস্তিতে ধরা হবে।");
     }
 
     const freq: "daily" | "weekly" | "monthly" =
       ob.installment_type === "daily" ? "daily" : ob.installment_type === "weekly" ? "weekly" : "monthly";
-    const instAmt = ob.installment_amount > 0 ? ob.installment_amount : payable;
-    const totalInst = Math.max(1, Math.ceil(round2(payable / instAmt) - 0.001));
+
+    // মোট কিস্তির সংখ্যা দেওয়া থাকলে সেটিই চূড়ান্ত; না দিলে টাকার অঙ্ক থেকে হিসাব
+    const totalInst =
+      givenCount > 0
+        ? givenCount
+        : ob.installment_amount > 0
+          ? Math.max(1, Math.ceil(round2(payable / ob.installment_amount) - 0.001))
+          : 1;
+    const instAmt = ob.installment_amount > 0 ? ob.installment_amount : round2(payable / totalInst);
+
+    if (givenCount > 0 && ob.installment_amount > 0) {
+      const expected = round2(instAmt * givenCount);
+      if (Math.abs(expected - payable) > 1) {
+        warnings.push(
+          `কিস্তির টাকা × মোট কিস্তি = ${expected}, কিন্তু মোট পরিশোধযোগ্য ${payable} — শেষ কিস্তিতে পার্থক্য সমন্বয় হবে।`,
+        );
+      }
+    }
+
     const paidTotal = Math.min(Math.max(0, ob.loan_paid_total), payable);
     const closed = round2(payable - paidTotal) <= 0.01;
 

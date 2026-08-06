@@ -720,6 +720,7 @@ export type Database = {
           note: string | null
           savings_opening: number
           savings_withdrawal: number
+          total_installments: number
           updated_at: string
           withdrawal_total: number
         }
@@ -749,6 +750,7 @@ export type Database = {
           note?: string | null
           savings_opening?: number
           savings_withdrawal?: number
+          total_installments?: number
           updated_at?: string
           withdrawal_total?: number
         }
@@ -778,6 +780,7 @@ export type Database = {
           note?: string | null
           savings_opening?: number
           savings_withdrawal?: number
+          total_installments?: number
           updated_at?: string
           withdrawal_total?: number
         }
