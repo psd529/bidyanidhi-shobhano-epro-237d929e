@@ -539,15 +539,24 @@ function OpeningBalanceForm({
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
             <Label>সদস্য</Label>
+            <Input
+              value={memberQuery}
+              onChange={(e) => setMemberQuery(e.target.value)}
+              placeholder="সদস্য খুঁজুন — নাম বা আইডি (বাংলা/ইংরেজি)"
+            />
             <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
               <SelectContent>
-                {members.map((m) => (
+                {memberOptions.map((m) => (
                   <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
                 ))}
+                {memberOptions.length === 0 && (
+                  <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
+                )}
               </SelectContent>
             </Select>
           </div>
+
           <Field label="তারিখ (as of)">
             <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
           </Field>
