@@ -29,6 +29,8 @@ export type OpeningInput = {
   installment_amount: number;
   installment_type: string;
   loan_serial: number;
+  /** মোট কিস্তির সংখ্যা (যেমন ১১২)। ০ হলে টাকার অঙ্ক থেকে হিসাব হবে। */
+  total_installments: number;
   installments_paid_count: number;
 };
 
