@@ -633,10 +633,19 @@ function OpeningBalanceForm({
 
 
       <Card>
-        <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
+        <CardHeader className="space-y-2">
+          <CardTitle className="text-base">
+            দেওয়া প্রারম্ভিক ব্যালান্স ({bn(visibleOpenings.length)}/{bn(openings.length)})
+          </CardTitle>
+          <Input
+            value={listQuery}
+            onChange={(e) => setListQuery(e.target.value)}
+            placeholder="সার্চ — সদস্যের নাম, আইডি, তারিখ বা মন্তব্য"
+          />
+        </CardHeader>
         <CardContent className="max-h-[560px] overflow-y-auto p-0">
           <div className="divide-y divide-border/60">
-            {openings.map((o) => {
+            {visibleOpenings.map((o) => {
               const m = members.find((x) => x.id === o.member_id);
               return (
                 <div key={o.id} className="p-3 text-sm">
@@ -660,7 +669,8 @@ function OpeningBalanceForm({
                 </div>
               );
             })}
-            {openings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">এখনো কিছু নেই</p>}
+            {visibleOpenings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">কিছু মেলেনি</p>}
+
           </div>
         </CardContent>
       </Card>
