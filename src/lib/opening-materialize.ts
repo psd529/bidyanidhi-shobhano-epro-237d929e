@@ -228,13 +228,18 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       }
     }
 
-    const paidTotal = Math.min(Math.max(0, ob.loan_paid_total), payable);
-    const closed = round2(payable - paidTotal) <= 0.01;
+    const requestedPaidCount = Math.max(0, Math.trunc(ob.installments_paid_count || 0));
+    const paidCountAnchor = Math.min(requestedPaidCount, totalInst);
+    if (requestedPaidCount > totalInst) {
+      warnings.push(`পরিশোধিত কিস্তি ${requestedPaidCount}টি, কিন্তু মোট কিস্তি ${totalInst}টি — সর্বোচ্চ ${totalInst}টি ধরা হবে।`);
+    }
 
-    const installments: PlannedInstallment[] = [];
+    // প্রথমে সম্পূর্ণ কিস্তির অঙ্ক/তারিখ বানাই। as_of_date হলো পুরনো হিসাবের
+    // শেষ তারিখ: যেমন ৪২ কিস্তি পরিশোধ থাকলে ৪২তম কিস্তি ওই তারিখে এবং
+    // ৪৩তম কিস্তি তার পরের নির্ধারিত তারিখে পড়বে।
+    const installmentDues: Omit<PlannedInstallment, "paid_amount" | "is_paid">[] = [];
     let leftPrincipal = principal;
     let leftProfit = profitTotal;
-    let leftPaid = paidTotal;
 
     for (let i = 1; i <= totalInst; i++) {
       const last = i === totalInst;
@@ -245,20 +250,40 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       leftProfit = round2(leftProfit - prDue);
       const totalDue = round2(pDue + prDue);
 
-      const paidHere = Math.min(leftPaid, totalDue);
-      leftPaid = round2(leftPaid - paidHere);
-      const isPaid = round2(totalDue - paidHere) <= 0.01 && totalDue > 0;
-
-      installments.push({
+      installmentDues.push({
         installment_no: i,
-        due_date: addPeriod(date, freq, i),
+        due_date: addPeriod(date, freq, i - paidCountAnchor),
         principal_due: pDue,
         profit_due: prDue,
         total_due: totalDue,
-        paid_amount: paidHere,
-        is_paid: isPaid,
       });
     }
+
+    const amountRequiredByCount = round2(
+      installmentDues.slice(0, paidCountAnchor).reduce((sum, r) => sum + r.total_due, 0),
+    );
+    const enteredPaidTotal = Math.min(Math.max(0, ob.loan_paid_total), payable);
+    // পরিশোধিত কিস্তির সংখ্যা একটি বাস্তব হিসাব—এটি উপেক্ষা করা যাবে না।
+    // প্রবেশ করা টাকা কম হলে প্রথম N কিস্তি পূর্ণ করতে প্রয়োজনীয় টাকা ধরা হবে;
+    // বেশি হলে অবশিষ্ট টাকা পরের কিস্তিতে আংশিক পরিশোধ হিসেবে যাবে।
+    const paidTotal = Math.min(payable, Math.max(enteredPaidTotal, amountRequiredByCount));
+    if (paidCountAnchor > 0 && enteredPaidTotal + 0.01 < amountRequiredByCount) {
+      warnings.push(
+        `${paidCountAnchor}টি পরিশোধিত কিস্তির মূল্য ${amountRequiredByCount}; দেওয়া পরিশোধিত টাকা ${enteredPaidTotal} হওয়ায় কিস্তির সংখ্যা অনুযায়ী ${amountRequiredByCount} টাকা ধরা হয়েছে।`,
+      );
+    }
+
+    let leftPaid = paidTotal;
+    const installments: PlannedInstallment[] = installmentDues.map((r) => {
+      const paidHere = Math.min(leftPaid, r.total_due);
+      leftPaid = round2(leftPaid - paidHere);
+      return {
+        ...r,
+        paid_amount: paidHere,
+        is_paid: round2(r.total_due - paidHere) <= 0.01 && r.total_due > 0,
+      };
+    });
+    const closed = round2(payable - paidTotal) <= 0.01;
 
     const earnedProfit = round2(
       installments.reduce((a, r) => {
@@ -268,9 +293,9 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     );
 
     const paidCount = installments.filter((r) => r.is_paid).length;
-    if (ob.installments_paid_count > 0 && ob.installments_paid_count !== paidCount) {
+    if (enteredPaidTotal > amountRequiredByCount + 0.01 && requestedPaidCount > 0 && requestedPaidCount !== paidCount) {
       warnings.push(
-        `আপনি ${ob.installments_paid_count} কিস্তি পরিশোধ লিখেছেন, কিন্তু পরিশোধিত টাকা অনুযায়ী ${paidCount} কিস্তি সম্পূর্ণ হয় — অঙ্ক মিলিয়ে দেখুন।`,
+        `আপনি ${requestedPaidCount} কিস্তি পরিশোধ লিখেছেন; পরিশোধিত টাকার অঙ্কে ${paidCount}টি কিস্তি সম্পূর্ণ হয়েছে। অতিরিক্ত টাকা পরের কিস্তিতে সমন্বয় হয়েছে।`,
       );
     }
 
@@ -284,8 +309,8 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       installment_amount: round2(instAmt),
       total_installments: totalInst,
       frequency: freq,
-      disburse_date: date,
-      first_installment_date: addPeriod(date, freq, 1),
+      disburse_date: addPeriod(date, freq, -paidCountAnchor),
+      first_installment_date: addPeriod(date, freq, 1 - paidCountAnchor),
       status: closed ? "closed" : "active",
       installments,
       earned_profit: earnedProfit,

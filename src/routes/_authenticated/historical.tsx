@@ -472,6 +472,7 @@ function OpeningBalanceForm({
   async function save() {
     const input = preview?.input ?? buildInput();
     if (!input) return;
+    const finalPlan = planOpening(input);
 
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
@@ -490,9 +491,9 @@ function OpeningBalanceForm({
       loan_principal_opening: n(f.loan_principal_opening),
       loan_profit_total: n(f.loan_profit_total),
       loan_total_payable: derivedPayable,
-      loan_outstanding: derivedDue,
+      loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
       loan_interest_opening: n(f.loan_interest_opening),
-      loan_paid_total: n(f.loan_paid_total),
+      loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
       installment_amount: n(f.installment_amount),
       installment_type: f.installment_type,
       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
@@ -557,7 +558,7 @@ function OpeningBalanceForm({
             </Select>
           </div>
 
-          <Field label="তারিখ (as of)">
+          <Field label="পূর্বের হিসাব যে তারিখ পর্যন্ত">
             <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
           </Field>
 
@@ -571,7 +572,7 @@ function OpeningBalanceForm({
             <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
             <Field label="মোট কিস্তির সংখ্যা (যেমন ১১২)"><Input type="number" min={0} value={f.total_installments} onChange={set("total_installments")} /></Field>
             <Field label="কিস্তির ধরন">
-              <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
+              <Select value={f.installment_type} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, installment_type: v })); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {INSTALLMENT_TYPES.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}
@@ -580,7 +581,7 @@ function OpeningBalanceForm({
             </Field>
             <Field label="কিস্তির টাকার পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
             <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
-            <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
+            <Field label="এই তারিখ পর্যন্ত কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
             <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
               <Input readOnly value={bn(derivedDue)} className="bg-muted/50" />
             </Field>
