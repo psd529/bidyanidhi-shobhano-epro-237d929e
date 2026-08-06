@@ -825,12 +825,32 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
 
+  const memberName = (id: string | null | undefined) => {
+    const m = members.find((x) => x.id === id);
+    return m ? `${m.member_no} — ${m.full_name}` : "";
+  };
+
+  const memberOptions = useMemo(
+    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
+    [members, memberQuery],
+  );
+
+  const visibleEntries = useMemo(
+    () =>
+      (entries.data ?? []).filter((r) =>
+        matchesSearch(listQuery, memberName(r.member_id), r.type, r.entry_date, r.remarks, r.amount),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entries.data, listQuery, members],
+  );
+
   const totals = useMemo(() => {
-    const rows = entries.data ?? [];
+    const rows = visibleEntries;
     const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
     const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
     return { inc, exp, net: inc - exp };
-  }, [entries.data]);
+  }, [visibleEntries]);
+
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
