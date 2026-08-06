@@ -333,6 +333,14 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
             <span className="font-mono font-semibold">৳ {toBanglaNumber(openingCash.toFixed(0))}</span>
           </div>
         </div>
+        <p className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs text-muted-foreground">
+          {periodType === "daily"
+            ? "দৈনিক ক্লোজিং: শুধু ঐ দিনের স্বাভাবিক লেনদেন গণনা হবে — হিস্টোরিক্যাল (ব্যাকডেট) এন্ট্রি দৈনিক লাভ-ক্ষতিতে আসবে না।"
+            : periodType === "monthly"
+              ? "মাসিক ক্লোজিং: মাসের ১ তারিখ থেকে শেষ দিন (২৮/২৯/৩০/৩১) পর্যন্ত সব লেনদেন — হিস্টোরিক্যাল এন্ট্রিসহ — তারিখ অনুযায়ী গণনা হবে।"
+            : "বাৎসরিক ক্লোজিং: ১ জানুয়ারি – ৩১ ডিসেম্বর পর্যন্ত সব লেনদেন — হিস্টোরিক্যাল এন্ট্রিসহ — গণনা হবে।"}
+        </p>
+
         <Button variant="outline" onClick={compute} disabled={computing} className="gap-2">
           {computing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
           হিসাব ক্যালকুলেট
