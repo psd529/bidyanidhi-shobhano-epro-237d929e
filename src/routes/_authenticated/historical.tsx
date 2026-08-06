@@ -343,7 +343,22 @@ function OpeningBalanceForm({
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [memberQuery, setMemberQuery] = useState("");
+  const [listQuery, setListQuery] = useState("");
   const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
+  const memberOptions = useMemo(
+    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
+    [members, memberQuery],
+  );
+  const visibleOpenings = useMemo(
+    () =>
+      openings.filter((o) => {
+        const m = members.find((x) => x.id === o.member_id);
+        return matchesSearch(listQuery, m?.member_no, m?.full_name, o.as_of_date, o.note);
+      }),
+    [openings, members, listQuery],
+  );
+
   const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
     setPreview(null);
     setF((p) => ({ ...p, [k]: e.target.value }));
