@@ -67,7 +67,7 @@ function Dashboard() {
 
       const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll, capAll, extLoans, extInst, overdueAll] = await Promise.all([
         supabase.from("members").select("id", { count: "exact", head: true }).neq("status", "closed"),
-        supabase.from("loans").select("principal", { count: "exact" }).eq("status", "active"),
+        supabase.from("loans").select("principal", { count: "exact" }).eq("status", "active").or("is_historical.is.null,is_historical.eq.false"),
         supabase.from("savings_accounts").select("balance").eq("is_active", true),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin"),
         supabase.from("closing_periods").select("closing_cash, period_end").order("period_end", { ascending: false }).limit(1).maybeSingle(),

@@ -97,12 +97,9 @@ export type PlannedLoan = {
   earned_profit: number;
 };
 
-export type PlannedEntry = { kind: "income" | "expense"; type: string; label: string; amount: number; date: string };
-
 export type OpeningPlan = {
   accounts: PlannedAccount[];
   loan: PlannedLoan | null;
-  entries: PlannedEntry[];
   warnings: string[];
   totals: {
     savingsNet: number;
@@ -124,7 +121,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
   const date = ob.as_of_date;
   const warnings: string[] = [];
   const accounts: PlannedAccount[] = [];
-  const entries: PlannedEntry[] = [];
 
   const PLABEL = { savings: "সাধারণ সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর" } as const;
   const products: {
@@ -321,7 +317,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
   return {
     accounts,
     loan,
-    entries,
     warnings,
     totals: {
       savingsNet: round2(accounts.reduce((a, x) => a + x.balance, 0)),

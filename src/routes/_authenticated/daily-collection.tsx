@@ -105,11 +105,13 @@ function DailyCollectionPage() {
       const { data: l } = await supabase.from("loans")
         .select("id, loan_no, total_installments, loan_sequence")
         .eq("member_id", memberId).eq("status", "active")
+        .or("is_historical.is.null,is_historical.eq.false")
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       setLoan(l as Loan | null);
       if (l) {
         const { data: inst } = await supabase.from("loan_installments")
           .select("*").eq("loan_id", l.id).eq("is_paid", false)
+          .or("is_historical.is.null,is_historical.eq.false")
           .order("installment_no").limit(1).maybeSingle();
         setNextInst(inst as Installment | null);
       } else {
