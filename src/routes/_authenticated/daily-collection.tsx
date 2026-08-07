@@ -77,8 +77,8 @@ function DailyCollectionPage() {
 
   const loadDailySummary = async () => {
     const [inst, inc] = await Promise.all([
-      supabase.from("loan_installments").select("paid_amount").eq("paid_date", date),
-      supabase.from("income_entries").select("amount, income_type").eq("entry_date", date),
+      supabase.from("loan_installments").select("paid_amount").eq("paid_date", date).neq("is_historical", true),
+      supabase.from("income_entries").select("amount, income_type").eq("entry_date", date).neq("is_historical", true),
     ]);
     const incomeRows = inc.data ?? [];
     const installments = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);

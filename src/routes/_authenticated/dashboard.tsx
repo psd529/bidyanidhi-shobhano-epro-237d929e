@@ -71,15 +71,15 @@ function Dashboard() {
         supabase.from("savings_accounts").select("balance").eq("is_active", true),
         supabase.from("user_roles").select("role").eq("user_id", u.user.id).eq("role", "admin"),
         supabase.from("closing_periods").select("closing_cash, period_end").order("period_end", { ascending: false }).limit(1).maybeSingle(),
-        supabase.from("income_entries").select("amount, entry_date, income_type"),
-        supabase.from("expense_entries").select("amount, entry_date, expense_type"),
-        supabase.from("loans").select("principal, disburse_date"),
-        supabase.from("savings_transactions").select("amount, txn_type, txn_date"),
-        supabase.from("loan_installments").select("paid_amount, paid_date"),
-        supabase.from("capital_contributions").select("amount, contribution_date"),
-        supabase.from("external_loans").select("principal, disburse_date"),
+        supabase.from("income_entries").select("amount, entry_date, income_type").neq("is_historical", true),
+        supabase.from("expense_entries").select("amount, entry_date, expense_type").neq("is_historical", true),
+        supabase.from("loans").select("principal, disburse_date").neq("is_historical", true),
+        supabase.from("savings_transactions").select("amount, txn_type, txn_date").neq("is_historical", true),
+        supabase.from("loan_installments").select("paid_amount, paid_date").neq("is_historical", true),
+        supabase.from("capital_contributions").select("amount, contribution_date").neq("is_historical", true),
+        supabase.from("external_loans").select("principal, disburse_date").neq("is_historical", true),
         supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
-        supabase.from("loan_installments").select("due_date, principal_due, profit_due, is_paid").eq("is_paid", false),
+        supabase.from("loan_installments").select("due_date, principal_due, profit_due, is_paid").eq("is_paid", false).neq("is_historical", true),
       ]);
 
       if (cancelled) return;

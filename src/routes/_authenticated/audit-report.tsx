@@ -76,17 +76,17 @@ function AuditReportPage() {
     setLoading(true);
     try {
       const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, extInst, capL, memCount] = await Promise.all([
-        supabase.from("income_entries").select("income_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
-        supabase.from("expense_entries").select("expense_type, amount, entry_date").gte("entry_date", from).lte("entry_date", to),
+        supabase.from("income_entries").select("income_type, amount, entry_date").neq("is_historical", true).gte("entry_date", from).lte("entry_date", to),
+        supabase.from("expense_entries").select("expense_type, amount, entry_date").neq("is_historical", true).gte("entry_date", from).lte("entry_date", to),
         supabase.from("savings_accounts").select("balance, product_type, is_active"),
-        supabase.from("savings_transactions").select("amount, txn_type, txn_date").gte("txn_date", from).lte("txn_date", to),
-        supabase.from("loans").select("id, principal, status, disburse_date"),
-        supabase.from("loan_installments").select("paid_amount, paid_date").gte("paid_date", from).lte("paid_date", to),
-        supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid"),
-        supabase.from("external_loans").select("id, principal, status, disburse_date").lte("disburse_date", to),
+        supabase.from("savings_transactions").select("amount, txn_type, txn_date").neq("is_historical", true).gte("txn_date", from).lte("txn_date", to),
+        supabase.from("loans").select("id, principal, status, disburse_date").neq("is_historical", true),
+        supabase.from("loan_installments").select("paid_amount, paid_date").neq("is_historical", true).gte("paid_date", from).lte("paid_date", to),
+        supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid").neq("is_historical", true),
+        supabase.from("external_loans").select("id, principal, status, disburse_date").neq("is_historical", true).lte("disburse_date", to),
         supabase.from("external_loan_installments").select("external_loan_id, principal_due, paid_amount, paid_date, is_paid"),
 
-        supabase.from("capital_contributions").select("amount, contribution_date").lte("contribution_date", to),
+        supabase.from("capital_contributions").select("amount, contribution_date").neq("is_historical", true).lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
       ]);
 
