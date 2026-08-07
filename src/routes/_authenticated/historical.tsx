@@ -157,7 +157,7 @@ function HistoricalPage() {
     <AppShell title="হিস্টোরিক্যাল এন্ট্রি">
       <PageHeader
         title="হিস্টোরিক্যাল ডেটা এন্ট্রি"
-        subtitle="পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন — অটো ক্যালকুলেশন ছাড়াই"
+        subtitle="শুধু প্রারম্ভিক ব্যালান্স — কোনো আয়, ব্যয়, লেনদেন বা জার্নাল তৈরি হয় না"
         action={
           <Badge className={active ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}>
             {active ? "মোড চালু" : "মোড বন্ধ"}
@@ -169,7 +169,6 @@ function HistoricalPage() {
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
-          <TabsTrigger value="txn">পুরনো লেনদেন</TabsTrigger>
           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
         </TabsList>
 
@@ -196,8 +195,8 @@ function HistoricalPage() {
 
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
-                মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
-                হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
+                মোড চালু করলে সাধারণ লেনদেন ব্লক থাকবে; Opening Entry শুধু শেষ স্থিতির snapshot রাখবে—
+                কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
               </div>
 
               <div className="space-y-1.5">
@@ -235,12 +234,6 @@ function HistoricalPage() {
                 qc.invalidateQueries({ queryKey: [k] });
             }}
           />
-        </TabsContent>
-
-
-        {/* ── পুরনো লেনদেন ── */}
-        <TabsContent value="txn">
-          <HistoricalTxnForm members={members.data ?? []} active={active} />
         </TabsContent>
 
         {/* ── লগ ── */}
@@ -508,18 +501,19 @@ function OpeningBalanceForm({
       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
     if (error) { setBusy(false); return toast.error(error.message); }
 
-    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
+    // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
+    // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
     try {
       await materializeOpening(input);
     } catch (e) {
       setBusy(false);
       return toast.error(
-        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+        `ব্যালান্স সংরক্ষিত, তবে পুরনো অটো-রেকর্ড পরিষ্কার ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
       );
     }
     setBusy(false);
     toast.success(
-      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
+      editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
     );
     setEditId(null);
     setPreview(null);
@@ -624,7 +618,7 @@ function OpeningBalanceForm({
           </div>
           {!preview && (
             <p className="text-xs text-muted-foreground">
-              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
+              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
             </p>
           )}
 
@@ -972,13 +966,14 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean 
 
 }
 
-/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
+/** প্রিভিউ: একমাত্র opening snapshot-এ সংরক্ষিত হিসাবের breakdown। */
 function OpeningPreview({ plan }: { plan: OpeningPlan }) {
   const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
   return (
     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
+        <Badge variant="secondary">১টি Opening Balance snapshot সংরক্ষিত হবে</Badge>
+        <Badge variant="outline">কোনো Transaction / Income / Expense তৈরি হবে না</Badge>
         {plan.accounts.map((a) => (
           <Badge key={a.account_no} variant="outline">
             {a.label} স্থিতি {money(a.balance)}
@@ -1070,23 +1065,6 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
         </div>
       )}
 
-      {plan.entries.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
-          {plan.entries.map((e, i) => (
-            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
-              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
-              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
-                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {plan.totals.recordCount === 0 && (
-        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
-      )}
     </div>
   );
 }
