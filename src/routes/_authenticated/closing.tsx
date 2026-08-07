@@ -222,11 +222,10 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
 
 
 
-  // দৈনিক ক্লোজিংয়ে হিস্টোরিক্যাল (ব্যাকডেট) এন্ট্রি গণনা হবে না —
-  // সেগুলো শুধু মাসিক ও বাৎসরিক ক্লোজিংয়ে তারিখ অনুযায়ী যোগ হবে।
-  const excludeHistorical = periodType === "daily";
+  // Historical Opening কোনো period-এর transaction নয়; পুরনো legacy row-ও
+  // দৈনিক, মাসিক বা বাৎসরিক closing-এ কখনো গণনা করা যাবে না।
   const keep = <T extends { is_historical?: boolean | null }>(rows: T[] | null | undefined): T[] =>
-    (rows ?? []).filter((r) => !excludeHistorical || r.is_historical !== true);
+    (rows ?? []).filter((r) => r.is_historical !== true);
 
   const compute = async () => {
     setComputing(true);

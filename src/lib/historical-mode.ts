@@ -43,6 +43,17 @@ export function guardWrite(
   values?: Record<string, unknown> | Record<string, unknown>[],
 ): string | null {
   if (!historicalModeFlag) return null;
+  const FINANCIAL_TRANSACTION_TABLES = new Set([
+    "income_entries",
+    "expense_entries",
+    "savings_transactions",
+    "loan_installments",
+    "capital_contributions",
+    "external_loan_installments",
+  ]);
+  if (FINANCIAL_TRANSACTION_TABLES.has(table)) {
+    return "হিস্টোরিক্যাল মোডে কোনো আর্থিক Transaction, Journal বা Ledger Entry তৈরি করা যাবে না।";
+  }
   const ALWAYS_ALLOWED = new Set([
     "app_settings",
     "historical_mode_logs",

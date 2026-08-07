@@ -1,11 +1,11 @@
-// প্রারম্ভিক ব্যালান্স (Opening Balance) → বাস্তব রেকর্ডে রূপান্তর।
+// প্রারম্ভিক ব্যালান্স (Opening Balance) পরিকল্পনা ও পুরনো ভুল অটো-রেকর্ড পরিষ্কার।
 //
 // দুই ধাপ:
 //   ১) planOpening()      — শুধু হিসাব করে, ডাটাবেসে কিছুই লেখে না (Preview)
-//   ২) materializeOpening() — ওই প্ল্যান অনুযায়ী বাস্তব রেকর্ড তৈরি করে
+//   ২) materializeOpening() — আগের সংস্করণে তৈরি ভুল transaction মুছে দেয়
 //
-// সব জেনারেটেড রেকর্ড is_historical = true এবং "OB-" ট্যাগ দিয়ে চিহ্নিত,
-// তাই সংশোধন/ডিলিটে আগেরগুলো মুছে নতুন করে বানানো হয় (idempotent)।
+// Opening Entry কখনো transaction/journal/ledger row তৈরি করে না। একমাত্র
+// member_opening_balances টেবিলই historical opening-এর authoritative source।
 
 import { supabase } from "@/integrations/supabase/client";
 
@@ -97,12 +97,9 @@ export type PlannedLoan = {
   earned_profit: number;
 };
 
-export type PlannedEntry = { kind: "income" | "expense"; type: string; label: string; amount: number; date: string };
-
 export type OpeningPlan = {
   accounts: PlannedAccount[];
   loan: PlannedLoan | null;
-  entries: PlannedEntry[];
   warnings: string[];
   totals: {
     savingsNet: number;
@@ -124,7 +121,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
   const date = ob.as_of_date;
   const warnings: string[] = [];
   const accounts: PlannedAccount[] = [];
-  const entries: PlannedEntry[] = [];
 
   const PLABEL = { savings: "সাধারণ সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর" } as const;
   const products: {
@@ -179,16 +175,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       balance,
       opened_date: date,
       txns,
-    });
-  }
-
-  if (ob.fdr_profit_amount > 0) {
-    entries.push({
-      kind: "expense",
-      type: "fdr_interest",
-      label: `সঞ্চয়/এফডিআর লাভ প্রদান (সমিতির খরচ)${ob.fdr_profit_count > 0 ? ` — ${ob.fdr_profit_count} বার` : ""}`,
-      amount: ob.fdr_profit_amount,
-      date,
     });
   }
 
@@ -316,15 +302,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       earned_profit: earnedProfit,
     };
 
-    if (earnedProfit > 0) {
-      entries.push({
-        kind: "income",
-        type: "loan_profit",
-        label: "আদায়কৃত অংশের ঋণ মুনাফা (আয়)",
-        amount: earnedProfit,
-        date,
-      });
-    }
   } else if (ob.loan_paid_total > 0 || ob.installment_amount > 0) {
     warnings.push("ঋণের আসল/মুনাফা শূন্য — কোনো ঋণ রেকর্ড তৈরি হবে না।");
   }
@@ -333,14 +310,13 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     warnings.push("বকেয়া মুনাফা মোট মুনাফার চেয়ে বেশি — যাচাই করুন।");
   }
 
-  const txnCount = accounts.reduce((a, x) => a + x.txns.length, 0);
-  const recordCount =
-    accounts.length + txnCount + entries.length + (loan ? 1 + loan.installments.length : 0);
+  // এটি একটি opening snapshot; preview-তে হিসাবের breakdown থাকলেও কোনো
+  // account/transaction/installment/income/expense row লেখা হবে না।
+  const recordCount = 1;
 
   return {
     accounts,
     loan,
-    entries,
     warnings,
     totals: {
       savingsNet: round2(accounts.reduce((a, x) => a + x.balance, 0)),
@@ -386,130 +362,9 @@ export async function clearMaterializedOpening(memberId: string, memberNo: strin
 }
 
 /**
- * ওপেনিং ব্যালান্স থেকে বাস্তব রেকর্ড তৈরি করে (planOpening অনুযায়ী)।
- * আগে পুরনো OB- রেকর্ড মুছে ফেলে, তাই বারবার চালালেও ডাবল এন্ট্রি হয় না।
+ * Opening snapshot-এর জন্য কোনো আর্থিক transaction তৈরি করে না।
+ * পুরনো সংস্করণে তৈরি OB- loan/savings/income/expense row থাকলে মুছে দেয়।
  */
 export async function materializeOpening(ob: OpeningInput): Promise<void> {
-  const plan = planOpening(ob);
-  const { data: u } = await supabase.auth.getUser();
-  const uid = u.user?.id ?? null;
-  const date = ob.as_of_date;
-
   await clearMaterializedOpening(ob.member_id, ob.member_no);
-
-  // ── ১) সঞ্চয় / DPS / FDR ──
-  for (const p of plan.accounts) {
-    const { data: acc, error: accErr } = await supabase
-      .from("savings_accounts")
-      .insert({
-        account_no: p.account_no,
-        member_id: ob.member_id,
-        product_type: p.product_type,
-        balance: p.balance,
-        interest_rate: 0,
-        opened_date: p.opened_date,
-        is_active: true,
-        is_historical: true,
-        ...(p.product_type === "fdr" ? { principal: p.gross } : {}),
-      })
-      .select("id")
-      .single();
-    if (accErr) throw accErr;
-
-    const { error: txErr } = await supabase.from("savings_transactions").insert(
-      p.txns.map((t) => ({
-        account_id: acc.id,
-        txn_type: t.txn_type,
-        amount: t.amount,
-        txn_date: t.txn_date,
-        balance_after: t.balance_after,
-        reference: t.reference,
-        remarks: t.remarks,
-        created_by: uid,
-        is_historical: true,
-      })),
-    );
-    if (txErr) throw txErr;
-  }
-
-  // ── ২) সঞ্চয়/FDR-এ আগে দেওয়া লাভ = সমিতির খরচ ──
-  for (const e of plan.entries.filter((x) => x.kind === "expense")) {
-    const { error } = await supabase.from("expense_entries").insert({
-      expense_type: "fdr_interest",
-      amount: e.amount,
-      entry_date: e.date,
-      paid_to: null,
-      remarks: obRef(ob.member_id),
-      created_by: uid,
-      is_historical: true,
-    });
-    if (error) throw error;
-  }
-
-  // ── ৩) ঋণ + কিস্তি ──
-  const L = plan.loan;
-  if (!L) return;
-
-  const termMonths =
-    L.frequency === "monthly"
-      ? L.total_installments
-      : L.frequency === "weekly"
-        ? Math.ceil(L.total_installments / 4)
-        : Math.ceil(L.total_installments / 30);
-
-  const { data: loan, error: loanErr } = await supabase
-    .from("loans")
-    .insert({
-      loan_no: L.loan_no,
-      member_id: ob.member_id,
-      principal: L.principal,
-      profit_rate: L.principal > 0 ? round2((L.profit_total / L.principal) * 100) : 0,
-      insurance_rate: 0,
-      term_months: termMonths,
-      total_installments: L.total_installments,
-      frequency: L.frequency,
-      loan_sequence: Math.max(1, ob.loan_serial),
-      installment_amount: L.installment_amount,
-      disburse_date: L.disburse_date,
-      first_installment_date: L.first_installment_date,
-      status: L.status,
-      purpose: "প্রারম্ভিক ব্যালান্স (হিস্টোরিক্যাল)",
-      created_by: uid,
-      is_historical: true,
-    })
-    .select("id")
-    .single();
-  if (loanErr) throw loanErr;
-
-  const { error: instErr } = await supabase.from("loan_installments").insert(
-    L.installments.map((r) => ({
-      loan_id: loan.id,
-      installment_no: r.installment_no,
-      due_date: r.due_date,
-      principal_due: r.principal_due,
-      profit_due: r.profit_due,
-      insurance_due: 0,
-      total_due: r.total_due,
-      paid_amount: r.paid_amount,
-      paid_date: r.paid_amount > 0 ? date : null,
-      is_paid: r.is_paid,
-      is_historical: true,
-    })),
-  );
-  if (instErr) throw instErr;
-
-  // পরিশোধিত অংশের মুনাফা = অর্জিত আয় (একবারই, ডাবল হবে না)
-  if (L.earned_profit > 0) {
-    const { error } = await supabase.from("income_entries").insert({
-      income_type: "loan_profit",
-      member_id: ob.member_id,
-      loan_id: loan.id,
-      amount: L.earned_profit,
-      entry_date: date,
-      remarks: obRef(ob.member_id),
-      created_by: uid,
-      is_historical: true,
-    });
-    if (error) throw error;
-  }
 }

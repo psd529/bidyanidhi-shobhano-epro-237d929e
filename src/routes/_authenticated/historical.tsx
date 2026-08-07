@@ -157,7 +157,7 @@ function HistoricalPage() {
     <AppShell title="হিস্টোরিক্যাল এন্ট্রি">
       <PageHeader
         title="হিস্টোরিক্যাল ডেটা এন্ট্রি"
-        subtitle="পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন — অটো ক্যালকুলেশন ছাড়াই"
+        subtitle="শুধু প্রারম্ভিক ব্যালান্স — কোনো আয়, ব্যয়, লেনদেন বা জার্নাল তৈরি হয় না"
         action={
           <Badge className={active ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}>
             {active ? "মোড চালু" : "মোড বন্ধ"}
@@ -169,7 +169,6 @@ function HistoricalPage() {
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
-          <TabsTrigger value="txn">পুরনো লেনদেন</TabsTrigger>
           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
         </TabsList>
 
@@ -196,8 +195,8 @@ function HistoricalPage() {
 
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
-                মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
-                হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
+                মোড চালু করলে সাধারণ লেনদেন ব্লক থাকবে; Opening Entry শুধু শেষ স্থিতির snapshot রাখবে—
+                কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
               </div>
 
               <div className="space-y-1.5">
@@ -235,12 +234,6 @@ function HistoricalPage() {
                 qc.invalidateQueries({ queryKey: [k] });
             }}
           />
-        </TabsContent>
-
-
-        {/* ── পুরনো লেনদেন ── */}
-        <TabsContent value="txn">
-          <HistoricalTxnForm members={members.data ?? []} active={active} />
         </TabsContent>
 
         {/* ── লগ ── */}
@@ -508,18 +501,19 @@ function OpeningBalanceForm({
       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
     if (error) { setBusy(false); return toast.error(error.message); }
 
-    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
+    // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
+    // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
     try {
       await materializeOpening(input);
     } catch (e) {
       setBusy(false);
       return toast.error(
-        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+        `ব্যালান্স সংরক্ষিত, তবে পুরনো অটো-রেকর্ড পরিষ্কার ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
       );
     }
     setBusy(false);
     toast.success(
-      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
+      editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
     );
     setEditId(null);
     setPreview(null);
@@ -624,7 +618,7 @@ function OpeningBalanceForm({
           </div>
           {!preview && (
             <p className="text-xs text-muted-foreground">
-              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
+              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
             </p>
           )}
 
@@ -726,259 +720,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
 }
 
-function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
-  const qc = useQueryClient();
-  const [kind, setKind] = useState<"income" | "expense">("income");
-  const [memberId, setMemberId] = useState("");
-  const [date, setDate] = useState(today());
-  const [amount, setAmount] = useState("");
-  const [type, setType] = useState("other");
-  const [remarks, setRemarks] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [editId, setEditId] = useState<string | null>(null);
-  const [memberQuery, setMemberQuery] = useState("");
-  const [listQuery, setListQuery] = useState("");
-
-
-  const entries = useQuery({
-    queryKey: ["historical_txns"],
-    queryFn: async () => {
-      const [inc, exp] = await Promise.all([
-        supabase
-          .from("income_entries")
-          .select("id, amount, entry_date, income_type, member_id, remarks")
-          .eq("is_historical", true)
-          .order("entry_date", { ascending: false })
-          .limit(100),
-        supabase
-          .from("expense_entries")
-          .select("id, amount, entry_date, expense_type, remarks")
-          .eq("is_historical", true)
-          .order("entry_date", { ascending: false })
-          .limit(100),
-      ]);
-      return [
-        ...(inc.data ?? []).map((r: any) => ({ ...r, kind: "income" as const, type: r.income_type })),
-        ...(exp.data ?? []).map((r: any) => ({ ...r, kind: "expense" as const, type: r.expense_type, member_id: null })),
-      ].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
-    },
-  });
-
-  const reset = () => {
-    setEditId(null); setAmount(""); setRemarks(""); setMemberId("");
-    setType("other"); setDate(today());
-  };
-
-  function startEdit(r: any) {
-    setEditId(r.id);
-    setKind(r.kind);
-    setType(r.type);
-    setDate(r.entry_date);
-    setAmount(String(r.amount));
-    setRemarks(r.remarks ?? "");
-    setMemberId(r.member_id ?? "");
-  }
-
-  async function remove(r: any) {
-    if (!confirm("এই পুরনো এন্ট্রি ডিলিট করবেন?")) return;
-    const table = r.kind === "income" ? "income_entries" : "expense_entries";
-    const { error } = await supabase.from(table).delete().eq("id", r.id);
-    if (error) return toast.error(error.message);
-    if (editId === r.id) reset();
-    toast.success("ডিলিট হয়েছে");
-    qc.invalidateQueries({ queryKey: ["historical_txns"] });
-  }
-
-  async function save() {
-    if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
-    const amt = Number(amount);
-    if (!amt || amt <= 0) return toast.error("সঠিক টাকার অঙ্ক দিন");
-    if (date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
-    setBusy(true);
-    const { data: u } = await supabase.auth.getUser();
-    const base = {
-      amount: amt,
-      entry_date: date,
-      remarks: remarks || "হিস্টোরিক্যাল এন্ট্রি",
-      is_historical: true,
-      created_by: u.user?.id ?? null,
-    };
-    let error: { message: string } | null = null;
-    if (editId) {
-      const table = kind === "income" ? "income_entries" : "expense_entries";
-      const patch =
-        kind === "income"
-          ? { ...base, income_type: type as any, member_id: memberId || null }
-          : { ...base, expense_type: type as any };
-      ({ error } = await supabase.from(table).update(patch as any).eq("id", editId));
-    } else {
-      ({ error } =
-        kind === "income"
-          ? await supabase.from("income_entries").insert({
-              ...base, income_type: type as any, member_id: memberId || null,
-            })
-          : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any }));
-    }
-    setBusy(false);
-    if (error) return toast.error(error.message);
-    toast.success(editId ? "সংশোধন সংরক্ষিত" : "পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
-    reset();
-    qc.invalidateQueries({ queryKey: ["historical_txns"] });
-  }
-
-  const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
-  const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
-
-  const memberName = (id: string | null | undefined) => {
-    const m = members.find((x) => x.id === id);
-    return m ? `${m.member_no} — ${m.full_name}` : "";
-  };
-
-  const memberOptions = useMemo(
-    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
-    [members, memberQuery],
-  );
-
-  const visibleEntries = useMemo(
-    () =>
-      (entries.data ?? []).filter((r) =>
-        matchesSearch(listQuery, memberName(r.member_id), r.type, r.entry_date, r.remarks, r.amount),
-      ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [entries.data, listQuery, members],
-  );
-
-  const totals = useMemo(() => {
-    const rows = visibleEntries;
-    const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
-    const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
-    return { inc, exp, net: inc - exp };
-  }, [visibleEntries]);
-
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {editId ? "পুরনো লেনদেন সংশোধন" : "পুরনো লেনদেন (অতীতের তারিখ)"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          <Field label="ধরন">
-            <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="income">আয়</SelectItem>
-                <SelectItem value="expense">ব্যয়</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="খাত">
-            <Select value={type} onValueChange={setType}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="তারিখ"><DateField max={today()} value={date} onChange={(v) => setDate(v)} /></Field>
-          <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
-          {kind === "income" && (
-            <Field label="সদস্য (ঐচ্ছিক)">
-              <div className="space-y-1.5">
-                <Input
-                  value={memberQuery}
-                  onChange={(e) => setMemberQuery(e.target.value)}
-                  placeholder="সদস্য খুঁজুন — নাম বা আইডি"
-                />
-                <Select value={memberId} onValueChange={setMemberId}>
-                  <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
-                  <SelectContent>
-                    {memberOptions.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
-                    ))}
-                    {memberOptions.length === 0 && (
-                      <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-            </Field>
-          )}
-          <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
-          <div className="flex gap-2 sm:col-span-2">
-            <Button onClick={save} disabled={busy || !active}>
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
-            </Button>
-            {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
-          </div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">
-            তারিখই মূল ভিত্তি — ব্যাকডেট এন্ট্রি দৈনিক লাভ-ক্ষতিতে আসবে না, তবে ঐ তারিখের মাসের
-            মাসিক ক্লোজিং (১ – মাসের শেষ দিন) ও বাৎসরিক ক্লোজিংয়ে যুক্ত হবে।
-          </p>
-          {!active && (
-            <p className="text-xs text-muted-foreground sm:col-span-2">
-              Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="space-y-2">
-          <CardTitle className="text-base">
-            পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
-          </CardTitle>
-          <Input
-            value={listQuery}
-            onChange={(e) => setListQuery(e.target.value)}
-            placeholder="সার্চ — সদস্য, খাত, তারিখ, টাকা বা মন্তব্য"
-          />
-        </CardHeader>
-        <CardContent className="max-h-[520px] overflow-y-auto p-0">
-          <div className="divide-y divide-border/60">
-            {visibleEntries.map((r) => (
-              <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
-                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
-                  {r.kind === "income" ? "আয়" : "ব্যয়"}
-                </Badge>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {r.entry_date} · {memberName(r.member_id) || "—"} · {r.remarks}
-                  </p>
-                </div>
-                <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="ডিলিট">
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-            {visibleEntries.length === 0 && (
-              <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
-            )}
-
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-
-}
-
-/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
+/** প্রিভিউ: একমাত্র opening snapshot-এ সংরক্ষিত হিসাবের breakdown। */
 function OpeningPreview({ plan }: { plan: OpeningPlan }) {
   const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
   return (
     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
+        <Badge variant="secondary">১টি Opening Balance snapshot সংরক্ষিত হবে</Badge>
+        <Badge variant="outline">কোনো Transaction / Income / Expense তৈরি হবে না</Badge>
         {plan.accounts.map((a) => (
           <Badge key={a.account_no} variant="outline">
             {a.label} স্থিতি {money(a.balance)}
@@ -1070,23 +819,6 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
         </div>
       )}
 
-      {plan.entries.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
-          {plan.entries.map((e, i) => (
-            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
-              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
-              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
-                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {plan.totals.recordCount === 0 && (
-        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
-      )}
     </div>
   );
 }
