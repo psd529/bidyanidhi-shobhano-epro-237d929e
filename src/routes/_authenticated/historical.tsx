@@ -605,7 +605,7 @@ function OpeningBalanceForm({
               <Eye className="mr-2 h-4 w-4" />
               প্রিভিউ দেখুন
             </Button>
-            <Button onClick={save} disabled={busy || !preview}>
+            <Button onClick={save} disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
             </Button>
@@ -617,7 +617,7 @@ function OpeningBalanceForm({
           </div>
           {!preview && (
             <p className="text-xs text-muted-foreground">
-              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
+              চাইলে প্রিভিউ দেখে যাচাই করুন, অথবা সরাসরি সংরক্ষণ করুন; কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি হবে না।
             </p>
           )}
 
