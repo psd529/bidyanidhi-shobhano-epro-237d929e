@@ -22,7 +22,6 @@ import { matchesSearch } from "@/lib/search";
 import { DateField } from "@/components/DateField";
 import {
   clearMaterializedOpening,
-  materializeOpening,
   planOpening,
   type OpeningInput,
   type OpeningPlan,
@@ -398,7 +397,7 @@ function OpeningBalanceForm({
   }
 
   async function remove(o: OB) {
-    if (!confirm("এই প্রারম্ভিক এন্ট্রি ও এর অটো-তৈরি ঋণ/সঞ্চয় রেকর্ড ডিলিট করবেন?")) return;
+    if (!confirm("এই প্রারম্ভিক Opening Balance ডিলিট করবেন?")) return;
     const m = members.find((x) => x.id === o.member_id);
     const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
     if (error) return toast.error(error.message);
@@ -468,65 +467,58 @@ function OpeningBalanceForm({
     const finalPlan = planOpening(input);
 
     setBusy(true);
-    const { data: u } = await supabase.auth.getUser();
-    const payload = {
-      member_id: f.member_id,
-      as_of_date: f.as_of_date,
-      savings_opening: n(f.savings_opening),
-      dps_opening: n(f.dps_opening),
-      fdr_opening: n(f.fdr_opening),
-      savings_withdrawal: n(f.savings_withdrawal),
-      dps_withdrawal: n(f.dps_withdrawal),
-      fdr_withdrawal: n(f.fdr_withdrawal),
-      withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
-      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-      fdr_profit_amount: n(f.fdr_profit_amount),
-      loan_principal_opening: n(f.loan_principal_opening),
-      loan_profit_total: n(f.loan_profit_total),
-      loan_total_payable: derivedPayable,
-      loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
-      loan_interest_opening: n(f.loan_interest_opening),
-      loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
-      installment_amount: n(f.installment_amount),
-      installment_type: f.installment_type,
-      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
-      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-      note: f.note || null,
-      is_historical: true,
-      created_by: u.user?.id ?? null,
-    };
-    const { error } = editId
-      ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
-      : await supabase.from("member_opening_balances").upsert(payload, { 
-          onConflict: "member_id",
-          ignoreDuplicates: false 
-        });
-    if (error) { 
-      setBusy(false); 
-      console.error("Save error:", error);
-      return toast.error(`সংরক্ষণ ব্যর্থ: ${error.message}`); 
-    }
-
-    // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
-    // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
     try {
-      await materializeOpening(input);
-    } catch (e) {
-      setBusy(false);
-      return toast.error(
-        `ব্যালান্স সংরক্ষিত, তবে পুরনো অটো-রেকর্ড পরিষ্কার ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
-      );
-    }
-    setBusy(false);
-    toast.success(
-      editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
-    );
-    setEditId(null);
-    setPreview(null);
-    setF(emptyForm());
-    onSaved();
+      // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
+      // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
+      const { data: sessionData } = await supabase.auth.getSession();
+      const payload = {
+        member_id: f.member_id,
+        as_of_date: f.as_of_date,
+        savings_opening: n(f.savings_opening),
+        dps_opening: n(f.dps_opening),
+        fdr_opening: n(f.fdr_opening),
+        savings_withdrawal: n(f.savings_withdrawal),
+        dps_withdrawal: n(f.dps_withdrawal),
+        fdr_withdrawal: n(f.fdr_withdrawal),
+        withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
+        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+        fdr_profit_amount: n(f.fdr_profit_amount),
+        loan_principal_opening: n(f.loan_principal_opening),
+        loan_profit_total: n(f.loan_profit_total),
+        loan_total_payable: derivedPayable,
+        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+        loan_interest_opening: n(f.loan_interest_opening),
+        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+        installment_amount: n(f.installment_amount),
+        installment_type: f.installment_type,
+        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+        note: f.note || null,
+        is_historical: true,
+        created_by: sessionData.session?.user.id ?? null,
+      };
+      const { error } = editId
+        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+        : await supabase.from("member_opening_balances").upsert(payload, {
+            onConflict: "member_id",
+            ignoreDuplicates: false,
+          });
+      if (error) throw error;
 
+      toast.success(
+        editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
+      );
+      setEditId(null);
+      setPreview(null);
+      setF(emptyForm());
+      onSaved();
+    } catch (e) {
+      console.error("Opening balance save error:", e);
+      toast.error(`সংরক্ষণ ব্যর্থ: ${e instanceof Error ? e.message : "অজানা ত্রুটি"}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
 
@@ -613,7 +605,7 @@ function OpeningBalanceForm({
               <Eye className="mr-2 h-4 w-4" />
               প্রিভিউ দেখুন
             </Button>
-            <Button onClick={save} disabled={busy || !preview}>
+            <Button onClick={save} disabled={busy}>
               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
             </Button>
@@ -625,7 +617,7 @@ function OpeningBalanceForm({
           </div>
           {!preview && (
             <p className="text-xs text-muted-foreground">
-              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
+              চাইলে প্রিভিউ দেখে যাচাই করুন, অথবা সরাসরি সংরক্ষণ করুন; কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি হবে না।
             </p>
           )}
 
