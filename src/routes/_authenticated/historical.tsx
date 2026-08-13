@@ -498,8 +498,15 @@ function OpeningBalanceForm({
     };
     const { error } = editId
       ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
-      : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
-    if (error) { setBusy(false); return toast.error(error.message); }
+      : await supabase.from("member_opening_balances").upsert(payload, { 
+          onConflict: "member_id",
+          ignoreDuplicates: false 
+        });
+    if (error) { 
+      setBusy(false); 
+      console.error("Save error:", error);
+      return toast.error(`সংরক্ষণ ব্যর্থ: ${error.message}`); 
+    }
 
     // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
     // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
