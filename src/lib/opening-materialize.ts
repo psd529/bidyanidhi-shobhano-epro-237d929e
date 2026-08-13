@@ -332,13 +332,12 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
 
 /** এই সদস্যের আগের অটো-জেনারেটেড (OB-) রেকর্ডগুলো মুছে ফেলে। */
 export async function clearMaterializedOpening(memberId: string, memberNo: string) {
-  const like = `${tag(memberNo)}%`;
-
+  // ১) আইডি ভিত্তিক মোছা (সবচেয়ে নিরাপদ)
   const { data: loans } = await supabase
     .from("loans")
     .select("id")
     .eq("member_id", memberId)
-    .like("loan_no", like);
+    .like("loan_no", "OB-%");
   const loanIds = (loans ?? []).map((l) => l.id);
   if (loanIds.length) {
     await supabase.from("loan_installments").delete().in("loan_id", loanIds);
@@ -350,11 +349,28 @@ export async function clearMaterializedOpening(memberId: string, memberNo: strin
     .from("savings_accounts")
     .select("id")
     .eq("member_id", memberId)
-    .like("account_no", like);
+    .like("account_no", "OB-%");
   const accIds = (accs ?? []).map((a) => a.id);
   if (accIds.length) {
     await supabase.from("savings_transactions").delete().in("account_id", accIds);
     await supabase.from("savings_accounts").delete().in("id", accIds);
+  }
+
+  // ২) মেম্বার নং ভিত্তিক মোছা (যদি আইডি ভিত্তিক মিস হয়)
+  const like = `${tag(memberNo)}%`;
+  const { data: loansByNo } = await supabase.from("loans").select("id").like("loan_no", like);
+  const loanIdsByNo = (loansByNo ?? []).map(l => l.id);
+  if (loanIdsByNo.length) {
+    await supabase.from("loan_installments").delete().in("loan_id", loanIdsByNo);
+    await supabase.from("income_entries").delete().in("loan_id", loanIdsByNo);
+    await supabase.from("loans").delete().in("id", loanIdsByNo);
+  }
+
+  const { data: accsByNo } = await supabase.from("savings_accounts").select("id").like("account_no", like);
+  const accIdsByNo = (accsByNo ?? []).map(a => a.id);
+  if (accIdsByNo.length) {
+    await supabase.from("savings_transactions").delete().in("account_id", accIdsByNo);
+    await supabase.from("savings_accounts").delete().in("id", accIdsByNo);
   }
 
   await supabase.from("expense_entries").delete().eq("remarks", obRef(memberId));
