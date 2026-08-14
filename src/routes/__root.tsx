@@ -137,7 +137,7 @@ function RootShell({ children }: { children: ReactNode }) {
           '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
                                         
                                             
-                                            আমি যদি এ সফটওয়্যারকে - ক্লাউডফ্লেয়ার এর ফ্রি টিয়ারে যুক্ত করি - কোনো সমস্যা হবে?-ধাপে ধাপে বুঝিয়ে বল- আর অবশ্যই - আমার সফটওয়্যারে শুরু থেকে শেষ সকল বিষয় যাচাই-বিবেচনা সাপেক্ষে ডিসিশন দিবে
+                                            কোনো প্রকার সমস্যা হবে নাতো? ভালো করে বিবেচনা করুন আর জানান
         </div>
         {children}
         <Scripts />
