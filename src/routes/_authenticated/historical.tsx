@@ -93,6 +93,10 @@ function HistoricalPage() {
     if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন এই মোড পরিবর্তন করতে পারবেন");
     if (!reason.trim() || reason.trim().length < 5)
       return toast.error("কারণ লিখুন (কমপক্ষে ৫ অক্ষর) — অডিট লগে সংরক্ষিত হবে");
+    
+    if (next && !cutOffDate) {
+      return toast.error("Historical Cut-off Date নির্বাচন করুন");
+    }
 
     setBusy(true);
     try {
@@ -111,17 +115,6 @@ function HistoricalPage() {
           if (error) throw error;
           flagged = ids.length;
         }
-      } else {
-        // মোড বন্ধ করার আগে ভ্যালিডেশন
-        const missing = (members.data ?? []).filter(
-          (m) => m.is_historical && !(openings.data ?? []).some((o) => o.member_id === m.id),
-        );
-        if (missing.length) {
-          toast.warning(
-            `${bn(missing.length)} জন হিস্টোরিক্যাল সদস্যের প্রারম্ভিক ব্যালান্স দেওয়া হয়নি`,
-            { description: "চাইলে পরে দিতে পারবেন — তবে হিসাব মিলাতে দিয়ে নেওয়া ভালো।" },
-          );
-        }
       }
 
       const { error: sErr } = await supabase
@@ -130,6 +123,8 @@ function HistoricalPage() {
           historical_mode: next,
           historical_mode_activated_at: next ? new Date().toISOString() : null,
           historical_mode_activated_by: next ? uid : null,
+          historical_cut_off_date: next ? cutOffDate : settings?.historical_cut_off_date,
+          historical_status: next ? 'in_progress' : (settings?.historical_status === 'activated' ? 'activated' : 'idle'),
           notes: reason.trim(),
         })
         .eq("id", "global");
@@ -139,13 +134,14 @@ function HistoricalPage() {
         action: next ? "enabled" : "disabled",
         actor_id: uid,
         reason: reason.trim(),
-        affected_counts: { members_flagged: flagged },
+        affected_counts: { members_flagged: flagged, cut_off_date: next ? cutOffDate : null },
       });
 
       setReason("");
       await refresh();
       qc.invalidateQueries({ queryKey: ["members"] });
       qc.invalidateQueries({ queryKey: ["historical_mode_logs"] });
+      qc.invalidateQueries({ queryKey: ["app_settings"] });
       toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
