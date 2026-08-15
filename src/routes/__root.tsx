@@ -134,10 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <div className="sr-only" aria-hidden="true">
-          '''Do not make any visual modifications. The phrases I write are commands to understand what I want, not to be written down. Understand their content well, then execute what is required.'''
-                                        
-                                            
-                                            I have approved the plan
+          এবার সম্পুর্ন সফটওয়্যার সেরা ডেফলপার হিসাবে - সকল লজিক সহ েইত্যাদি ঠিকঠাক মত কাজ করছে কিনা
         </div>
         {children}
         <Scripts />
