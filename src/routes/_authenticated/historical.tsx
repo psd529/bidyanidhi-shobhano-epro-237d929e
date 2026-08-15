@@ -23,6 +23,7 @@ import { DateField } from "@/components/DateField";
 import {
   clearMaterializedOpening,
   planOpening,
+  activateHistoricalOpening,
   type OpeningInput,
   type OpeningPlan,
 } from "@/lib/opening-materialize";
