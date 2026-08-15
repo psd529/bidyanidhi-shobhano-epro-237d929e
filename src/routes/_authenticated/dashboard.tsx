@@ -85,8 +85,12 @@ function Dashboard() {
 
       if (cancelled) return;
 
-      const loanOutstanding = (l.data ?? []).reduce((sum, row) => sum + Number(row.principal ?? 0), 0);
-      const totalSavings = (s.data ?? []).reduce((sum, row) => sum + Number(row.balance ?? 0), 0);
+      const activeOpenings = openings.data ?? [];
+      const openingSavings = activeOpenings.reduce((sum, row) => sum + Number(row.savings_opening ?? 0) - Number(row.savings_withdrawal ?? 0) + Number(row.dps_opening ?? 0) - Number(row.dps_withdrawal ?? 0) + Number(row.fdr_opening ?? 0) - Number(row.fdr_withdrawal ?? 0), 0);
+      const openingLoanOutstanding = activeOpenings.reduce((sum, row) => sum + Number(row.loan_outstanding ?? 0), 0);
+
+      const loanOutstanding = (l.data ?? []).reduce((sum, row) => sum + Number(row.principal ?? 0), 0) + openingLoanOutstanding;
+      const totalSavings = (s.data ?? []).reduce((sum, row) => sum + Number(row.balance ?? 0), 0) + openingSavings;
 
       const since = lastClose.data?.period_end ?? null;
       const after = (d: string | null) => (since ? (d ?? "") > since : true);
