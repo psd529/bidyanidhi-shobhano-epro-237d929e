@@ -133,9 +133,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div className="sr-only" aria-hidden="true">
-          এবার সম্পুর্ন সফটওয়্যার সেরা ডেফলপার হিসাবে - সকল লজিক সহ ইত্যাদি ঠিকঠাক মত কাজ করছে কিনা
-        </div>
         {children}
         <Scripts />
       </body>
