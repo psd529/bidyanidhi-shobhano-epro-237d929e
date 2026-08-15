@@ -45,17 +45,8 @@ export function guardWrite(
   values?: Record<string, unknown> | Record<string, unknown>[],
 ): string | null {
   if (!historicalModeFlag) return null;
-  const FINANCIAL_TRANSACTION_TABLES = new Set([
-    "income_entries",
-    "expense_entries",
-    "savings_transactions",
-    "loan_installments",
-    "capital_contributions",
-    "external_loan_installments",
-  ]);
-  if (FINANCIAL_TRANSACTION_TABLES.has(table)) {
-    return "হিস্টোরিক্যাল মোডে কোনো আর্থিক Transaction, Journal বা Ledger Entry তৈরি করা যাবে না।";
-  }
+  
+  // Historical mode is ON: Only specific tables are allowed
   const ALWAYS_ALLOWED = new Set([
     "app_settings",
     "historical_mode_logs",
@@ -65,10 +56,18 @@ export function guardWrite(
     "user_roles",
     "manager_permissions",
   ]);
+
   if (ALWAYS_ALLOWED.has(table)) return null;
+
+  // For all other tables (members, loans, savings_accounts, etc.), 
+  // they MUST have is_historical: true to be allowed during this mode.
   const rows = Array.isArray(values) ? values : values ? [values] : [];
   const allHistorical = rows.length > 0 && rows.every((r) => r?.is_historical === true);
+  
   if (allHistorical) return null;
+
+  // If not explicitly marked as historical, it's a normal transaction attempt
+  // which is BLOCKED during historical mode.
   return "হিস্টোরিক্যাল ডেটা এন্ট্রি মোড চালু — সাধারণ লেনদেন বন্ধ আছে।";
 }
 
