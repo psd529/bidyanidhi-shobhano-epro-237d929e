@@ -65,7 +65,7 @@ function Dashboard() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) { setRefreshing(false); return; }
 
-      const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll, capAll, extLoans, extInst, overdueAll] = await Promise.all([
+      const [m, l, s, r, lastClose, incAll, expAll, dispAll, savTxns, instAll, capAll, extLoans, extInst, overdueAll, openings] = await Promise.all([
         supabase.from("members").select("id", { count: "exact", head: true }).neq("status", "closed"),
         supabase.from("loans").select("principal", { count: "exact" }).eq("status", "active").or("is_historical.is.null,is_historical.eq.false"),
         supabase.from("savings_accounts").select("balance").eq("is_active", true),
@@ -80,6 +80,7 @@ function Dashboard() {
         supabase.from("external_loans").select("principal, disburse_date").or("is_historical.is.null,is_historical.eq.false"),
         supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
         supabase.from("loan_installments").select("due_date, principal_due, profit_due, is_paid").eq("is_paid", false).or("is_historical.is.null,is_historical.eq.false"),
+        supabase.from("member_opening_balances").select("*").eq("status", "active"),
       ]);
 
       if (cancelled) return;
