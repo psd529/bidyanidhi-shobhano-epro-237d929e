@@ -197,17 +197,37 @@ function HistoricalPage() {
                 কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
               </div>
 
+              {!active && settings?.historical_status !== 'activated' && (
+                <div className="space-y-1.5">
+                  <Label>Historical Cut-off Date (পুরনো হিসাবের শেষ তারিখ)</Label>
+                  <DateField 
+                    value={cutOffDate} 
+                    onChange={setCutOffDate} 
+                    max={today()}
+                  />
+                  <p className="text-[10px] text-muted-foreground">এই তারিখ পর্যন্ত সকল হিসাব Opening Balance হিসেবে গণ্য হবে।</p>
+                </div>
+              )}
+
+              {active && settings?.historical_cut_off_date && (
+                <div className="rounded-lg bg-muted/50 p-2 text-sm">
+                  <span className="text-muted-foreground">নির্বাচিত Cut-off Date:</span> <b>{bn(settings.historical_cut_off_date)}</b>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <Label>কারণ (অডিট লগে সংরক্ষিত হবে)</Label>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                   placeholder="যেমন: ২০২৩ সালের পুরনো খাতা এন্ট্রি করার জন্য" />
               </div>
 
-              <Button disabled={!isAdmin || busy} onClick={() => toggleMode(!active)}
-                variant={active ? "outline" : "default"}>
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
-                {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
-              </Button>
+              <div className="flex gap-2">
+                <Button disabled={!isAdmin || busy || (active && settings?.historical_status === 'activated')} onClick={() => toggleMode(!active)}
+                  variant={active ? "outline" : "default"}>
+                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
+                  {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
+                </Button>
+              </div>
 
               {settings?.historical_mode_activated_at && active && (
                 <p className="text-xs text-muted-foreground">
