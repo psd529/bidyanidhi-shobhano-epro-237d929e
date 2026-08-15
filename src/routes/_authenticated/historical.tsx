@@ -249,7 +249,7 @@ function HistoricalPage() {
             openings={(openings.data ?? []) as any}
             settings={settings}
             onSaved={() => {
-              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
+              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard", "members"])
                 qc.invalidateQueries({ queryKey: [k] });
             }}
           />
