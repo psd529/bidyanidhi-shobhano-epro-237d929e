@@ -51,6 +51,7 @@ function HistoricalPage() {
   const { settings, active, refresh } = useHistoricalMode();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cutOffDate, setCutOffDate] = useState(settings?.historical_cut_off_date || today());
 
   const members = useQuery({
     queryKey: ["members", "historical-page"],
