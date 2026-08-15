@@ -254,6 +254,21 @@ function HistoricalPage() {
           />
         </TabsContent>
 
+        {/* ── চূড়ান্ত অনুমোদন ── */}
+        <TabsContent value="activation">
+          <ActivationTab 
+            members={members.data ?? []}
+            openings={openings.data ?? []}
+            active={active}
+            settings={settings}
+            onActivated={() => {
+              refresh();
+              qc.invalidateQueries({ queryKey: ["app_settings"] });
+              qc.invalidateQueries({ queryKey: ["member_opening_balances"] });
+            }}
+          />
+        </TabsContent>
+
         {/* ── লগ ── */}
         <TabsContent value="logs">
           <Card>
