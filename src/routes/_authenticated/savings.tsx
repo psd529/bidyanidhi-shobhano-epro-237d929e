@@ -122,6 +122,7 @@ function SavingsPage() {
   const [interestDialog, setInterestDialog] = useState<Account | null>(null);
   const [historyFor, setHistoryFor] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
+  const [openingBalances, setOpeningBalances] = useState<any[]>([]);
 
   // Open form state
   const [memberId, setMemberId] = useState("");
@@ -179,10 +180,15 @@ function SavingsPage() {
   }, [accounts, search, productFilter]);
 
 
-  const totalBalance = useMemo(
-    () => accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0),
-    [accounts],
-  );
+  const totalBalance = useMemo(() => {
+    const accountTotal = accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0);
+    const openingTotal = openingBalances.reduce((s, o) => 
+      s + (Number(o.savings_opening || 0) - Number(o.savings_withdrawal || 0))
+        + (Number(o.dps_opening || 0) - Number(o.dps_withdrawal || 0))
+        + (Number(o.fdr_opening || 0) - Number(o.fdr_withdrawal || 0)), 0
+    );
+    return accountTotal + openingTotal;
+  }, [accounts, openingBalances]);
 
   const generateAccountNo = async () => {
     const year = new Date().getFullYear();
