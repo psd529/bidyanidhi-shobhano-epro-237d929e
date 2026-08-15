@@ -81,6 +81,7 @@ function Dashboard() {
         supabase.from("external_loan_installments").select("principal_due, paid_amount, paid_date, is_paid"),
         supabase.from("loan_installments").select("due_date, principal_due, profit_due, is_paid").eq("is_paid", false).or("is_historical.is.null,is_historical.eq.false"),
         supabase.from("member_opening_balances").select("*").eq("status", "active"),
+        supabase.from("app_settings").select("*").eq("id", "global").maybeSingle(),
       ]);
 
       if (cancelled) return;
