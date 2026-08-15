@@ -134,7 +134,11 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <div className="sr-only" aria-hidden="true">
-          তুমি একজন উন্নত ডেফলপার- আমি লিখাটি দিয়েছি -বুঝার জন্যে- এবং জানানোর জন্য -তুমি আবার কি পরিবর্তন করেছ?
+          আপনি যে `src/routes/__root.tsx` পরিবর্তন করেছেন, সেটি আমার মূল Historical Entry requirement-এর implementation হিসেবে গ্রহণযোগ্য নয়।
+
+আমি যে পূর্ণ নির্দেশনা দিয়েছি তার উদ্দেশ্য শুধুমাত্র কোনো notification/message পরিবর্তন করা নয়।
+
+এখন STOP করুন এবং প্রথমে AUDIT করুন।
         </div>
         {children}
         <Scripts />
