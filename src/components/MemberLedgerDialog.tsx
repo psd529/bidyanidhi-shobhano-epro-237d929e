@@ -66,6 +66,7 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
       setSavings(accs);
       setLoans(lns);
       setIncomes((inc.data ?? []) as IncomeRow[]);
+      setOpening(op.data);
 
       const [tx, ins] = await Promise.all([
         accs.length
