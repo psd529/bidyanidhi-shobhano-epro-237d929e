@@ -96,8 +96,14 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
   const totalDeposit = deposits.reduce((s, t) => s + Number(t.amount), 0);
   const totalWithdraw = withdrawals.reduce((s, t) => s + Number(t.amount), 0);
   const byProduct = (p: string) => savings.filter((a) => a.product_type === p);
+  
+  const opSav = Number(opening?.savings_opening || 0) - Number(opening?.savings_withdrawal || 0);
+  const opDPS = Number(opening?.dps_opening || 0) - Number(opening?.dps_withdrawal || 0);
+  const opFDR = Number(opening?.fdr_opening || 0) - Number(opening?.fdr_withdrawal || 0);
+  const opLoan = Number(opening?.loan_outstanding || 0);
+  
   const sumBal = (arr: SavingsAcc[]) => arr.reduce((s, a) => s + Number(a.balance), 0);
-  const totalSavings = sumBal(savings);
+  const totalSavings = sumBal(savings) + opSav + opDPS + opFDR;
 
   // ---- Loan analytics ----
   const totalLoanPrincipal = loans.reduce((s, l) => s + Number(l.principal), 0);
