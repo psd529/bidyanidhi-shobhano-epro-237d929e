@@ -390,35 +390,20 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
  * সব Draft ওপেনিং ব্যালেন্সকে Active করে দেয়।
  */
 export async function activateHistoricalOpening(actorId: string): Promise<{ success: boolean; count: number }> {
-  const { data: countData, error: countErr } = await supabase
-    .from("member_opening_balances")
-    .select("id", { count: "exact" })
-    .eq("status", "draft");
+  const { data, error } = await supabase.rpc("activate_historical_opening", {
+    actor_id: actorId,
+  });
 
-  if (countErr) throw countErr;
-  const count = countData?.length ?? 0;
+  if (error) throw error;
+  
+  const result = data as { success: boolean; message?: string; count?: number };
+  
+  if (!result.success) {
+    throw new Error(result.message || "Activation failed");
+  }
 
-  // ১) সব member_opening_balances-কে 'active' করা
-  const { error: updErr } = await supabase
-    .from("member_opening_balances")
-    .update({ status: "active" })
-    .eq("status", "draft");
-  if (updErr) throw updErr;
-
-  // ২) app_settings-এর স্ট্যাটাস 'activated' করা এবং historical_mode বন্ধ করা
-  const { error: setErr } = await supabase
-    .from("app_settings")
-    .update({ 
-      historical_status: "activated",
-      historical_mode: false,
-      historical_mode_activated_at: new Date().toISOString(),
-      historical_mode_activated_by: actorId
-    })
-    .eq("id", "global");
-  if (setErr) throw setErr;
-
-  // ৩) সব সদস্যের is_historical flag আপডেট করা (ঐচ্ছিক, কিন্তু Opening Active হওয়ার পর তারা regular মেম্বার)
-  // তবে user বলেছে starting point হিসেবে থাকবে।
-
-  return { success: true, count };
+  return { 
+    success: true, 
+    count: result.count ?? 0 
+  };
 }
