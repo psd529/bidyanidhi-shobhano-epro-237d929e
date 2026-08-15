@@ -133,53 +133,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div style={{ display: 'none' }} aria-hidden="true">
-          Historical Cut-off Date-এর business rule চূড়ান্তভাবে এভাবে হবে:
-
-          Historical Cut-off Date = শেষ পুরনো হিসাবের তারিখ।
-
-          এই Cut-off Date-এর পরের দিন হবে ERP-এর Opening/Starting Date।
-
-          অর্থাৎ:
-
-          Opening Date = Historical Cut-off Date + 1 day
-
-          উদাহরণ:
-
-          Cut-off Date = 14-08-2026
-
-          Opening Date = 15-08-2026
-
-          14-08-2026 পর্যন্ত Historical Final Position Opening State হিসেবে গণ্য হবে।
-
-          Historical Entry data আমি প্রয়োজন অনুযায়ী পরবর্তী কয়েক দিন ধরে বসাতে পারব। Historical Entry করার actual data-entry date কখনো Cut-off Date পরিবর্তন করবে না।
-
-          সব সদস্যের Historical Entry সম্পন্ন হওয়ার পর Admin/Super Admin “চূড়ান্ত” চাপলে:
-
-          1. Draft Historical data validate হবে।
-
-          2. সব required member entry সম্পন্ন কিনা যাচাই হবে।
-
-          3. Activation atomicভাবে হবে।
-
-          4. Cut-off Date-এর final historical position Opening State হিসেবে active হবে।
-
-          5. Opening Date = Cut-off Date + 1 day হবে।
-
-          6. Opening Date থেকে নতুন ERP transactions existing accounting logic অনুযায়ী চলবে।
-
-          IMPORTANT:
-
-          “চূড়ান্ত” করার আগে Historical Draft-এর live accounting impact অবশ্যই ZERO।
-
-          “চূড়ান্ত” করার পরে Historical Final State Opening State হিসেবে EXACTLY ONCE ব্যবহৃত হবে।
-
-          Historical data কখনো নতুন transaction হিসেবে replay করা যাবে না।
-
-          Data-entry completion date এবং activation date কখনো Cut-off Date বা Opening Date পরিবর্তন করবে না।
-
-          কোনো তারিখ hard-code করবেন না।
-        </div>
         {children}
         <Scripts />
       </body>
