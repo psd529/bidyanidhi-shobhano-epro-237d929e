@@ -47,16 +47,18 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
   const [loans, setLoans] = useState<LoanRow[]>([]);
   const [insts, setInsts] = useState<LoanInst[]>([]);
   const [incomes, setIncomes] = useState<IncomeRow[]>([]);
+  const [opening, setOpening] = useState<any>(null);
 
   useEffect(() => {
     if (!open || !memberId) return;
     let alive = true;
     (async () => {
       setLoading(true);
-      const [sa, ln, inc] = await Promise.all([
+      const [sa, ln, inc, op] = await Promise.all([
         supabase.from("savings_accounts").select("id, account_no, product_type, balance, principal, maturity_date, monthly_installment").eq("member_id", memberId),
         supabase.from("loans").select("id, loan_no, principal, status, disburse_date, installment_amount, loan_sequence, total_installments").eq("member_id", memberId).order("loan_sequence"),
         supabase.from("income_entries").select("id, income_type, amount, entry_date, remarks").eq("member_id", memberId).order("entry_date", { ascending: false }),
+        supabase.from("member_opening_balances").select("*").eq("member_id", memberId).eq("status", "active").maybeSingle(),
       ]);
       if (!alive) return;
       const accs = (sa.data ?? []) as SavingsAcc[];
@@ -64,6 +66,7 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
       setSavings(accs);
       setLoans(lns);
       setIncomes((inc.data ?? []) as IncomeRow[]);
+      setOpening(op.data);
 
       const [tx, ins] = await Promise.all([
         accs.length
@@ -93,14 +96,20 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
   const totalDeposit = deposits.reduce((s, t) => s + Number(t.amount), 0);
   const totalWithdraw = withdrawals.reduce((s, t) => s + Number(t.amount), 0);
   const byProduct = (p: string) => savings.filter((a) => a.product_type === p);
+  
+  const opSav = Number(opening?.savings_opening || 0) - Number(opening?.savings_withdrawal || 0);
+  const opDPS = Number(opening?.dps_opening || 0) - Number(opening?.dps_withdrawal || 0);
+  const opFDR = Number(opening?.fdr_opening || 0) - Number(opening?.fdr_withdrawal || 0);
+  const opLoan = Number(opening?.loan_outstanding || 0);
+  
   const sumBal = (arr: SavingsAcc[]) => arr.reduce((s, a) => s + Number(a.balance), 0);
-  const totalSavings = sumBal(savings);
+  const totalSavings = sumBal(savings) + opSav + opDPS + opFDR;
 
   // ---- Loan analytics ----
-  const totalLoanPrincipal = loans.reduce((s, l) => s + Number(l.principal), 0);
+  const totalLoanPrincipal = loans.reduce((s, l) => s + Number(l.principal), 0) + opLoan;
   const totalPayable = insts.reduce((s, i) => s + Number(i.total_due), 0);
   const totalPaid = insts.reduce((s, i) => s + Number(i.paid_amount ?? 0), 0);
-  const dueRemaining = Math.max(0, totalPayable - totalPaid);
+  const dueRemaining = Math.max(0, totalPayable - totalPaid) + opLoan;
   const paidInst = insts.filter((i) => i.is_paid).length;
   const t = today();
   const overdue = insts.filter((i) => !i.is_paid && i.due_date < t);
@@ -219,6 +228,15 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
                           </TableRow>
                         </TableHeader>
                         <TableBody>
+                          {opening && (
+                            <TableRow className="bg-muted/30">
+                              <TableCell className="font-mono text-xs italic">OPENING</TableCell>
+                              <TableCell><Badge variant="outline">প্রারম্ভিক স্থিতি</Badge></TableCell>
+                              <TableCell className="text-right text-sm">—</TableCell>
+                              <TableCell className="text-sm">{formatBanglaDate(opening.as_of_date)}</TableCell>
+                              <TableCell className="text-right font-semibold">{formatBDT(opSav + opDPS + opFDR)}</TableCell>
+                            </TableRow>
+                          )}
                           {savings.map((a) => (
                             <TableRow key={a.id}>
                               <TableCell className="font-mono text-xs">{a.account_no}</TableCell>

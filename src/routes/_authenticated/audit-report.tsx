@@ -75,7 +75,7 @@ function AuditReportPage() {
   const generate = async () => {
     setLoading(true);
     try {
-      const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, extInst, capL, memCount] = await Promise.all([
+      const [inc, exp, sav, savTxns, loansAll, instAll, instAllPrincipal, extL, extInst, capL, memCount, openings] = await Promise.all([
         supabase.from("income_entries").select("income_type, amount, entry_date").or("is_historical.is.null,is_historical.eq.false").gte("entry_date", from).lte("entry_date", to),
         supabase.from("expense_entries").select("expense_type, amount, entry_date").or("is_historical.is.null,is_historical.eq.false").gte("entry_date", from).lte("entry_date", to),
         supabase.from("savings_accounts").select("balance, product_type, is_active"),
@@ -85,9 +85,9 @@ function AuditReportPage() {
         supabase.from("loan_installments").select("loan_id, principal_due, profit_due, total_due, paid_amount, is_paid").or("is_historical.is.null,is_historical.eq.false"),
         supabase.from("external_loans").select("id, principal, status, disburse_date").or("is_historical.is.null,is_historical.eq.false").lte("disburse_date", to),
         supabase.from("external_loan_installments").select("external_loan_id, principal_due, paid_amount, paid_date, is_paid"),
-
         supabase.from("capital_contributions").select("amount, contribution_date").or("is_historical.is.null,is_historical.eq.false").lte("contribution_date", to),
         supabase.from("members").select("id", { count: "exact", head: true }).eq("status", "active"),
+        supabase.from("member_opening_balances").select("*").eq("status", "active"),
       ]);
 
 
@@ -99,10 +99,16 @@ function AuditReportPage() {
       const totalExpense = Object.values(expenseByType).reduce((a, b) => a + b, 0);
       const netSurplus = totalIncome - totalExpense;
 
+      const activeOpenings = openings.data ?? [];
+      const openingSavings = activeOpenings.reduce((sum, row) => sum + Number(row.savings_opening ?? 0) - Number(row.savings_withdrawal ?? 0), 0);
+      const openingDPS = activeOpenings.reduce((sum, row) => sum + Number(row.dps_opening ?? 0) - Number(row.dps_withdrawal ?? 0), 0);
+      const openingFDR = activeOpenings.reduce((sum, row) => sum + Number(row.fdr_opening ?? 0) - Number(row.fdr_withdrawal ?? 0), 0);
+      const openingLoanReceivable = activeOpenings.reduce((sum, row) => sum + Number(row.loan_outstanding ?? 0), 0);
+
       const savActive = (sav.data ?? []).filter((r) => r.is_active);
-      const memberSavingsBalance = savActive.filter((r) => (r.product_type ?? "savings") === "savings").reduce((s, r) => s + Number(r.balance), 0);
-      const memberDPSBalance = savActive.filter((r) => r.product_type === "dps").reduce((s, r) => s + Number(r.balance), 0);
-      const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0);
+      const memberSavingsBalance = savActive.filter((r) => (r.product_type ?? "savings") === "savings").reduce((s, r) => s + Number(r.balance), 0) + openingSavings;
+      const memberDPSBalance = savActive.filter((r) => r.product_type === "dps").reduce((s, r) => s + Number(r.balance), 0) + openingDPS;
+      const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0) + openingFDR;
 
       const activeLoans = (loansAll.data ?? []).filter((r) => r.status === "active");
       const activeLoanIds = new Set(activeLoans.map((r) => r.id));
@@ -115,7 +121,7 @@ function AuditReportPage() {
           const paid = Number(row.paid_amount);
           const principalPaid = paid * (principalDue / totalDue);
           return s + Math.max(0, principalDue - principalPaid);
-        }, 0);
+        }, 0) + openingLoanReceivable;
 
       // বহিঃঋণ দায় = সক্রিয় ঋণের মূল − ইতিমধ্যে পরিশোধিত মূল (আগে পরিশোধ বাদ পড়ত)
       const activeExtIds = new Set((extL.data ?? []).filter((r) => r.status === "active").map((r: any) => r.id));

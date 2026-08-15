@@ -53,15 +53,17 @@ function ClosingPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [openForm, setOpenForm] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("closing_periods")
-      .select("*")
-      .order("period_start", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data ?? []) as Row[]);
+    const [periods, settingsRes] = await Promise.all([
+      supabase.from("closing_periods").select("*").order("period_start", { ascending: false }),
+      supabase.from("app_settings").select("*").eq("id", "global").maybeSingle()
+    ]);
+    if (periods.error) toast.error(periods.error.message);
+    setRows((periods.data ?? []) as Row[]);
+    setSettings(settingsRes.data);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
@@ -187,7 +189,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
   const [computed, setComputed] = useState<null | {
     income: number; expense: number; collection: number; disbursed: number;
     capitalIn: number; extLoanIn: number; extInstOut: number; insuranceIn: number; loanProfitInInstallments: number;
-    savingsInterestExp: number;
+    savingsInterestExp: number; historicalOpeningCash: number;
   }>(null);
   const [computing, setComputing] = useState(false);
 
@@ -229,7 +231,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
 
   const compute = async () => {
     setComputing(true);
-    const [inc, exp, sav, inst, disb, cap, extIn, extOut] = await Promise.all([
+    const [inc, exp, sav, inst, disb, cap, extIn, extOut, hist] = await Promise.all([
       supabase.from("income_entries").select("amount, income_type, is_historical").gte("entry_date", start).lte("entry_date", end),
       supabase.from("expense_entries").select("amount, expense_type, is_historical").gte("entry_date", start).lte("entry_date", end),
       supabase.from("savings_transactions").select("amount, txn_type, is_historical").gte("txn_date", start).lte("txn_date", end),
@@ -238,6 +240,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
       supabase.from("capital_contributions").select("amount, is_historical").gte("contribution_date", start).lte("contribution_date", end),
       supabase.from("external_loans").select("principal, is_historical").gte("disburse_date", start).lte("disburse_date", end),
       supabase.from("external_loan_installments").select("principal_due, paid_amount, is_paid").gte("paid_date", start).lte("paid_date", end),
+      supabase.from("app_settings").select("opening_cash_in_hand, historical_cut_off_date, historical_status").eq("id", "global").maybeSingle(),
     ]);
     // Cash income only: loan_profit is already included inside installment paid_amount.
     const incomeRows = keep(inc.data);
@@ -264,10 +267,22 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
     const capitalIn = keep(cap.data).reduce((s, r) => s + Number(r.amount), 0);
     const extLoanIn = keep(extIn.data).reduce((s, r) => s + Number(r.principal), 0);
     const extInstOut = (extOut.data ?? []).filter((r) => r.is_paid).reduce((s, r) => s + Number(r.principal_due ?? 0), 0);
+
+    // If this period includes the historical cut-off date and historical is active/complete,
+    // we should potentially count the global opening cash if no previous closing exists.
+    let historicalOpeningCash = 0;
+    const isFirstClosing = !previous;
+    if (isFirstClosing && hist.data?.historical_status === 'complete' && hist.data?.historical_cut_off_date) {
+      const cutOff = hist.data.historical_cut_off_date;
+      if (cutOff >= start && cutOff <= end) {
+        historicalOpeningCash = Number(hist.data.opening_cash_in_hand || 0);
+      }
+    }
+
     setComputed({
       income, expense, collection: savingsNet + instTotal, disbursed,
       capitalIn, extLoanIn, extInstOut, insuranceIn, loanProfitInInstallments,
-      savingsInterestExp,
+      savingsInterestExp, historicalOpeningCash
     });
     setComputing(false);
   };
@@ -275,7 +290,7 @@ function ClosingForm({ onClose, onSaved, previous }: { onClose: () => void; onSa
 
   // Cash expense excludes savings interest (non-cash for balance credit; cash payout already deducted via withdrawal in collection)
   const closing = computed
-    ? openingCash + computed.capitalIn + computed.extLoanIn + computed.income + computed.collection
+    ? (openingCash || computed.historicalOpeningCash) + computed.capitalIn + computed.extLoanIn + computed.income + computed.collection
       - (computed.expense - computed.savingsInterestExp) - computed.disbursed - computed.extInstOut
     : 0;
 

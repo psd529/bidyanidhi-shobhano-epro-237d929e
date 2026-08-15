@@ -122,6 +122,7 @@ function SavingsPage() {
   const [interestDialog, setInterestDialog] = useState<Account | null>(null);
   const [historyFor, setHistoryFor] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
+  const [openingBalances, setOpeningBalances] = useState<any[]>([]);
 
   // Open form state
   const [memberId, setMemberId] = useState("");
@@ -150,13 +151,15 @@ function SavingsPage() {
 
   const loadAll = async () => {
     setLoading(true);
-    const [a, m] = await Promise.all([
+    const [a, m, o] = await Promise.all([
       supabase.from("savings_accounts").select("*, member:members(id, member_no, full_name)").order("created_at", { ascending: false }),
       supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+      supabase.from("member_opening_balances").select("*").eq("status", "active"),
     ]);
     if (a.error) toast.error(a.error.message);
     else setAccounts((a.data ?? []) as Account[]);
     if (m.data) setMembers(m.data);
+    if (o.data) setOpeningBalances(o.data);
     setLoading(false);
   };
 
@@ -177,10 +180,15 @@ function SavingsPage() {
   }, [accounts, search, productFilter]);
 
 
-  const totalBalance = useMemo(
-    () => accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0),
-    [accounts],
-  );
+  const totalBalance = useMemo(() => {
+    const accountTotal = accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0);
+    const openingTotal = openingBalances.reduce((s, o) => 
+      s + (Number(o.savings_opening || 0) - Number(o.savings_withdrawal || 0))
+        + (Number(o.dps_opening || 0) - Number(o.dps_withdrawal || 0))
+        + (Number(o.fdr_opening || 0) - Number(o.fdr_withdrawal || 0)), 0
+    );
+    return accountTotal + openingTotal;
+  }, [accounts, openingBalances]);
 
   const generateAccountNo = async () => {
     const year = new Date().getFullYear();

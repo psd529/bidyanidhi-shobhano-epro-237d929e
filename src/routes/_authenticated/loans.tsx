@@ -126,19 +126,22 @@ function LoansPage() {
   const [statusFilter, setStatusFilter] = useState<LoanStatus | "all">("all");
   const [openForm, setOpenForm] = useState(false);
   const [viewLoan, setViewLoan] = useState<Loan | null>(null);
+  const [openingLoanTotal, setOpeningLoanTotal] = useState(0);
 
   const load = async () => {
     setLoading(true);
-    const [l, m] = await Promise.all([
+    const [l, m, o] = await Promise.all([
       supabase
         .from("loans")
         .select("*, members(member_no, full_name)")
         .order("created_at", { ascending: false }),
       supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+      supabase.from("member_opening_balances").select("loan_outstanding").eq("status", "active"),
     ]);
     if (l.error) toast.error(l.error.message);
     setLoans((l.data ?? []) as Loan[]);
     setMembers(m.data ?? []);
+    setOpeningLoanTotal((o.data ?? []).reduce((s, row) => s + Number(row.loan_outstanding || 0), 0));
     setLoading(false);
   };
 
@@ -165,9 +168,9 @@ function LoansPage() {
     return {
       total: loans.length,
       active: active.length,
-      principal: active.reduce((s, l) => s + Number(l.principal), 0),
+      principal: active.reduce((s, l) => s + Number(l.principal), 0) + openingLoanTotal,
     };
-  }, [loans]);
+  }, [loans, openingLoanTotal]);
 
   return (
     <AppShell title="ঋণ">

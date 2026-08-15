@@ -10,6 +10,8 @@ export type AppSettings = {
   historical_mode: boolean;
   historical_mode_activated_at: string | null;
   historical_mode_activated_by: string | null;
+  historical_cut_off_date: string | null;
+  historical_status: 'idle' | 'in_progress' | 'activated';
   notes: string | null;
 };
 

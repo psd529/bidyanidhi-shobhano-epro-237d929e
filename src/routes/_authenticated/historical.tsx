@@ -23,6 +23,7 @@ import { DateField } from "@/components/DateField";
 import {
   clearMaterializedOpening,
   planOpening,
+  activateHistoricalOpening,
   type OpeningInput,
   type OpeningPlan,
 } from "@/lib/opening-materialize";
@@ -50,6 +51,7 @@ function HistoricalPage() {
   const { settings, active, refresh } = useHistoricalMode();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cutOffDate, setCutOffDate] = useState(settings?.historical_cut_off_date || today());
 
   const members = useQuery({
     queryKey: ["members", "historical-page"],
@@ -91,6 +93,10 @@ function HistoricalPage() {
     if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন এই মোড পরিবর্তন করতে পারবেন");
     if (!reason.trim() || reason.trim().length < 5)
       return toast.error("কারণ লিখুন (কমপক্ষে ৫ অক্ষর) — অডিট লগে সংরক্ষিত হবে");
+    
+    if (next && !cutOffDate) {
+      return toast.error("Historical Cut-off Date নির্বাচন করুন");
+    }
 
     setBusy(true);
     try {
@@ -109,17 +115,6 @@ function HistoricalPage() {
           if (error) throw error;
           flagged = ids.length;
         }
-      } else {
-        // মোড বন্ধ করার আগে ভ্যালিডেশন
-        const missing = (members.data ?? []).filter(
-          (m) => m.is_historical && !(openings.data ?? []).some((o) => o.member_id === m.id),
-        );
-        if (missing.length) {
-          toast.warning(
-            `${bn(missing.length)} জন হিস্টোরিক্যাল সদস্যের প্রারম্ভিক ব্যালান্স দেওয়া হয়নি`,
-            { description: "চাইলে পরে দিতে পারবেন — তবে হিসাব মিলাতে দিয়ে নেওয়া ভালো।" },
-          );
-        }
       }
 
       const { error: sErr } = await supabase
@@ -128,6 +123,8 @@ function HistoricalPage() {
           historical_mode: next,
           historical_mode_activated_at: next ? new Date().toISOString() : null,
           historical_mode_activated_by: next ? uid : null,
+          historical_cut_off_date: next ? cutOffDate : settings?.historical_cut_off_date,
+          historical_status: next ? 'in_progress' : (settings?.historical_status === 'activated' ? 'activated' : 'idle'),
           notes: reason.trim(),
         })
         .eq("id", "global");
@@ -137,13 +134,14 @@ function HistoricalPage() {
         action: next ? "enabled" : "disabled",
         actor_id: uid,
         reason: reason.trim(),
-        affected_counts: { members_flagged: flagged },
+        affected_counts: { members_flagged: flagged, cut_off_date: next ? cutOffDate : null },
       });
 
       setReason("");
       await refresh();
       qc.invalidateQueries({ queryKey: ["members"] });
       qc.invalidateQueries({ queryKey: ["historical_mode_logs"] });
+      qc.invalidateQueries({ queryKey: ["app_settings"] });
       toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
@@ -168,6 +166,7 @@ function HistoricalPage() {
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
+          <TabsTrigger value="activation">চূড়ান্ত অনুমোদন</TabsTrigger>
           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
         </TabsList>
 
@@ -198,17 +197,37 @@ function HistoricalPage() {
                 কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
               </div>
 
+              {!active && settings?.historical_status !== 'activated' && (
+                <div className="space-y-1.5">
+                  <Label>Historical Cut-off Date (পুরনো হিসাবের শেষ তারিখ)</Label>
+                  <DateField 
+                    value={cutOffDate} 
+                    onChange={setCutOffDate} 
+                    max={today()}
+                  />
+                  <p className="text-[10px] text-muted-foreground">এই তারিখ পর্যন্ত সকল হিসাব Opening Balance হিসেবে গণ্য হবে।</p>
+                </div>
+              )}
+
+              {active && settings?.historical_cut_off_date && (
+                <div className="rounded-lg bg-muted/50 p-2 text-sm">
+                  <span className="text-muted-foreground">নির্বাচিত Cut-off Date:</span> <b>{bn(settings.historical_cut_off_date)}</b>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <Label>কারণ (অডিট লগে সংরক্ষিত হবে)</Label>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
                   placeholder="যেমন: ২০২৩ সালের পুরনো খাতা এন্ট্রি করার জন্য" />
               </div>
 
-              <Button disabled={!isAdmin || busy} onClick={() => toggleMode(!active)}
-                variant={active ? "outline" : "default"}>
-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
-                {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
-              </Button>
+              <div className="flex gap-2">
+                <Button disabled={!isAdmin || busy || (active && settings?.historical_status === 'activated')} onClick={() => toggleMode(!active)}
+                  variant={active ? "outline" : "default"}>
+                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
+                  {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
+                </Button>
+              </div>
 
               {settings?.historical_mode_activated_at && active && (
                 <p className="text-xs text-muted-foreground">
@@ -228,9 +247,25 @@ function HistoricalPage() {
           <OpeningBalanceForm
             members={members.data ?? []}
             openings={(openings.data ?? []) as any}
+            settings={settings}
             onSaved={() => {
-              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
+              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard", "members"])
                 qc.invalidateQueries({ queryKey: [k] });
+            }}
+          />
+        </TabsContent>
+
+        {/* ── চূড়ান্ত অনুমোদন ── */}
+        <TabsContent value="activation">
+          <ActivationTab 
+            members={members.data ?? []}
+            openings={openings.data ?? []}
+            active={active}
+            settings={settings}
+            onActivated={() => {
+              refresh();
+              qc.invalidateQueries({ queryKey: ["app_settings"] });
+              qc.invalidateQueries({ queryKey: ["member_opening_balances"] });
             }}
           />
         </TabsContent>
@@ -332,8 +367,8 @@ const INSTALLMENT_TYPES: { v: string; l: string }[] = [
 ];
 
 function OpeningBalanceForm({
-  members, openings, onSaved,
-}: { members: M[]; openings: OB[]; onSaved: () => void }) {
+  members, openings, settings, onSaved,
+}: { members: M[]; openings: OB[]; settings: any; onSaved: () => void }) {
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -473,7 +508,7 @@ function OpeningBalanceForm({
       const { data: sessionData } = await supabase.auth.getSession();
       const payload = {
         member_id: f.member_id,
-        as_of_date: f.as_of_date,
+        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
         savings_opening: n(f.savings_opening),
         dps_opening: n(f.dps_opening),
         fdr_opening: n(f.fdr_opening),
@@ -486,6 +521,7 @@ function OpeningBalanceForm({
         loan_principal_opening: n(f.loan_principal_opening),
         loan_profit_total: n(f.loan_profit_total),
         loan_total_payable: derivedPayable,
+        status: 'draft',
         loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
         loan_interest_opening: n(f.loan_interest_opening),
         loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
@@ -819,5 +855,127 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
       )}
 
     </div>
+  );
+}
+
+function ActivationTab({ members, openings, active, settings, onActivated }: { 
+  members: any[], 
+  openings: any[], 
+  active: boolean, 
+  settings: any,
+  onActivated: () => void 
+}) {
+  const [busy, setBusy] = useState(false);
+  const { isAdmin } = useUserRoles();
+
+  const missing = members.filter(m => !openings.some(o => o.member_id === m.id));
+  const isActivated = settings?.historical_status === 'activated';
+  
+  const totals = useMemo(() => {
+    return {
+      savings: openings.reduce((a, b) => a + (b.savings_opening || 0) - (b.savings_withdrawal || 0), 0),
+      dps: openings.reduce((a, b) => a + (b.dps_opening || 0) - (b.dps_withdrawal || 0), 0),
+      fdr: openings.reduce((a, b) => a + (b.fdr_opening || 0) - (b.fdr_withdrawal || 0), 0),
+      loan: openings.reduce((a, b) => a + (b.loan_outstanding || 0), 0),
+    };
+  }, [openings]);
+
+  async function handleActivate() {
+    if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন চূড়ান্ত অনুমোদন দিতে পারবেন");
+    if (missing.length > 0) {
+      return toast.error(`${bn(missing.length)} জন সদস্যের তথ্য এখনো বাকি আছে`, {
+        description: "সব সদস্যের Historical Entry সম্পন্ন না হওয়া পর্যন্ত চালু করা যাবে না।"
+      });
+    }
+
+    if (!confirm("আপনি কি নিশ্চিত? চূড়ান্ত অনুমোদনের পর Historical Entry মূল হিসাবে সক্রিয় হবে এবং খসড়া পরিবর্তন করা যাবে না।")) return;
+
+    setBusy(true);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      const { count } = await activateHistoricalOpening(u.user?.id || "");
+      
+      await supabase.from("historical_mode_logs").insert({
+        action: "activated",
+        actor_id: u.user?.id,
+        reason: "Historical Opening Activated",
+        affected_counts: { total_members: members.length, activated_count: count, totals },
+      });
+
+      toast.success("হিস্টোরিক্যাল ডাটা সফলভাবে সক্রিয় করা হয়েছে");
+      onActivated();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "অ্যাক্টিভেশন ব্যর্থ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">চূড়ান্ত অনুমোদন ও হিসাব সক্রিয়করণ</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {isActivated ? (
+          <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 text-center">
+            <Badge className="mb-2 bg-green-600">সক্রিয়</Badge>
+            <p className="text-sm font-medium text-green-700">হিস্টোরিক্যাল ডাটা ইতিমধ্যে সক্রিয় করা হয়েছে।</p>
+            <p className="text-xs text-muted-foreground">তারিখ: {new Date(settings.historical_mode_activated_at).toLocaleString("bn-BD")}</p>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Stat label="মোট সদস্য" value={bn(members.length)} />
+              <Stat label="সম্পন্ন এন্ট্রি" value={bn(openings.length)} />
+              <Stat label="বাকি এন্ট্রি" value={bn(missing.length)} />
+              <Stat label="Cut-off Date" value={bn(settings?.historical_cut_off_date || "অনির্ধারিত")} />
+            </div>
+
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-3">
+              <h4 className="text-xs font-bold uppercase text-muted-foreground">সামারি (Opening Balance)</h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex justify-between text-sm"><span>মোট সাধারণ সঞ্চয়:</span> <b>{bn(totals.savings)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট ডিপিএস:</span> <b>{bn(totals.dps)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট এফডিআর:</span> <b>{bn(totals.fdr)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট বকেয়া ঋণ:</span> <b>{bn(totals.loan)} ৳</b></div>
+              </div>
+            </div>
+
+            {missing.length > 0 && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+                <div className="flex items-center gap-2 text-destructive mb-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span className="text-sm font-bold">অসম্পূর্ণ ডাটা এন্ট্রি</span>
+                </div>
+                <div className="max-h-40 overflow-y-auto space-y-1">
+                  {missing.slice(0, 10).map(m => (
+                    <div key={m.id} className="text-xs text-muted-foreground">• {m.member_no} — {m.full_name}</div>
+                  ))}
+                  {missing.length > 10 && <div className="text-xs text-muted-foreground">... এবং আরও {bn(missing.length - 10)} জন</div>}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
+                <b>সতর্কবার্তা:</b> চূড়ান্ত অনুমোদনের আগে Historical Entry মূল হিসাবের উপর কোনো প্রভাব ফেলবে না। 
+                অনুমোদনের পর এই হিসাবগুলো ERP-এর প্রারম্ভিক স্থিতি (Opening State) হিসেবে কার্যকর হবে।
+              </div>
+
+              <Button 
+                disabled={!active || missing.length > 0 || busy || !isAdmin} 
+                className="w-full sm:w-auto h-12 text-base font-bold"
+                onClick={handleActivate}
+              >
+                {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <ShieldAlert className="mr-2 h-5 w-5" />}
+                চূড়ান্ত অনুমোদন ও হিসাব সক্রিয় করুন
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
