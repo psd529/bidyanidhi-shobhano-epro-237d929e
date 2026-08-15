@@ -150,13 +150,15 @@ function SavingsPage() {
 
   const loadAll = async () => {
     setLoading(true);
-    const [a, m] = await Promise.all([
+    const [a, m, o] = await Promise.all([
       supabase.from("savings_accounts").select("*, member:members(id, member_no, full_name)").order("created_at", { ascending: false }),
       supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+      supabase.from("member_opening_balances").select("*").eq("status", "active"),
     ]);
     if (a.error) toast.error(a.error.message);
     else setAccounts((a.data ?? []) as Account[]);
     if (m.data) setMembers(m.data);
+    if (o.data) setOpeningBalances(o.data);
     setLoading(false);
   };
 
