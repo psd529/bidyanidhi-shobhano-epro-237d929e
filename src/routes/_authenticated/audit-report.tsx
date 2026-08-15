@@ -121,7 +121,7 @@ function AuditReportPage() {
           const paid = Number(row.paid_amount);
           const principalPaid = paid * (principalDue / totalDue);
           return s + Math.max(0, principalDue - principalPaid);
-        }, 0);
+        }, 0) + openingLoanReceivable;
 
       // বহিঃঋণ দায় = সক্রিয় ঋণের মূল − ইতিমধ্যে পরিশোধিত মূল (আগে পরিশোধ বাদ পড়ত)
       const activeExtIds = new Set((extL.data ?? []).filter((r) => r.status === "active").map((r: any) => r.id));
