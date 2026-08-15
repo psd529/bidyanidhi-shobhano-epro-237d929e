@@ -54,10 +54,11 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
     let alive = true;
     (async () => {
       setLoading(true);
-      const [sa, ln, inc] = await Promise.all([
+      const [sa, ln, inc, op] = await Promise.all([
         supabase.from("savings_accounts").select("id, account_no, product_type, balance, principal, maturity_date, monthly_installment").eq("member_id", memberId),
         supabase.from("loans").select("id, loan_no, principal, status, disburse_date, installment_amount, loan_sequence, total_installments").eq("member_id", memberId).order("loan_sequence"),
         supabase.from("income_entries").select("id, income_type, amount, entry_date, remarks").eq("member_id", memberId).order("entry_date", { ascending: false }),
+        supabase.from("member_opening_balances").select("*").eq("member_id", memberId).eq("status", "active").maybeSingle(),
       ]);
       if (!alive) return;
       const accs = (sa.data ?? []) as SavingsAcc[];
