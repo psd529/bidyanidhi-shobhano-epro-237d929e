@@ -1,97 +1,44 @@
-## পরিবর্তনের সারাংশ
+# Plan: Historical Entry Draft/Activate Implementation
 
-আপনার ৪টি দাবি অনুযায়ী পুরো হিসাব লজিক পুনর্বিন্যাস।
+Implementing a robust Draft/Activate workflow for Historical Entry in Bidyanidhi ERP, ensuring no impact on live accounting until final approval.
 
----
+## User Review Required
 
-### ১) সঞ্চয় সুদ = সমিতির খরচ (Owner Loss)
+> [!IMPORTANT]
+> - Historical Entry will now remain in "Draft" (খসড়া) state and will NOT affect balances until "Activated" (সক্রিয়).
+> - Activation requires all members to have an entry or explicitly be skipped/validated.
+> - A "Cut-off Date" must be selected before starting.
 
-**বর্তমানে:** DPS/FDR/সঞ্চয়ের সুদ শুধু `savings_transactions`-এ `interest` হিসেবে বসে, ব্যালেন্স বাড়ে — কোনো খরচ এন্ট্রি হয় না।
+- **Terminology Check**: Using "খসড়া" for Draft and "সক্রিয় করুন" for Activate.
+- **Workflow**: 1. Set Cut-off Date -> 2. Enter Member Data (Draft) -> 3. Validate -> 4. Final Activation.
 
-**নতুন:** সঞ্চয় পেজে "সুদ প্রদান" বাটন — এক ক্লিকে দুটো এন্ট্রি একসাথে:
-- সদস্যের savings account-এ `interest` credit (ব্যালেন্স বাড়ে)
-- `expense_entries`-এ `savings_interest` টাইপে সমপরিমাণ খরচ (সমিতির লস)
+## Technical Details
 
-Closing/Dashboard/Income-Expense রিপোর্টে "সঞ্চয় সুদ প্রদান" আলাদা লাইনে খরচ হিসেবে দেখাবে।
+### 1. Database Schema Updates
+- **`app_settings`**:
+    - Add `historical_cut_off_date` (DATE)
+    - Add `historical_mode_status` (ENUM: 'idle', 'in_progress', 'activated')
+- **`member_opening_balances`**:
+    - Add `status` (ENUM: 'draft', 'ready', 'activated')
+    - Ensure `is_historical` defaults to true for these records.
 
----
+### 2. Logic Changes
+- **`src/lib/historical-mode.ts`**:
+    - Update `guardWrite` to check `app_settings.historical_mode_status`.
+    - Block balance updates if status is not 'activated'.
+- **`src/routes/_authenticated/historical.tsx`**:
+    - New UI for "Cut-off Date" selection.
+    - Updated "Opening Balance" tab to show Draft status.
+    - New "Activation" tab with summary and validation.
+- **`src/lib/opening-materialize.ts`**:
+    - This will be the place where the "Activation" RPC/Logic resides.
+    - When activating, it will set the status of all draft records to 'activated'.
 
-### ২) সঞ্চয়ের সব কিছু এক জায়গায় (সঞ্চয় ব্যবস্থাপনা পেজে)
+### 3. Validation Logic
+- Check for duplicate member entries.
+- Identify members without any historical entry (mandatory check).
+- Verify loan consistency (total payable vs principal + profit).
 
-সঞ্চয় পেজে ৩টি ট্যাব — **অ্যাকাউন্ট / জমা-উত্তোলন / সুদ প্রদান**।
-
-দৈনিক আদায় থেকে সরে যাবে:
-- ❌ "সঞ্চয় জমা" ইনপুট
-- ❌ "অগ্রিম সঞ্চয়" ইনপুট  
-
-দৈনিক আদায় শুধু **ঋণ কিস্তি + বিলম্ব ফি** এর জন্য থাকবে।
-
----
-
-### ৩) ভর্তি ফি — সদস্য এন্ট্রিতে অটো
-
-সদস্য যুক্ত করার ডায়ালগে নতুন ফিল্ড: **ভর্তি ফি (৳)** (ডিফল্ট ০)।
-
-সদস্য সেভ হওয়ার সাথে সাথে যদি ফি > 0 হয়:
-- `income_entries`-এ `admission_fee` টাইপে অটো এন্ট্রি (join_date তারিখে, সদস্যের সাথে লিঙ্কড)
-
-দৈনিক আদায় থেকে ❌ ভর্তি ফি ইনপুট সরে যাবে।
-
----
-
-### ৪) অগ্রিম কিস্তি — ঋণ ব্যবস্থাপনায়
-
-ঋণ ডিটেইল ডায়ালগে (কিস্তি তালিকার উপরে) নতুন সেকশন:
-- **"অগ্রিম কিস্তি জমা"** — পরিমাণ + তারিখ + সংরক্ষণ বাটন
-- জমা দিলে পরবর্তী unpaid কিস্তিগুলো ক্রমান্বয়ে ভরাট হবে (fully paid হলে loan_profit auto-post)
-
-দৈনিক আদায় থেকে ❌ অগ্রিম কিস্তি ইনপুট সরে যাবে।
-
-দৈনিক আদায়ের চূড়ান্ত রূপ = **সদস্য বাছাই → কিস্তি + বিলম্ব ফি → সংরক্ষণ**
-
----
-
-### ৫) হিসাব লজিক (Closing / Dashboard / Income-Expense)
-
-**নগদ আদায় (Cash In):**
-```
-= সঞ্চয় জমা (deposit) 
-+ কিস্তি আদায় (principal+profit) 
-+ বীমা আয় (ঋণ বিতরণ সময়)
-+ ভর্তি ফি (সদস্য নিবন্ধন সময়)
-+ বিলম্ব ফি (দৈনিক আদায়)
-+ অন্যান্য আয়
-```
-
-**নগদ ব্যয় (Cash Out):**
-```
-= সঞ্চয় উত্তোলন 
-+ ঋণ বিতরণ
-+ সঞ্চয় সুদ প্রদান  ← নতুন
-+ পরিচালনা খরচ
-+ অন্যান্য খরচ
-```
-
-**নিট লাভ:**
-```
-= ঋণের লাভ + বীমা আয় + ভর্তি/বিলম্ব ফি + অন্যান্য আয়
-− সঞ্চয় সুদ − পরিচালনা খরচ − অন্যান্য খরচ
-```
-
-সব তিনটি পেজে (closing, dashboard, income-expense) এই একই সূত্র।
-
----
-
-### ফাইল পরিবর্তন
-
-- `src/routes/_authenticated/savings.tsx` — "সুদ প্রদান" ট্যাব + বাটন (interest txn + expense entry একসাথে)
-- `src/routes/_authenticated/loans.tsx` — Loan Detail-এ "অগ্রিম কিস্তি" ব্লক
-- `src/routes/_authenticated/members.tsx` — "ভর্তি ফি" ফিল্ড + অটো income entry
-- `src/routes/_authenticated/daily-collection.tsx` — শুধু কিস্তি + বিলম্ব ফি বাকি রাখব
-- `src/routes/_authenticated/closing.tsx`, `dashboard.tsx`, `income-expense.tsx` — সঞ্চয় সুদ খরচ অন্তর্ভুক্ত
-
-কোনো schema change নেই — বিদ্যমান `expense_entries` / `income_entries` টেবিল ব্যবহার করব (expense_type = "savings_interest" স্ট্রিং হিসেবে)।
-
----
-
-**নিশ্চিত করুন — এভাবেই এগোবো?**
+### 4. Security
+- Use existing `isAdmin` check for activation actions.
+- Audit logging for Activation event.
