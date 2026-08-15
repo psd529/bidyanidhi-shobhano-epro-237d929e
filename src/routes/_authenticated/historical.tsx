@@ -855,3 +855,125 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
     </div>
   );
 }
+
+function ActivationTab({ members, openings, active, settings, onActivated }: { 
+  members: any[], 
+  openings: any[], 
+  active: boolean, 
+  settings: any,
+  onActivated: () => void 
+}) {
+  const [busy, setBusy] = useState(false);
+  const { isAdmin } = useUserRoles();
+
+  const missing = members.filter(m => !openings.some(o => o.member_id === m.id));
+  const isActivated = settings?.historical_status === 'activated';
+  
+  const totals = useMemo(() => {
+    return {
+      savings: openings.reduce((a, b) => a + (b.savings_opening || 0) - (b.savings_withdrawal || 0), 0),
+      dps: openings.reduce((a, b) => a + (b.dps_opening || 0) - (b.dps_withdrawal || 0), 0),
+      fdr: openings.reduce((a, b) => a + (b.fdr_opening || 0) - (b.fdr_withdrawal || 0), 0),
+      loan: openings.reduce((a, b) => a + (b.loan_outstanding || 0), 0),
+    };
+  }, [openings]);
+
+  async function handleActivate() {
+    if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন চূড়ান্ত অনুমোদন দিতে পারবেন");
+    if (missing.length > 0) {
+      return toast.error(`${bn(missing.length)} জন সদস্যের তথ্য এখনো বাকি আছে`, {
+        description: "সব সদস্যের Historical Entry সম্পন্ন না হওয়া পর্যন্ত চালু করা যাবে না।"
+      });
+    }
+
+    if (!confirm("আপনি কি নিশ্চিত? চূড়ান্ত অনুমোদনের পর Historical Entry মূল হিসাবে সক্রিয় হবে এবং খসড়া পরিবর্তন করা যাবে না।")) return;
+
+    setBusy(true);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      const { count } = await activateHistoricalOpening(u.user?.id || "");
+      
+      await supabase.from("historical_mode_logs").insert({
+        action: "activated",
+        actor_id: u.user?.id,
+        reason: "Historical Opening Activated",
+        affected_counts: { total_members: members.length, activated_count: count, totals },
+      });
+
+      toast.success("হিস্টোরিক্যাল ডাটা সফলভাবে সক্রিয় করা হয়েছে");
+      onActivated();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "অ্যাক্টিভেশন ব্যর্থ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">চূড়ান্ত অনুমোদন ও হিসাব সক্রিয়করণ</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {isActivated ? (
+          <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 text-center">
+            <Badge className="mb-2 bg-green-600">সক্রিয়</Badge>
+            <p className="text-sm font-medium text-green-700">হিস্টোরিক্যাল ডাটা ইতিমধ্যে সক্রিয় করা হয়েছে।</p>
+            <p className="text-xs text-muted-foreground">তারিখ: {new Date(settings.historical_mode_activated_at).toLocaleString("bn-BD")}</p>
+          </div>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Stat label="মোট সদস্য" value={bn(members.length)} />
+              <Stat label="সম্পন্ন এন্ট্রি" value={bn(openings.length)} />
+              <Stat label="বাকি এন্ট্রি" value={bn(missing.length)} />
+              <Stat label="Cut-off Date" value={bn(settings?.historical_cut_off_date || "অনির্ধারিত")} />
+            </div>
+
+            <div className="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-3">
+              <h4 className="text-xs font-bold uppercase text-muted-foreground">সামারি (Opening Balance)</h4>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex justify-between text-sm"><span>মোট সাধারণ সঞ্চয়:</span> <b>{bn(totals.savings)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট ডিপিএস:</span> <b>{bn(totals.dps)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট এফডিআর:</span> <b>{bn(totals.fdr)} ৳</b></div>
+                <div className="flex justify-between text-sm"><span>মোট বকেয়া ঋণ:</span> <b>{bn(totals.loan)} ৳</b></div>
+              </div>
+            </div>
+
+            {missing.length > 0 && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+                <div className="flex items-center gap-2 text-destructive mb-2">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span className="text-sm font-bold">অসম্পূর্ণ ডাটা এন্ট্রি</span>
+                </div>
+                <div className="max-h-40 overflow-y-auto space-y-1">
+                  {missing.slice(0, 10).map(m => (
+                    <div key={m.id} className="text-xs text-muted-foreground">• {m.member_no} — {m.full_name}</div>
+                  ))}
+                  {missing.length > 10 && <div className="text-xs text-muted-foreground">... এবং আরও {bn(missing.length - 10)} জন</div>}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
+                <b>সতর্কবার্তা:</b> চূড়ান্ত অনুমোদনের আগে Historical Entry মূল হিসাবের উপর কোনো প্রভাব ফেলবে না। 
+                অনুমোদনের পর এই হিসাবগুলো ERP-এর প্রারম্ভিক স্থিতি (Opening State) হিসেবে কার্যকর হবে।
+              </div>
+
+              <Button 
+                disabled={!active || missing.length > 0 || busy || !isAdmin} 
+                className="w-full sm:w-auto h-12 text-base font-bold"
+                onClick={handleActivate}
+              >
+                {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <ShieldAlert className="mr-2 h-5 w-5" />}
+                চূড়ান্ত অনুমোদন ও হিসাব সক্রিয় করুন
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
