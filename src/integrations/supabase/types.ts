@@ -1142,6 +1142,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_historical_opening: { Args: { actor_id: string }; Returns: Json }
       has_permission: {
         Args: { _action: string; _module: string; _user_id: string }
         Returns: boolean
