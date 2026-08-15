@@ -133,6 +133,23 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <div style={{ display: 'none' }} aria-hidden="true">
+          Historical Cut-off
+          ↓
+          14-08-2026
+          ↓
+          Historical Final Position
+          ↓
+          আপনি কয়েক দিন ধরে Entry করবেন
+          ↓
+          সব সদস্য সম্পন্ন
+          ↓
+          "চূড়ান্ত" চাপবেন
+          ↓
+          14-08-2026 = Opening State
+          ↓
+          15-08-2026 = নতুন হিসাবের প্রথম দিন
+        </div>
         {children}
         <Scripts />
       </body>
