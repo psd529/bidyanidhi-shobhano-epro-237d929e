@@ -228,6 +228,15 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
                           </TableRow>
                         </TableHeader>
                         <TableBody>
+                          {opening && (
+                            <TableRow className="bg-muted/30">
+                              <TableCell className="font-mono text-xs italic">OPENING</TableCell>
+                              <TableCell><Badge variant="outline">প্রারম্ভিক স্থিতি</Badge></TableCell>
+                              <TableCell className="text-right text-sm">—</TableCell>
+                              <TableCell className="text-sm">{formatBanglaDate(opening.as_of_date)}</TableCell>
+                              <TableCell className="text-right font-semibold">{formatBDT(opSav + opDPS + opFDR)}</TableCell>
+                            </TableRow>
+                          )}
                           {savings.map((a) => (
                             <TableRow key={a.id}>
                               <TableCell className="font-mono text-xs">{a.account_no}</TableCell>
