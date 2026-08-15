@@ -106,10 +106,10 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
   const totalSavings = sumBal(savings) + opSav + opDPS + opFDR;
 
   // ---- Loan analytics ----
-  const totalLoanPrincipal = loans.reduce((s, l) => s + Number(l.principal), 0);
+  const totalLoanPrincipal = loans.reduce((s, l) => s + Number(l.principal), 0) + opLoan;
   const totalPayable = insts.reduce((s, i) => s + Number(i.total_due), 0);
   const totalPaid = insts.reduce((s, i) => s + Number(i.paid_amount ?? 0), 0);
-  const dueRemaining = Math.max(0, totalPayable - totalPaid);
+  const dueRemaining = Math.max(0, totalPayable - totalPaid) + opLoan;
   const paidInst = insts.filter((i) => i.is_paid).length;
   const t = today();
   const overdue = insts.filter((i) => !i.is_paid && i.due_date < t);
