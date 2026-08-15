@@ -99,10 +99,16 @@ function AuditReportPage() {
       const totalExpense = Object.values(expenseByType).reduce((a, b) => a + b, 0);
       const netSurplus = totalIncome - totalExpense;
 
+      const activeOpenings = openings.data ?? [];
+      const openingSavings = activeOpenings.reduce((sum, row) => sum + Number(row.savings_opening ?? 0) - Number(row.savings_withdrawal ?? 0), 0);
+      const openingDPS = activeOpenings.reduce((sum, row) => sum + Number(row.dps_opening ?? 0) - Number(row.dps_withdrawal ?? 0), 0);
+      const openingFDR = activeOpenings.reduce((sum, row) => sum + Number(row.fdr_opening ?? 0) - Number(row.fdr_withdrawal ?? 0), 0);
+      const openingLoanReceivable = activeOpenings.reduce((sum, row) => sum + Number(row.loan_outstanding ?? 0), 0);
+
       const savActive = (sav.data ?? []).filter((r) => r.is_active);
-      const memberSavingsBalance = savActive.filter((r) => (r.product_type ?? "savings") === "savings").reduce((s, r) => s + Number(r.balance), 0);
-      const memberDPSBalance = savActive.filter((r) => r.product_type === "dps").reduce((s, r) => s + Number(r.balance), 0);
-      const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0);
+      const memberSavingsBalance = savActive.filter((r) => (r.product_type ?? "savings") === "savings").reduce((s, r) => s + Number(r.balance), 0) + openingSavings;
+      const memberDPSBalance = savActive.filter((r) => r.product_type === "dps").reduce((s, r) => s + Number(r.balance), 0) + openingDPS;
+      const memberFDRBalance = savActive.filter((r) => r.product_type === "fdr").reduce((s, r) => s + Number(r.balance), 0) + openingFDR;
 
       const activeLoans = (loansAll.data ?? []).filter((r) => r.status === "active");
       const activeLoanIds = new Set(activeLoans.map((r) => r.id));
