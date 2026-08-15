@@ -507,7 +507,7 @@ function OpeningBalanceForm({
       const { data: sessionData } = await supabase.auth.getSession();
       const payload = {
         member_id: f.member_id,
-        as_of_date: f.as_of_date,
+        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
         savings_opening: n(f.savings_opening),
         dps_opening: n(f.dps_opening),
         fdr_opening: n(f.fdr_opening),
@@ -520,6 +520,7 @@ function OpeningBalanceForm({
         loan_principal_opening: n(f.loan_principal_opening),
         loan_profit_total: n(f.loan_profit_total),
         loan_total_payable: derivedPayable,
+        status: 'draft',
         loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
         loan_interest_opening: n(f.loan_interest_opening),
         loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
