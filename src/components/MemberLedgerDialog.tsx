@@ -47,6 +47,7 @@ export function MemberLedgerDialog({ open, onClose, memberId, memberName, member
   const [loans, setLoans] = useState<LoanRow[]>([]);
   const [insts, setInsts] = useState<LoanInst[]>([]);
   const [incomes, setIncomes] = useState<IncomeRow[]>([]);
+  const [opening, setOpening] = useState<any>(null);
 
   useEffect(() => {
     if (!open || !memberId) return;
