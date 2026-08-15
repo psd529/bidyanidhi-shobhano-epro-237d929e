@@ -366,8 +366,8 @@ const INSTALLMENT_TYPES: { v: string; l: string }[] = [
 ];
 
 function OpeningBalanceForm({
-  members, openings, onSaved,
-}: { members: M[]; openings: OB[]; onSaved: () => void }) {
+  members, openings, settings, onSaved,
+}: { members: M[]; openings: OB[]; settings: any; onSaved: () => void }) {
   const [f, setF] = useState(emptyForm());
   const [editId, setEditId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
