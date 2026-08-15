@@ -17,9 +17,11 @@ export type Database = {
       app_settings: {
         Row: {
           created_at: string
+          historical_cut_off_date: string | null
           historical_mode: boolean
           historical_mode_activated_at: string | null
           historical_mode_activated_by: string | null
+          historical_status: string | null
           id: string
           notes: string | null
           opening_cash_in_hand: number
@@ -27,9 +29,11 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          historical_cut_off_date?: string | null
           historical_mode?: boolean
           historical_mode_activated_at?: string | null
           historical_mode_activated_by?: string | null
+          historical_status?: string | null
           id?: string
           notes?: string | null
           opening_cash_in_hand?: number
@@ -37,9 +41,11 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          historical_cut_off_date?: string | null
           historical_mode?: boolean
           historical_mode_activated_at?: string | null
           historical_mode_activated_by?: string | null
+          historical_status?: string | null
           id?: string
           notes?: string | null
           opening_cash_in_hand?: number
@@ -720,6 +726,7 @@ export type Database = {
           note: string | null
           savings_opening: number
           savings_withdrawal: number
+          status: string | null
           total_installments: number
           updated_at: string
           withdrawal_total: number
@@ -750,6 +757,7 @@ export type Database = {
           note?: string | null
           savings_opening?: number
           savings_withdrawal?: number
+          status?: string | null
           total_installments?: number
           updated_at?: string
           withdrawal_total?: number
@@ -780,6 +788,7 @@ export type Database = {
           note?: string | null
           savings_opening?: number
           savings_withdrawal?: number
+          status?: string | null
           total_installments?: number
           updated_at?: string
           withdrawal_total?: number
