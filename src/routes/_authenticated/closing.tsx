@@ -53,15 +53,17 @@ function ClosingPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [openForm, setOpenForm] = useState(false);
+  const [settings, setSettings] = useState<any>(null);
 
   const load = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("closing_periods")
-      .select("*")
-      .order("period_start", { ascending: false });
-    if (error) toast.error(error.message);
-    setRows((data ?? []) as Row[]);
+    const [periods, settingsRes] = await Promise.all([
+      supabase.from("closing_periods").select("*").order("period_start", { ascending: false }),
+      supabase.from("app_settings").select("*").eq("id", "global").maybeSingle()
+    ]);
+    if (periods.error) toast.error(periods.error.message);
+    setRows((periods.data ?? []) as Row[]);
+    setSettings(settingsRes.data);
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
