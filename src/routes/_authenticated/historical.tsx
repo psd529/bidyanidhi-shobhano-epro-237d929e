@@ -166,6 +166,7 @@ function HistoricalPage() {
         <TabsList className="mb-4 flex-wrap">
           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
+          <TabsTrigger value="activation">চূড়ান্ত অনুমোদন</TabsTrigger>
           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
         </TabsList>
 
