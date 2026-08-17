@@ -53,15 +53,34 @@ async function loadIdentity() {
   if (identityCache) return identityCache;
   if (!identityPromise) {
     identityPromise = (async () => {
-      const { data: userRes } = await supabase.auth.getUser();
-      if (!userRes.user) return { profile: null, roles: [] as Role[] };
-      const [p, r] = await Promise.all([
-        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
-      ]);
-      const result = { profile: p.data as Profile | null, roles: (r.data ?? []).map((x) => x.role as Role) };
-      identityCache = result;
-      return result;
+      try {
+        const { data: userRes, error: userError } = await supabase.auth.getUser();
+        if (userError || !userRes.user) return { profile: null, roles: [] as Role[] };
+        
+        // Use a timeout to prevent permanent hanging if the database query deadlocks
+        const timeout = new Promise<{ profile: null; roles: Role[] }>((_, reject) => 
+          setTimeout(() => reject(new Error("Identity timeout")), 8000)
+        );
+
+        const dataFetch = Promise.all([
+          supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
+          supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
+        ]);
+
+        const [p, r] = await (Promise.race([dataFetch, timeout]) as Promise<[any, any]>);
+        
+        const result = { 
+          profile: (p.data as Profile | null) || null, 
+          roles: (r.data ?? []).map((x: any) => x.role as Role) 
+        };
+        identityCache = result;
+        return result;
+      } catch (err) {
+        console.error("[AppShell] Failed to load identity:", err);
+        // Don't poison the promise forever; allow retry on next mount
+        identityPromise = null; 
+        return { profile: null, roles: [] as Role[] };
+      }
     })();
   }
   return identityPromise;
