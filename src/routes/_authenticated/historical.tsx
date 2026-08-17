@@ -125,7 +125,7 @@ function HistoricalPage() {
       const { data: rpcResult, error: rpcError } = await supabase.rpc("set_historical_mode", {
         p_enabled: next,
         p_actor_id: uid,
-        p_cut_off_date: next ? cutOffDate : undefined,
+        p_cut_off_date: (next ? cutOffDate : null) as any,
         p_notes: reason.trim()
       });
 
