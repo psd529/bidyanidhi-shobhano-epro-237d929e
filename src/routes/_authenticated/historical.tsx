@@ -536,7 +536,7 @@ function OpeningBalanceForm({
       };
       const { error } = editId
         ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
-        : await supabase.from("member_opening_balances").upsert(payload, {
+        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
             onConflict: "member_id",
           });
       if (error) throw error;
