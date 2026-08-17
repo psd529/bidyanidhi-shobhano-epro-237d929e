@@ -503,7 +503,6 @@ function OpeningBalanceForm({
 
     setBusy(true);
     try {
-      // getSession reads from local session cache
       const { data: sessionData } = await supabase.auth.getSession();
       const actorId = sessionData.session?.user.id;
 
@@ -512,36 +511,48 @@ function OpeningBalanceForm({
         return;
       }
 
-      // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
-      // and ensure atomic, isolated draft saves during historical mode.
-      const { data: result, error } = await supabase.rpc("save_member_opening", {
-        p_member_id: f.member_id,
-        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
-        p_savings_opening: n(f.savings_opening),
-        p_loan_principal_opening: n(f.loan_principal_opening),
-        p_loan_profit_total: n(f.loan_profit_total),
-        p_installment_amount: n(f.installment_amount),
-        p_installment_type: f.installment_type,
-        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
-        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
-        p_loan_interest_opening: n(f.loan_interest_opening),
-        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
-        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-        p_dps_opening: n(f.dps_opening),
-        p_fdr_opening: n(f.fdr_opening),
-        p_savings_withdrawal: n(f.savings_withdrawal),
-        p_dps_withdrawal: n(f.dps_withdrawal),
-        p_fdr_withdrawal: n(f.fdr_withdrawal),
-        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-        p_fdr_profit_amount: n(f.fdr_profit_amount),
-        p_note: (f.note || null) as any,
+      const payload = {
+        member_id: f.member_id,
+        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+        savings_opening: n(f.savings_opening),
+        loan_principal_opening: n(f.loan_principal_opening),
+        loan_profit_total: n(f.loan_profit_total),
+        installment_amount: n(f.installment_amount),
+        installment_type: f.installment_type,
+        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+        loan_interest_opening: n(f.loan_interest_opening),
+        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+        dps_opening: n(f.dps_opening),
+        fdr_opening: n(f.fdr_opening),
+        savings_withdrawal: n(f.savings_withdrawal),
+        dps_withdrawal: n(f.dps_withdrawal),
+        fdr_withdrawal: n(f.fdr_withdrawal),
+        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+        fdr_profit_amount: n(f.fdr_profit_amount),
+        note: f.note || null,
+        is_historical: true,
+      };
+
+      // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
+      // has not yet been registered in the production schema cache (PGRST202).
+      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", {
+        ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
         p_actor_id: actorId,
       });
 
-      if (error) throw error;
-      if (result && !(result as any).success) {
-        throw new Error((result as any).message || "সংরক্ষণ ব্যর্থ");
+      if (rpcError && rpcError.code === "PGRST202") {
+        console.warn("RPC not found, falling back to direct UPSERT");
+        const { error: upsertError } = await supabase
+          .from("member_opening_balances")
+          .upsert({ ...payload, created_by: actorId }, { onConflict: "member_id" });
+        if (upsertError) throw upsertError;
+      } else if (rpcError) {
+        throw rpcError;
+      } else if (rpcResult && !(rpcResult as any).success) {
+        throw new Error((rpcResult as any).message || "সংরক্ষণ ব্যর্থ");
       }
 
       toast.success(
@@ -553,11 +564,8 @@ function OpeningBalanceForm({
       onSaved();
     } catch (e: any) {
       console.error("Opening balance save error:", e);
-      // Detailed error reporting to help the user identify the issue
       const msg = e?.message || e?.details || e?.hint || "অজানা ত্রুটি";
-      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, {
-        duration: 5000,
-      });
+      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, { duration: 5000 });
     } finally {
       setBusy(false);
     }
