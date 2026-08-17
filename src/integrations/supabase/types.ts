@@ -1143,15 +1143,6 @@ export type Database = {
     }
     Functions: {
       activate_historical_opening: { Args: { actor_id: string }; Returns: Json }
-      admin_set_historical_mode: {
-        Args: {
-          p_active: boolean
-          p_actor_id: string
-          p_cut_off_date?: string
-          p_notes?: string
-        }
-        Returns: Json
-      }
       has_permission: {
         Args: { _action: string; _module: string; _user_id: string }
         Returns: boolean
@@ -1197,20 +1188,12 @@ export type Database = {
             Args: {
               p_active: boolean
               p_actor_id: string
-              p_cut_off_date?: string
-              p_notes?: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_active: boolean
-              p_actor_id: string
               p_cut_off_date: string
               p_notes: string
             }
             Returns: Json
           }
+        | { Args: { p_data: Json }; Returns: Json }
     }
     Enums: {
       account_type: "asset" | "liability" | "equity" | "income" | "expense"
