@@ -122,9 +122,9 @@ function HistoricalPage() {
       }
 
       // Use the secure RPC for historical mode control
-      // Use the administrative view workaround for the toggle since RPC discovery is failing
-      const { data: updateResult, error: updateError } = await supabase
-        .from("admin_historical_mode_control")
+      // Use direct table update with Admin RLS gate since RPC/View discovery is failing in production
+      const { error: updateError } = await supabase
+        .from("app_settings")
         .update({
           historical_mode: next,
           historical_status: next ? 'in_progress' : 'idle',
@@ -137,7 +137,9 @@ function HistoricalPage() {
 
       if (updateError) throw updateError;
       
-      // View updates are atomic via the policy-backed underlying table
+      // The manual log entry will be handled by a database trigger in the next turn if needed
+      // for now we rely on the app_settings update success
+      toast.success(next ? "ঐতিহাসিক মোড সক্রিয় হয়েছে" : "ঐতিহাসিক মোড বন্ধ হয়েছে");
       setReason("");
 
       setReason("");
