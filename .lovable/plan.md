@@ -1,29 +1,42 @@
-# Backend Identity Recovery Plan
+# MASTER PROMPT — BIDYANIDHI ERP PRODUCTION BACKEND RECOVERY & LOVABLE ALIGNMENT
 
-Identify and resolve the mismatch between the Lovable development environment and the production Supabase backend (`wzutpyezwhxfryeuhjff`).
+This is a **READ-ONLY AUDIT & ALIGNMENT** plan. The goal is to align the Lovable environment with the real production backend (`wzutpyezwhxfryeuhjff`) and preserve all existing data.
 
-## Audit Findings
-- **Production Project (Real)**: `wzutpyezwhxfryeuhjff` (per user instruction)
-- **Current Lovable Project**: `zzdjyjgshuojaivpalfa` (URL: `https://zzdjyjgshuojaivpalfa.supabase.co`)
-- **Git History**: Project changed from `baycmrslhoxuzyizifcz` to `zzdjyjgshuojaivpalfa` on July 19, 2026. No record of `wzutpyezwhxfryeuhjff` in current source code or environment files.
-- **Data Status**: `zzdjyjgshuojaivpalfa` contains 1 member and 0 transactions/roles.
-- **RPC Status**: `save_member_opening` (22 params) and `activate_historical_opening` exist in `zzdjyjgshuojaivpalfa`.
+## Phase 1: Identity & Environment Audit
+- **Goal**: Confirm current configuration and historical shifts.
+- **Actions**:
+    - Inspect `.env`, `supabase/config.toml`, and `src/integrations/supabase/client.ts`.
+    - Audit Git history for references to `wzutpyezwhxfryeuhjff`, `zzdjyjgshuojaivpalfa`, and `baycmrslhoxuzyizifcz`.
+    - Identify Lovable-managed overrides (bindings).
 
-## Phase 1: Environment Alignment
-- Update `.env` and `supabase/config.toml` to reference `wzutpyezwhxfryeuhjff`.
-- Verify if Lovable Cloud managed binding is overriding these values.
-- RESTORE the production backend connection.
+## Phase 2: Production Backend Audit (`wzutpyezwhxfryeuhjff`)
+- **Goal**: Verify state of the real production database.
+- **Actions**:
+    - Check row counts for `members`, `vouchers`, `user_roles`, `app_settings`.
+    - Inspect schema for `member_opening_balances` (status, is_historical).
+    - Audit RPC signatures: `save_member_opening`, `activate_historical_opening`.
+    - Check `app_role` enum values in production.
 
-## Phase 2: Data Preservation & Verification
-- Once connected to `wzutpyezwhxfryeuhjff`, verify existence of real production data (members, vouchers, roles).
-- DO NOT run any migrations or modify any database objects until data presence is confirmed.
+## Phase 3: Alignment & Recovery
+- **Goal**: Reconnect Lovable Source to the correct production backend.
+- **Actions**:
+    - Update Lovable environment variables to point to `wzutpyezwhxfryeuhjff`.
+    - **Constraint**: DO NOT modify Vercel production environment.
+    - **Constraint**: DO NOT touch `src/routes/__root.tsx`.
+    - **Constraint**: DO NOT modify accounting/ledger logic or create test data.
 
-## Phase 3: RPC/Migration Porting (If Required)
-- Determine if the `Historical Entry` RPCs/migrations created in the temporary project need to be applied to the real production backend.
-- Report any missing logic before applying.
+## Phase 4: Final Verification
+- **Goal**: Confirm visibility of real data in Lovable Preview.
+- **Success Criteria**:
+    - Real production members visible in Historical Entry.
+    - Real roles recognized.
+    - No changes to existing ERP transaction behavior.
+    - Real browser save test results in `PASS` or `PENDING`.
 
-## Constraints
-- NO modifications to `__root.tsx`.
-- NO creation of test data or synthetic records.
-- NO changes to accounting or ledger logic.
-- NO changes to Vercel production environment (preserve existing connection).
+---
+
+## Status Report (Audit Phase)
+- **Production ID**: `wzutpyezwhxfryeuhjff` (Awaiting alignment)
+- **Vercel Backend**: Presumed `wzutpyezwhxfryeuhjff` (Source of truth)
+- **Current Lovable ID**: `zzdjyjgshuojaivpalfa` (Misaligned)
+- **Data Preservation**: ALL production data must remain untouched.
