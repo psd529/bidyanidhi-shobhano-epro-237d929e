@@ -1185,10 +1185,10 @@ export type Database = {
       }
       set_historical_mode: {
         Args: {
-          p_actor_id: string
-          p_cut_off_date?: string
-          p_enabled: boolean
-          p_notes?: string
+          actor_id: string
+          cut_off_date?: string
+          enabled: boolean
+          notes?: string
         }
         Returns: Json
       }
