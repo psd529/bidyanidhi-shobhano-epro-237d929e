@@ -1187,7 +1187,7 @@ export type Database = {
         Args: {
           actor_id: string
           cut_off_date?: string
-          enabled: boolean
+          enabled?: boolean
           notes?: string
         }
         Returns: Json
