@@ -532,7 +532,7 @@ function OpeningBalanceForm({
         p_fdr_withdrawal: n(f.fdr_withdrawal),
         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
         p_fdr_profit_amount: n(f.fdr_profit_amount),
-        p_note: f.note || null,
+        p_note: f.note || undefined,
         p_actor_id: actorId,
       };
 
