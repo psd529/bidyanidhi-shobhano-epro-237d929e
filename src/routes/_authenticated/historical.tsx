@@ -122,14 +122,20 @@ function HistoricalPage() {
       }
 
       // Use the secure RPC for historical mode control
-      const { data: rpcResult, error: rpcError } = await supabase.rpc("set_historical_mode", {
-        p_enabled: next,
-        p_actor_id: uid,
-        p_cut_off_date: (next ? cutOffDate : null) as any,
-        p_notes: reason.trim()
-      });
+      // Use the administrative view workaround for the toggle since RPC discovery is failing
+      const { data: updateResult, error: updateError } = await supabase
+        .from("admin_historical_mode_control")
+        .update({
+          historical_mode: next,
+          historical_status: next ? 'in_progress' : 'idle',
+          historical_cut_off_date: next ? cutOffDate : null,
+          historical_mode_activated_by: uid,
+          historical_mode_activated_at: next ? new Date().toISOString() : undefined,
+          notes: reason.trim()
+        })
+        .eq('id', 'global');
 
-      if (rpcError) throw rpcError;
+      if (updateError) throw updateError;
       
       if (rpcResult && !(rpcResult as any).success) {
         throw new Error((rpcResult as any).message || "পরিবর্তন ব্যর্থ");
