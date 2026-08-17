@@ -505,6 +505,7 @@ function OpeningBalanceForm({
     try {
       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
+      const { data: sessionData } = await supabase.auth.getSession();
       const payload: any = {
         member_id: f.member_id,
         as_of_date: settings?.historical_cut_off_date || f.as_of_date,
