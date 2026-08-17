@@ -1156,7 +1156,6 @@ export type Database = {
       }
       is_date_locked: { Args: { _d: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
-      ping_historical_mode: { Args: never; Returns: Json }
       save_member_opening: {
         Args: {
           p_actor_id?: string
