@@ -503,10 +503,14 @@ function OpeningBalanceForm({
 
     setBusy(true);
     try {
-      // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
-      // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
+      // getSession reads from local session cache
       const { data: sessionData } = await supabase.auth.getSession();
-      const actorId = sessionData.session?.user.id ?? null;
+      const actorId = sessionData.session?.user.id;
+
+      if (!actorId) {
+        toast.error("সেশন পাওয়া যায়নি। দয়া করে আবার লগইন করুন।");
+        return;
+      }
 
       // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
       // and ensure atomic, isolated draft saves during historical mode.
@@ -531,8 +535,8 @@ function OpeningBalanceForm({
         p_fdr_withdrawal: n(f.fdr_withdrawal),
         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
         p_fdr_profit_amount: n(f.fdr_profit_amount),
-        p_note: f.note || undefined,
-        p_actor_id: actorId || undefined,
+        p_note: f.note || null,
+        p_actor_id: actorId,
       });
 
       if (error) throw error;
