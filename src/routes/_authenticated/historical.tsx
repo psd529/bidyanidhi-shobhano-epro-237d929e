@@ -549,9 +549,13 @@ function OpeningBalanceForm({
       setPreview(null);
       setF(emptyForm());
       onSaved();
-    } catch (e) {
+    } catch (e: any) {
       console.error("Opening balance save error:", e);
-      toast.error(`সংরক্ষণ ব্যর্থ: ${e instanceof Error ? e.message : "অজানা ত্রুটি"}`);
+      // Detailed error reporting to help the user identify the issue
+      const msg = e?.message || e?.details || e?.hint || "অজানা ত্রুটি";
+      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, {
+        duration: 5000,
+      });
     } finally {
       setBusy(false);
     }
