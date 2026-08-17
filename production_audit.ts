@@ -1,61 +1,47 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = process.env.SUPABASE_URL || "https://wzutpyezwhxfryeuhjff.supabase.co";
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-async function audit() {
-  console.log("--- PRODUCTION SOURCE-OF-TRUTH AUDIT ---");
-  console.log(`Querying Project: ${SUPABASE_URL}`);
-  
-  if (!SUPABASE_SERVICE_ROLE_KEY) {
-    console.log("CRITICAL: SUPABASE_SERVICE_ROLE_KEY is missing. Environment is NOT aligned for server-side audit.");
-    process.exit(1);
+async function run() {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    console.log("CRITICAL: Missing credentials for audit.");
+    return;
   }
-
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  
+  console.log("--- PRODUCTION IDENTITY AUDIT ---");
+  console.log("Target Project URL:", SUPABASE_URL);
 
-  // 1. Verify Pankaj Auth existence
+  // 1. Verify Auth Users (Pankaj)
   const { data: users, error: authError } = await supabase.auth.admin.listUsers();
   if (authError) {
-    console.error("Auth Audit Error:", authError.message);
+    console.log("Auth Listing Error:", authError.message);
   } else {
     const pankaj = users.users.find(u => u.email === 'pankajdasofficial529@gmail.com');
     if (pankaj) {
-      console.log(`Pankaj Auth: EXISTS (ID: ${pankaj.id})`);
-      
-      // 2. Check Role
-      const { data: roleData, error: roleError } = await supabase
-        .from('user_roles')
-        .select('*')
-        .eq('user_id', pankaj.id);
-      
-      if (roleError) {
-        console.error("Role Check Error:", roleError.message);
-      } else {
-        console.log(`Pankaj Roles: ${JSON.stringify(roleData)}`);
-      }
+      console.log(`Pankaj FOUND (UUID: ${pankaj.id})`);
+      const { data: roles } = await supabase.from('user_roles').select('*').eq('user_id', pankaj.id);
+      console.log(`Pankaj Roles: ${JSON.stringify(roles)}`);
     } else {
-      console.log("Pankaj Auth: NOT FOUND in this project.");
+      console.log("Pankaj NOT FOUND in this Auth system.");
     }
     
-    const jagath = users.users.find(u => u.email === 'jagathpriya529@gmail.com');
-    if (jagath) {
-       console.log(`Jagath Auth: EXISTS (ID: ${jagath.id})`);
+    const current = users.users.find(u => u.email === 'jagathpriya529@gmail.com');
+    if (current) {
+        console.log(`Jagath FOUND (UUID: ${current.id})`);
+        const { data: jRoles } = await supabase.from('user_roles').select('*').eq('user_id', current.id);
+        console.log(`Jagath Roles: ${JSON.stringify(jRoles)}`);
     }
   }
 
-  // 3. Verify Table Existence/Data
-  const tables = ['members', 'vouchers', 'loans', 'app_settings', 'member_opening_balances'];
-  for (const table of tables) {
-    const { count, error } = await supabase.from(table).select('*', { count: 'exact', head: true });
-    if (error) {
-      console.log(`Table ${table}: ERROR (${error.message})`);
-    } else {
-      console.log(`Table ${table}: EXISTS (Count: ${count})`);
-    }
-  }
+  // 2. Check App Settings
+  const { data: settings } = await supabase.from('app_settings').select('*').eq('id', 'global').maybeSingle();
+  console.log("Global Settings:", JSON.stringify(settings));
 
-  console.log("--- AUDIT COMPLETE ---");
+  // 3. Verify member_opening_balances RLS/Grants (Indirectly via table existence check)
+  const { data: obData, error: obError } = await supabase.from('member_opening_balances').select('count', { count: 'exact', head: true });
+  console.log("Member Opening Balances Count:", obData ? obData : "Error: " + obError?.message);
 }
 
-audit().catch(console.error);
+run().catch(console.error);
