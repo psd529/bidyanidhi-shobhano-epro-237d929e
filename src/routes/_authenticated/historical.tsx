@@ -538,10 +538,12 @@ function OpeningBalanceForm({
 
       // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
       // has not yet been registered in the production schema cache (PGRST202).
-      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", {
+      const rpcParams: any = {
         ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
         p_actor_id: actorId,
-      });
+      };
+
+      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", rpcParams);
 
       if (rpcError && rpcError.code === "PGRST202") {
         console.warn("RPC not found, falling back to direct UPSERT");
