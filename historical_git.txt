@@ -1,0 +1,4226 @@
+commit 256288c2e3a3b21fbc13d875d34bdf0d4aa201c6
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:29:27 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 837bebe..9bedaae 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -532,7 +532,7 @@ function OpeningBalanceForm({
+         p_fdr_withdrawal: n(f.fdr_withdrawal),
+         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+         p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: f.note || null,
++        p_note: f.note || undefined,
+         p_actor_id: actorId,
+       };
+ 
+
+commit 163029e2ba58235da9f2f68f18af6e36857d8a31
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:29:12 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bf87bcd..837bebe 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -511,49 +511,38 @@ function OpeningBalanceForm({
+         return;
+       }
+ 
+-      const payload = {
+-        member_id: f.member_id,
+-        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+-        savings_opening: n(f.savings_opening),
+-        loan_principal_opening: n(f.loan_principal_opening),
+-        loan_profit_total: n(f.loan_profit_total),
+-        installment_amount: n(f.installment_amount),
+-        installment_type: f.installment_type,
+-        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+-        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+-        loan_interest_opening: n(f.loan_interest_opening),
+-        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+-        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-        dps_opening: n(f.dps_opening),
+-        fdr_opening: n(f.fdr_opening),
+-        savings_withdrawal: n(f.savings_withdrawal),
+-        dps_withdrawal: n(f.dps_withdrawal),
+-        fdr_withdrawal: n(f.fdr_withdrawal),
+-        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-        fdr_profit_amount: n(f.fdr_profit_amount),
+-        note: f.note || null,
+-        is_historical: true,
+-      };
+-
+-      // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
+-      // has not yet been registered in the production schema cache (PGRST202).
+-      const rpcParams: any = {
+-        ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
++      const rpcParams = {
++        p_member_id: f.member_id,
++        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
++        p_savings_opening: n(f.savings_opening),
++        p_loan_principal_opening: n(f.loan_principal_opening),
++        p_loan_profit_total: n(f.loan_profit_total),
++        p_installment_amount: n(f.installment_amount),
++        p_installment_type: f.installment_type,
++        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
++        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
++        p_loan_interest_opening: n(f.loan_interest_opening),
++        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
++        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        p_dps_opening: n(f.dps_opening),
++        p_fdr_opening: n(f.fdr_opening),
++        p_savings_withdrawal: n(f.savings_withdrawal),
++        p_dps_withdrawal: n(f.dps_withdrawal),
++        p_fdr_withdrawal: n(f.fdr_withdrawal),
++        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++        p_fdr_profit_amount: n(f.fdr_profit_amount),
++        p_note: f.note || null,
+         p_actor_id: actorId,
+       };
+ 
+       const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", rpcParams);
+ 
+-      if (rpcError && rpcError.code === "PGRST202") {
+-        console.warn("RPC not found, falling back to direct UPSERT");
+-        const { error: upsertError } = await supabase
+-          .from("member_opening_balances")
+-          .upsert({ ...payload, created_by: actorId }, { onConflict: "member_id" });
+-        if (upsertError) throw upsertError;
+-      } else if (rpcError) {
++      if (rpcError) {
+         throw rpcError;
+-      } else if (rpcResult && !(rpcResult as any).success) {
++      } 
++      
++      if (rpcResult && !(rpcResult as any).success) {
+         throw new Error((rpcResult as any).message || "সংরক্ষণ ব্যর্থ");
+       }
+ 
+
+commit 6d7f33f17be9fd70fd7f7c969b3d64f5333c1d03
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:18:55 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 76c7f24..bf87bcd 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -538,10 +538,12 @@ function OpeningBalanceForm({
+ 
+       // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
+       // has not yet been registered in the production schema cache (PGRST202).
+-      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", {
++      const rpcParams: any = {
+         ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
+         p_actor_id: actorId,
+-      });
++      };
++
++      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", rpcParams);
+ 
+       if (rpcError && rpcError.code === "PGRST202") {
+         console.warn("RPC not found, falling back to direct UPSERT");
+
+commit d90d6e9bdf4a4ee57fc834ca0b246b4c83322368
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:18:39 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index d1abf74..76c7f24 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -503,7 +503,6 @@ function OpeningBalanceForm({
+ 
+     setBusy(true);
+     try {
+-      // getSession reads from local session cache
+       const { data: sessionData } = await supabase.auth.getSession();
+       const actorId = sessionData.session?.user.id;
+ 
+@@ -512,36 +511,48 @@ function OpeningBalanceForm({
+         return;
+       }
+ 
+-      // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
+-      // and ensure atomic, isolated draft saves during historical mode.
+-      const { data: result, error } = await supabase.rpc("save_member_opening", {
+-        p_member_id: f.member_id,
+-        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+-        p_savings_opening: n(f.savings_opening),
+-        p_loan_principal_opening: n(f.loan_principal_opening),
+-        p_loan_profit_total: n(f.loan_profit_total),
+-        p_installment_amount: n(f.installment_amount),
+-        p_installment_type: f.installment_type,
+-        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+-        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+-        p_loan_interest_opening: n(f.loan_interest_opening),
+-        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+-        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-        p_dps_opening: n(f.dps_opening),
+-        p_fdr_opening: n(f.fdr_opening),
+-        p_savings_withdrawal: n(f.savings_withdrawal),
+-        p_dps_withdrawal: n(f.dps_withdrawal),
+-        p_fdr_withdrawal: n(f.fdr_withdrawal),
+-        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-        p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: (f.note || null) as any,
++      const payload = {
++        member_id: f.member_id,
++        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
++        savings_opening: n(f.savings_opening),
++        loan_principal_opening: n(f.loan_principal_opening),
++        loan_profit_total: n(f.loan_profit_total),
++        installment_amount: n(f.installment_amount),
++        installment_type: f.installment_type,
++        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
++        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
++        loan_interest_opening: n(f.loan_interest_opening),
++        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
++        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        dps_opening: n(f.dps_opening),
++        fdr_opening: n(f.fdr_opening),
++        savings_withdrawal: n(f.savings_withdrawal),
++        dps_withdrawal: n(f.dps_withdrawal),
++        fdr_withdrawal: n(f.fdr_withdrawal),
++        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++        fdr_profit_amount: n(f.fdr_profit_amount),
++        note: f.note || null,
++        is_historical: true,
++      };
++
++      // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
++      // has not yet been registered in the production schema cache (PGRST202).
++      const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", {
++        ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
+         p_actor_id: actorId,
+       });
+ 
+-      if (error) throw error;
+-      if (result && !(result as any).success) {
+-        throw new Error((result as any).message || "সংরক্ষণ ব্যর্থ");
++      if (rpcError && rpcError.code === "PGRST202") {
++        console.warn("RPC not found, falling back to direct UPSERT");
++        const { error: upsertError } = await supabase
++          .from("member_opening_balances")
++          .upsert({ ...payload, created_by: actorId }, { onConflict: "member_id" });
++        if (upsertError) throw upsertError;
++      } else if (rpcError) {
++        throw rpcError;
++      } else if (rpcResult && !(rpcResult as any).success) {
++        throw new Error((rpcResult as any).message || "সংরক্ষণ ব্যর্থ");
+       }
+ 
+       toast.success(
+@@ -553,11 +564,8 @@ function OpeningBalanceForm({
+       onSaved();
+     } catch (e: any) {
+       console.error("Opening balance save error:", e);
+-      // Detailed error reporting to help the user identify the issue
+       const msg = e?.message || e?.details || e?.hint || "অজানা ত্রুটি";
+-      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, {
+-        duration: 5000,
+-      });
++      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, { duration: 5000 });
+     } finally {
+       setBusy(false);
+     }
+
+commit 25250d1237ee01b5f11cbcf1cfd1eeebbdb01324
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 10:12:23 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 1e3c8db..d1abf74 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -535,7 +535,7 @@ function OpeningBalanceForm({
+         p_fdr_withdrawal: n(f.fdr_withdrawal),
+         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+         p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: f.note || null,
++        p_note: (f.note || null) as any,
+         p_actor_id: actorId,
+       });
+ 
+
+commit a329576a425b2043ff200be5140c9af401bed21c
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 10:12:11 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 6bb1488..1e3c8db 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -503,10 +503,14 @@ function OpeningBalanceForm({
+ 
+     setBusy(true);
+     try {
+-      // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
+-      // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
++      // getSession reads from local session cache
+       const { data: sessionData } = await supabase.auth.getSession();
+-      const actorId = sessionData.session?.user.id ?? null;
++      const actorId = sessionData.session?.user.id;
++
++      if (!actorId) {
++        toast.error("সেশন পাওয়া যায়নি। দয়া করে আবার লগইন করুন।");
++        return;
++      }
+ 
+       // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
+       // and ensure atomic, isolated draft saves during historical mode.
+@@ -531,8 +535,8 @@ function OpeningBalanceForm({
+         p_fdr_withdrawal: n(f.fdr_withdrawal),
+         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+         p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: f.note || undefined,
+-        p_actor_id: actorId || undefined,
++        p_note: f.note || null,
++        p_actor_id: actorId,
+       });
+ 
+       if (error) throw error;
+
+commit 357421ff9410c0559c1487f651aea96fc93f3a90
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 09:17:53 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 1f904c2..6bb1488 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -531,8 +531,8 @@ function OpeningBalanceForm({
+         p_fdr_withdrawal: n(f.fdr_withdrawal),
+         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+         p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: f.note || null,
+-        p_actor_id: actorId,
++        p_note: f.note || undefined,
++        p_actor_id: actorId || undefined,
+       });
+ 
+       if (error) throw error;
+
+commit 7d20f0e3c83b40523dc1d1a4ec5a7623e9d1253f
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 09:17:44 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index f9b6cd9..1f904c2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -506,40 +506,39 @@ function OpeningBalanceForm({
+       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
+       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
+       const { data: sessionData } = await supabase.auth.getSession();
+-      const payload: any = {
+-        member_id: f.member_id,
+-        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+-        savings_opening: n(f.savings_opening),
+-        dps_opening: n(f.dps_opening),
+-        fdr_opening: n(f.fdr_opening),
+-        savings_withdrawal: n(f.savings_withdrawal),
+-        dps_withdrawal: n(f.dps_withdrawal),
+-        fdr_withdrawal: n(f.fdr_withdrawal),
+-        withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
+-        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-        fdr_profit_amount: n(f.fdr_profit_amount),
+-        loan_principal_opening: n(f.loan_principal_opening),
+-        loan_profit_total: n(f.loan_profit_total),
+-        loan_total_payable: derivedPayable,
+-        status: 'draft',
+-        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+-        loan_interest_opening: n(f.loan_interest_opening),
+-        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+-        installment_amount: n(f.installment_amount),
+-        installment_type: f.installment_type,
+-        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+-        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-        note: f.note || null,
+-        is_historical: true,
+-        created_by: sessionData.session?.user.id ?? null,
+-      };
+-
+-      // We use a raw query to bypass PostgREST's schema cache if it's stale
+-      const { error } = editId
+-        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
+-        : await (supabase.from("member_opening_balances") as any).upsert(payload, { onConflict: "member_id" });
++      const actorId = sessionData.session?.user.id ?? null;
++
++      // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
++      // and ensure atomic, isolated draft saves during historical mode.
++      const { data: result, error } = await supabase.rpc("save_member_opening", {
++        p_member_id: f.member_id,
++        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
++        p_savings_opening: n(f.savings_opening),
++        p_loan_principal_opening: n(f.loan_principal_opening),
++        p_loan_profit_total: n(f.loan_profit_total),
++        p_installment_amount: n(f.installment_amount),
++        p_installment_type: f.installment_type,
++        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
++        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
++        p_loan_interest_opening: n(f.loan_interest_opening),
++        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
++        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        p_dps_opening: n(f.dps_opening),
++        p_fdr_opening: n(f.fdr_opening),
++        p_savings_withdrawal: n(f.savings_withdrawal),
++        p_dps_withdrawal: n(f.dps_withdrawal),
++        p_fdr_withdrawal: n(f.fdr_withdrawal),
++        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++        p_fdr_profit_amount: n(f.fdr_profit_amount),
++        p_note: f.note || null,
++        p_actor_id: actorId,
++      });
++
+       if (error) throw error;
++      if (result && !(result as any).success) {
++        throw new Error((result as any).message || "সংরক্ষণ ব্যর্থ");
++      }
+ 
+       toast.success(
+         editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
+
+commit 99aba5ea02dee40e829c01e8030a54eace236f19
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:54:05 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bdc3a0e..f9b6cd9 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -505,6 +505,7 @@ function OpeningBalanceForm({
+     try {
+       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
+       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
++      const { data: sessionData } = await supabase.auth.getSession();
+       const payload: any = {
+         member_id: f.member_id,
+         as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+
+commit fc80b6f19939a8fa2af2744e217c106c0fefc0d7
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:53:45 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 9ac12aa..bdc3a0e 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -505,8 +505,7 @@ function OpeningBalanceForm({
+     try {
+       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
+       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
+-      const { data: sessionData } = await supabase.auth.getSession();
+-      const payload = {
++      const payload: any = {
+         member_id: f.member_id,
+         as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+         savings_opening: n(f.savings_opening),
+@@ -534,11 +533,11 @@ function OpeningBalanceForm({
+         is_historical: true,
+         created_by: sessionData.session?.user.id ?? null,
+       };
++
++      // We use a raw query to bypass PostgREST's schema cache if it's stale
+       const { error } = editId
+         ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
+-        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
+-            onConflict: "member_id",
+-          });
++        : await (supabase.from("member_opening_balances") as any).upsert(payload, { onConflict: "member_id" });
+       if (error) throw error;
+ 
+       toast.success(
+
+commit ce32e0d1943777d75c0f4184ea1f69946770f7d5
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:44:29 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 9c563cc..9ac12aa 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -535,7 +535,7 @@ function OpeningBalanceForm({
+         created_by: sessionData.session?.user.id ?? null,
+       };
+       const { error } = editId
+-        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
++        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
+         : await (supabase.from("member_opening_balances") as any).upsert(payload, {
+             onConflict: "member_id",
+           });
+
+commit 0f4209fc3853f7d1351205d679a651c9ef9885b6
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:43:19 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8ad0665..9c563cc 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -536,7 +536,7 @@ function OpeningBalanceForm({
+       };
+       const { error } = editId
+         ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+-        : await supabase.from("member_opening_balances").upsert(payload, {
++        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
+             onConflict: "member_id",
+           });
+       if (error) throw error;
+
+commit ce557704cf4f8d3328857a4bc9874b54f97d59e9
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:38:09 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8e1f02c..8ad0665 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -535,10 +535,9 @@ function OpeningBalanceForm({
+         created_by: sessionData.session?.user.id ?? null,
+       };
+       const { error } = editId
+-        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
+-        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
++        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
++        : await supabase.from("member_opening_balances").upsert(payload, {
+             onConflict: "member_id",
+-            ignoreDuplicates: false,
+           });
+       if (error) throw error;
+ 
+
+commit a9f2f6ef96088eb22ce097f9c9e57e5df8644f18
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:33:37 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bf35c91..8e1f02c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -535,8 +535,8 @@ function OpeningBalanceForm({
+         created_by: sessionData.session?.user.id ?? null,
+       };
+       const { error } = editId
+-        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+-        : await supabase.from("member_opening_balances").upsert(payload, {
++        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
++        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
+             onConflict: "member_id",
+             ignoreDuplicates: false,
+           });
+
+commit 1f2da4db4e2162abdc8fcc47e1e5352deedd920e
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:28:49 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8ad0665..bf35c91 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -538,6 +538,7 @@ function OpeningBalanceForm({
+         ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+         : await supabase.from("member_opening_balances").upsert(payload, {
+             onConflict: "member_id",
++            ignoreDuplicates: false,
+           });
+       if (error) throw error;
+ 
+
+commit dea664787b9b10e321c26e7a275bf6dd0f33caa1
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:25:02 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bf35c91..8ad0665 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -538,7 +538,6 @@ function OpeningBalanceForm({
+         ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+         : await supabase.from("member_opening_balances").upsert(payload, {
+             onConflict: "member_id",
+-            ignoreDuplicates: false,
+           });
+       if (error) throw error;
+ 
+
+commit ce3650b8c7d25a2c2c995d00f0cae02032886d59
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 07:24:44 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b1cc2d7..bf35c91 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -549,9 +549,13 @@ function OpeningBalanceForm({
+       setPreview(null);
+       setF(emptyForm());
+       onSaved();
+-    } catch (e) {
++    } catch (e: any) {
+       console.error("Opening balance save error:", e);
+-      toast.error(`সংরক্ষণ ব্যর্থ: ${e instanceof Error ? e.message : "অজানা ত্রুটি"}`);
++      // Detailed error reporting to help the user identify the issue
++      const msg = e?.message || e?.details || e?.hint || "অজানা ত্রুটি";
++      toast.error(`সংরক্ষণ ব্যর্থ: ${msg}`, {
++        duration: 5000,
++      });
+     } finally {
+       setBusy(false);
+     }
+
+commit b5e8067093f878547fbfcdb5ea96d7284f1b8919
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:08:32 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index a7cbcdb..b1cc2d7 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -249,7 +249,7 @@ function HistoricalPage() {
+             openings={(openings.data ?? []) as any}
+             settings={settings}
+             onSaved={() => {
+-              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
++              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard", "members"])
+                 qc.invalidateQueries({ queryKey: [k] });
+             }}
+           />
+
+commit 503b6da9ceaeb25128d0ea732546333bd81cd472
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:07:16 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 0d1282d..a7cbcdb 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -247,6 +247,7 @@ function HistoricalPage() {
+           <OpeningBalanceForm
+             members={members.data ?? []}
+             openings={(openings.data ?? []) as any}
++            settings={settings}
+             onSaved={() => {
+               for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
+                 qc.invalidateQueries({ queryKey: [k] });
+
+commit 671f3222af361feb5f99f3c2b83e6e9516c26bcb
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:07:11 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index cc74f52..0d1282d 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -366,8 +366,8 @@ const INSTALLMENT_TYPES: { v: string; l: string }[] = [
+ ];
+ 
+ function OpeningBalanceForm({
+-  members, openings, onSaved,
+-}: { members: M[]; openings: OB[]; onSaved: () => void }) {
++  members, openings, settings, onSaved,
++}: { members: M[]; openings: OB[]; settings: any; onSaved: () => void }) {
+   const [f, setF] = useState(emptyForm());
+   const [editId, setEditId] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+
+commit 9fe699a0baa9bc5c872932a5ca0e34220a845e9e
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:07:06 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 82c9a6e..cc74f52 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -507,7 +507,7 @@ function OpeningBalanceForm({
+       const { data: sessionData } = await supabase.auth.getSession();
+       const payload = {
+         member_id: f.member_id,
+-        as_of_date: f.as_of_date,
++        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+         savings_opening: n(f.savings_opening),
+         dps_opening: n(f.dps_opening),
+         fdr_opening: n(f.fdr_opening),
+@@ -520,6 +520,7 @@ function OpeningBalanceForm({
+         loan_principal_opening: n(f.loan_principal_opening),
+         loan_profit_total: n(f.loan_profit_total),
+         loan_total_payable: derivedPayable,
++        status: 'draft',
+         loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+         loan_interest_opening: n(f.loan_interest_opening),
+         loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+
+commit f6457932c64028475568e2e64fa37d197a089573
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:55 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 85532c8..82c9a6e 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -855,3 +855,125 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+     </div>
+   );
+ }
++
++function ActivationTab({ members, openings, active, settings, onActivated }: { 
++  members: any[], 
++  openings: any[], 
++  active: boolean, 
++  settings: any,
++  onActivated: () => void 
++}) {
++  const [busy, setBusy] = useState(false);
++  const { isAdmin } = useUserRoles();
++
++  const missing = members.filter(m => !openings.some(o => o.member_id === m.id));
++  const isActivated = settings?.historical_status === 'activated';
++  
++  const totals = useMemo(() => {
++    return {
++      savings: openings.reduce((a, b) => a + (b.savings_opening || 0) - (b.savings_withdrawal || 0), 0),
++      dps: openings.reduce((a, b) => a + (b.dps_opening || 0) - (b.dps_withdrawal || 0), 0),
++      fdr: openings.reduce((a, b) => a + (b.fdr_opening || 0) - (b.fdr_withdrawal || 0), 0),
++      loan: openings.reduce((a, b) => a + (b.loan_outstanding || 0), 0),
++    };
++  }, [openings]);
++
++  async function handleActivate() {
++    if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন চূড়ান্ত অনুমোদন দিতে পারবেন");
++    if (missing.length > 0) {
++      return toast.error(`${bn(missing.length)} জন সদস্যের তথ্য এখনো বাকি আছে`, {
++        description: "সব সদস্যের Historical Entry সম্পন্ন না হওয়া পর্যন্ত চালু করা যাবে না।"
++      });
++    }
++
++    if (!confirm("আপনি কি নিশ্চিত? চূড়ান্ত অনুমোদনের পর Historical Entry মূল হিসাবে সক্রিয় হবে এবং খসড়া পরিবর্তন করা যাবে না।")) return;
++
++    setBusy(true);
++    try {
++      const { data: u } = await supabase.auth.getUser();
++      const { count } = await activateHistoricalOpening(u.user?.id || "");
++      
++      await supabase.from("historical_mode_logs").insert({
++        action: "activated",
++        actor_id: u.user?.id,
++        reason: "Historical Opening Activated",
++        affected_counts: { total_members: members.length, activated_count: count, totals },
++      });
++
++      toast.success("হিস্টোরিক্যাল ডাটা সফলভাবে সক্রিয় করা হয়েছে");
++      onActivated();
++    } catch (e) {
++      toast.error(e instanceof Error ? e.message : "অ্যাক্টিভেশন ব্যর্থ");
++    } finally {
++      setBusy(false);
++    }
++  }
++
++  return (
++    <Card>
++      <CardHeader>
++        <CardTitle className="text-base">চূড়ান্ত অনুমোদন ও হিসাব সক্রিয়করণ</CardTitle>
++      </CardHeader>
++      <CardContent className="space-y-6">
++        {isActivated ? (
++          <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-4 text-center">
++            <Badge className="mb-2 bg-green-600">সক্রিয়</Badge>
++            <p className="text-sm font-medium text-green-700">হিস্টোরিক্যাল ডাটা ইতিমধ্যে সক্রিয় করা হয়েছে।</p>
++            <p className="text-xs text-muted-foreground">তারিখ: {new Date(settings.historical_mode_activated_at).toLocaleString("bn-BD")}</p>
++          </div>
++        ) : (
++          <>
++            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
++              <Stat label="মোট সদস্য" value={bn(members.length)} />
++              <Stat label="সম্পন্ন এন্ট্রি" value={bn(openings.length)} />
++              <Stat label="বাকি এন্ট্রি" value={bn(missing.length)} />
++              <Stat label="Cut-off Date" value={bn(settings?.historical_cut_off_date || "অনির্ধারিত")} />
++            </div>
++
++            <div className="rounded-lg border border-border/60 bg-muted/20 p-4 space-y-3">
++              <h4 className="text-xs font-bold uppercase text-muted-foreground">সামারি (Opening Balance)</h4>
++              <div className="grid gap-3 sm:grid-cols-2">
++                <div className="flex justify-between text-sm"><span>মোট সাধারণ সঞ্চয়:</span> <b>{bn(totals.savings)} ৳</b></div>
++                <div className="flex justify-between text-sm"><span>মোট ডিপিএস:</span> <b>{bn(totals.dps)} ৳</b></div>
++                <div className="flex justify-between text-sm"><span>মোট এফডিআর:</span> <b>{bn(totals.fdr)} ৳</b></div>
++                <div className="flex justify-between text-sm"><span>মোট বকেয়া ঋণ:</span> <b>{bn(totals.loan)} ৳</b></div>
++              </div>
++            </div>
++
++            {missing.length > 0 && (
++              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
++                <div className="flex items-center gap-2 text-destructive mb-2">
++                  <AlertTriangle className="h-4 w-4" />
++                  <span className="text-sm font-bold">অসম্পূর্ণ ডাটা এন্ট্রি</span>
++                </div>
++                <div className="max-h-40 overflow-y-auto space-y-1">
++                  {missing.slice(0, 10).map(m => (
++                    <div key={m.id} className="text-xs text-muted-foreground">• {m.member_no} — {m.full_name}</div>
++                  ))}
++                  {missing.length > 10 && <div className="text-xs text-muted-foreground">... এবং আরও {bn(missing.length - 10)} জন</div>}
++                </div>
++              </div>
++            )}
++
++            <div className="space-y-4">
++              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
++                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
++                <b>সতর্কবার্তা:</b> চূড়ান্ত অনুমোদনের আগে Historical Entry মূল হিসাবের উপর কোনো প্রভাব ফেলবে না। 
++                অনুমোদনের পর এই হিসাবগুলো ERP-এর প্রারম্ভিক স্থিতি (Opening State) হিসেবে কার্যকর হবে।
++              </div>
++
++              <Button 
++                disabled={!active || missing.length > 0 || busy || !isAdmin} 
++                className="w-full sm:w-auto h-12 text-base font-bold"
++                onClick={handleActivate}
++              >
++                {busy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <ShieldAlert className="mr-2 h-5 w-5" />}
++                চূড়ান্ত অনুমোদন ও হিসাব সক্রিয় করুন
++              </Button>
++            </div>
++          </>
++        )}
++      </CardContent>
++    </Card>
++  );
++}
+
+commit c97d4c5844c4a4e4a4e216606240aba0f8f536c3
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:40 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 08156ab..85532c8 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -254,6 +254,21 @@ function HistoricalPage() {
+           />
+         </TabsContent>
+ 
++        {/* ── চূড়ান্ত অনুমোদন ── */}
++        <TabsContent value="activation">
++          <ActivationTab 
++            members={members.data ?? []}
++            openings={openings.data ?? []}
++            active={active}
++            settings={settings}
++            onActivated={() => {
++              refresh();
++              qc.invalidateQueries({ queryKey: ["app_settings"] });
++              qc.invalidateQueries({ queryKey: ["member_opening_balances"] });
++            }}
++          />
++        </TabsContent>
++
+         {/* ── লগ ── */}
+         <TabsContent value="logs">
+           <Card>
+
+commit d56ed2b4ede72b3b2da02e877bffdc6efae3e0b7
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:31 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index dd528be..08156ab 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -197,17 +197,37 @@ function HistoricalPage() {
+                 কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
+               </div>
+ 
++              {!active && settings?.historical_status !== 'activated' && (
++                <div className="space-y-1.5">
++                  <Label>Historical Cut-off Date (পুরনো হিসাবের শেষ তারিখ)</Label>
++                  <DateField 
++                    value={cutOffDate} 
++                    onChange={setCutOffDate} 
++                    max={today()}
++                  />
++                  <p className="text-[10px] text-muted-foreground">এই তারিখ পর্যন্ত সকল হিসাব Opening Balance হিসেবে গণ্য হবে।</p>
++                </div>
++              )}
++
++              {active && settings?.historical_cut_off_date && (
++                <div className="rounded-lg bg-muted/50 p-2 text-sm">
++                  <span className="text-muted-foreground">নির্বাচিত Cut-off Date:</span> <b>{bn(settings.historical_cut_off_date)}</b>
++                </div>
++              )}
++
+               <div className="space-y-1.5">
+                 <Label>কারণ (অডিট লগে সংরক্ষিত হবে)</Label>
+                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
+                   placeholder="যেমন: ২০২৩ সালের পুরনো খাতা এন্ট্রি করার জন্য" />
+               </div>
+ 
+-              <Button disabled={!isAdmin || busy} onClick={() => toggleMode(!active)}
+-                variant={active ? "outline" : "default"}>
+-                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
+-                {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
+-              </Button>
++              <div className="flex gap-2">
++                <Button disabled={!isAdmin || busy || (active && settings?.historical_status === 'activated')} onClick={() => toggleMode(!active)}
++                  variant={active ? "outline" : "default"}>
++                  {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
++                  {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
++                </Button>
++              </div>
+ 
+               {settings?.historical_mode_activated_at && active && (
+                 <p className="text-xs text-muted-foreground">
+
+commit bde90efb036c612f205467c0c8fac0333e189f93
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:20 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b75626b..dd528be 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -166,6 +166,7 @@ function HistoricalPage() {
+         <TabsList className="mb-4 flex-wrap">
+           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
+           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
++          <TabsTrigger value="activation">চূড়ান্ত অনুমোদন</TabsTrigger>
+           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
+         </TabsList>
+ 
+
+commit 201dbab0ff8fc349c73b4d08269c101bbe9f1dc4
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:14 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b1e4de6..b75626b 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -93,6 +93,10 @@ function HistoricalPage() {
+     if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন এই মোড পরিবর্তন করতে পারবেন");
+     if (!reason.trim() || reason.trim().length < 5)
+       return toast.error("কারণ লিখুন (কমপক্ষে ৫ অক্ষর) — অডিট লগে সংরক্ষিত হবে");
++    
++    if (next && !cutOffDate) {
++      return toast.error("Historical Cut-off Date নির্বাচন করুন");
++    }
+ 
+     setBusy(true);
+     try {
+@@ -111,17 +115,6 @@ function HistoricalPage() {
+           if (error) throw error;
+           flagged = ids.length;
+         }
+-      } else {
+-        // মোড বন্ধ করার আগে ভ্যালিডেশন
+-        const missing = (members.data ?? []).filter(
+-          (m) => m.is_historical && !(openings.data ?? []).some((o) => o.member_id === m.id),
+-        );
+-        if (missing.length) {
+-          toast.warning(
+-            `${bn(missing.length)} জন হিস্টোরিক্যাল সদস্যের প্রারম্ভিক ব্যালান্স দেওয়া হয়নি`,
+-            { description: "চাইলে পরে দিতে পারবেন — তবে হিসাব মিলাতে দিয়ে নেওয়া ভালো।" },
+-          );
+-        }
+       }
+ 
+       const { error: sErr } = await supabase
+@@ -130,6 +123,8 @@ function HistoricalPage() {
+           historical_mode: next,
+           historical_mode_activated_at: next ? new Date().toISOString() : null,
+           historical_mode_activated_by: next ? uid : null,
++          historical_cut_off_date: next ? cutOffDate : settings?.historical_cut_off_date,
++          historical_status: next ? 'in_progress' : (settings?.historical_status === 'activated' ? 'activated' : 'idle'),
+           notes: reason.trim(),
+         })
+         .eq("id", "global");
+@@ -139,13 +134,14 @@ function HistoricalPage() {
+         action: next ? "enabled" : "disabled",
+         actor_id: uid,
+         reason: reason.trim(),
+-        affected_counts: { members_flagged: flagged },
++        affected_counts: { members_flagged: flagged, cut_off_date: next ? cutOffDate : null },
+       });
+ 
+       setReason("");
+       await refresh();
+       qc.invalidateQueries({ queryKey: ["members"] });
+       qc.invalidateQueries({ queryKey: ["historical_mode_logs"] });
++      qc.invalidateQueries({ queryKey: ["app_settings"] });
+       toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
+     } catch (e) {
+       toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
+
+commit 5c974b7fa8c63028c3242a1e1d0e8a14961a1c98
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:06:02 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index fead2d8..b1e4de6 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -51,6 +51,7 @@ function HistoricalPage() {
+   const { settings, active, refresh } = useHistoricalMode();
+   const [reason, setReason] = useState("");
+   const [busy, setBusy] = useState(false);
++  const [cutOffDate, setCutOffDate] = useState(settings?.historical_cut_off_date || today());
+ 
+   const members = useQuery({
+     queryKey: ["members", "historical-page"],
+
+commit 2545265cbdd60566d6629ebb0a8b6f4e96cd235a
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 15 11:05:53 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 168c038..fead2d8 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -23,6 +23,7 @@ import { DateField } from "@/components/DateField";
+ import {
+   clearMaterializedOpening,
+   planOpening,
++  activateHistoricalOpening,
+   type OpeningInput,
+   type OpeningPlan,
+ } from "@/lib/opening-materialize";
+
+commit 964af285a5c158a8421c44e1846474bdb9665e65
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 13 06:37:53 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 47d1624..168c038 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -605,7 +605,7 @@ function OpeningBalanceForm({
+               <Eye className="mr-2 h-4 w-4" />
+               প্রিভিউ দেখুন
+             </Button>
+-            <Button onClick={save} disabled={busy || !preview}>
++            <Button onClick={save} disabled={busy}>
+               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+               {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
+             </Button>
+@@ -617,7 +617,7 @@ function OpeningBalanceForm({
+           </div>
+           {!preview && (
+             <p className="text-xs text-muted-foreground">
+-              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
++              চাইলে প্রিভিউ দেখে যাচাই করুন, অথবা সরাসরি সংরক্ষণ করুন; কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি হবে না।
+             </p>
+           )}
+ 
+
+commit 515f8c383cb5c3588e1c7ef5f12d79627ac62d98
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 13 06:37:24 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 3328feb..47d1624 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -22,7 +22,6 @@ import { matchesSearch } from "@/lib/search";
+ import { DateField } from "@/components/DateField";
+ import {
+   clearMaterializedOpening,
+-  materializeOpening,
+   planOpening,
+   type OpeningInput,
+   type OpeningPlan,
+@@ -398,7 +397,7 @@ function OpeningBalanceForm({
+   }
+ 
+   async function remove(o: OB) {
+-    if (!confirm("এই প্রারম্ভিক এন্ট্রি ও এর অটো-তৈরি ঋণ/সঞ্চয় রেকর্ড ডিলিট করবেন?")) return;
++    if (!confirm("এই প্রারম্ভিক Opening Balance ডিলিট করবেন?")) return;
+     const m = members.find((x) => x.id === o.member_id);
+     const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
+     if (error) return toast.error(error.message);
+@@ -468,65 +467,58 @@ function OpeningBalanceForm({
+     const finalPlan = planOpening(input);
+ 
+     setBusy(true);
+-    const { data: u } = await supabase.auth.getUser();
+-    const payload = {
+-      member_id: f.member_id,
+-      as_of_date: f.as_of_date,
+-      savings_opening: n(f.savings_opening),
+-      dps_opening: n(f.dps_opening),
+-      fdr_opening: n(f.fdr_opening),
+-      savings_withdrawal: n(f.savings_withdrawal),
+-      dps_withdrawal: n(f.dps_withdrawal),
+-      fdr_withdrawal: n(f.fdr_withdrawal),
+-      withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
+-      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-      fdr_profit_amount: n(f.fdr_profit_amount),
+-      loan_principal_opening: n(f.loan_principal_opening),
+-      loan_profit_total: n(f.loan_profit_total),
+-      loan_total_payable: derivedPayable,
+-      loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+-      loan_interest_opening: n(f.loan_interest_opening),
+-      loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+-      installment_amount: n(f.installment_amount),
+-      installment_type: f.installment_type,
+-      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+-      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-      note: f.note || null,
+-      is_historical: true,
+-      created_by: u.user?.id ?? null,
+-    };
+-    const { error } = editId
+-      ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+-      : await supabase.from("member_opening_balances").upsert(payload, { 
+-          onConflict: "member_id",
+-          ignoreDuplicates: false 
+-        });
+-    if (error) { 
+-      setBusy(false); 
+-      console.error("Save error:", error);
+-      return toast.error(`সংরক্ষণ ব্যর্থ: ${error.message}`); 
+-    }
+-
+-    // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
+-    // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
+     try {
+-      await materializeOpening(input);
++      // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
++      // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
++      const { data: sessionData } = await supabase.auth.getSession();
++      const payload = {
++        member_id: f.member_id,
++        as_of_date: f.as_of_date,
++        savings_opening: n(f.savings_opening),
++        dps_opening: n(f.dps_opening),
++        fdr_opening: n(f.fdr_opening),
++        savings_withdrawal: n(f.savings_withdrawal),
++        dps_withdrawal: n(f.dps_withdrawal),
++        fdr_withdrawal: n(f.fdr_withdrawal),
++        withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
++        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++        fdr_profit_amount: n(f.fdr_profit_amount),
++        loan_principal_opening: n(f.loan_principal_opening),
++        loan_profit_total: n(f.loan_profit_total),
++        loan_total_payable: derivedPayable,
++        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
++        loan_interest_opening: n(f.loan_interest_opening),
++        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
++        installment_amount: n(f.installment_amount),
++        installment_type: f.installment_type,
++        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
++        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        note: f.note || null,
++        is_historical: true,
++        created_by: sessionData.session?.user.id ?? null,
++      };
++      const { error } = editId
++        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
++        : await supabase.from("member_opening_balances").upsert(payload, {
++            onConflict: "member_id",
++            ignoreDuplicates: false,
++          });
++      if (error) throw error;
++
++      toast.success(
++        editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
++      );
++      setEditId(null);
++      setPreview(null);
++      setF(emptyForm());
++      onSaved();
+     } catch (e) {
++      console.error("Opening balance save error:", e);
++      toast.error(`সংরক্ষণ ব্যর্থ: ${e instanceof Error ? e.message : "অজানা ত্রুটি"}`);
++    } finally {
+       setBusy(false);
+-      return toast.error(
+-        `ব্যালান্স সংরক্ষিত, তবে পুরনো অটো-রেকর্ড পরিষ্কার ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+-      );
+     }
+-    setBusy(false);
+-    toast.success(
+-      editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
+-    );
+-    setEditId(null);
+-    setPreview(null);
+-    setF(emptyForm());
+-    onSaved();
+-
+   }
+ 
+ 
+
+commit c623ff23cb726ac7214e92568750131e7e504fdd
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 13 05:33:20 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index e79ef0f..3328feb 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -498,8 +498,15 @@ function OpeningBalanceForm({
+     };
+     const { error } = editId
+       ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+-      : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
+-    if (error) { setBusy(false); return toast.error(error.message); }
++      : await supabase.from("member_opening_balances").upsert(payload, { 
++          onConflict: "member_id",
++          ignoreDuplicates: false 
++        });
++    if (error) { 
++      setBusy(false); 
++      console.error("Save error:", error);
++      return toast.error(`সংরক্ষণ ব্যর্থ: ${error.message}`); 
++    }
+ 
+     // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
+     // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
+
+commit 872715d423e3a03836ff51375e8530c0018dd038
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Fri Aug 7 05:26:24 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 585bfd2..e79ef0f 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -720,252 +720,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
+   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+ }
+ 
+-function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
+-  const qc = useQueryClient();
+-  const [kind, setKind] = useState<"income" | "expense">("income");
+-  const [memberId, setMemberId] = useState("");
+-  const [date, setDate] = useState(today());
+-  const [amount, setAmount] = useState("");
+-  const [type, setType] = useState("other");
+-  const [remarks, setRemarks] = useState("");
+-  const [busy, setBusy] = useState(false);
+-  const [editId, setEditId] = useState<string | null>(null);
+-  const [memberQuery, setMemberQuery] = useState("");
+-  const [listQuery, setListQuery] = useState("");
+-
+-
+-  const entries = useQuery({
+-    queryKey: ["historical_txns"],
+-    queryFn: async () => {
+-      const [inc, exp] = await Promise.all([
+-        supabase
+-          .from("income_entries")
+-          .select("id, amount, entry_date, income_type, member_id, remarks")
+-          .eq("is_historical", true)
+-          .order("entry_date", { ascending: false })
+-          .limit(100),
+-        supabase
+-          .from("expense_entries")
+-          .select("id, amount, entry_date, expense_type, remarks")
+-          .eq("is_historical", true)
+-          .order("entry_date", { ascending: false })
+-          .limit(100),
+-      ]);
+-      return [
+-        ...(inc.data ?? []).map((r: any) => ({ ...r, kind: "income" as const, type: r.income_type })),
+-        ...(exp.data ?? []).map((r: any) => ({ ...r, kind: "expense" as const, type: r.expense_type, member_id: null })),
+-      ].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
+-    },
+-  });
+-
+-  const reset = () => {
+-    setEditId(null); setAmount(""); setRemarks(""); setMemberId("");
+-    setType("other"); setDate(today());
+-  };
+-
+-  function startEdit(r: any) {
+-    setEditId(r.id);
+-    setKind(r.kind);
+-    setType(r.type);
+-    setDate(r.entry_date);
+-    setAmount(String(r.amount));
+-    setRemarks(r.remarks ?? "");
+-    setMemberId(r.member_id ?? "");
+-  }
+-
+-  async function remove(r: any) {
+-    if (!confirm("এই পুরনো এন্ট্রি ডিলিট করবেন?")) return;
+-    const table = r.kind === "income" ? "income_entries" : "expense_entries";
+-    const { error } = await supabase.from(table).delete().eq("id", r.id);
+-    if (error) return toast.error(error.message);
+-    if (editId === r.id) reset();
+-    toast.success("ডিলিট হয়েছে");
+-    qc.invalidateQueries({ queryKey: ["historical_txns"] });
+-  }
+-
+-  async function save() {
+-    if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
+-    const amt = Number(amount);
+-    if (!amt || amt <= 0) return toast.error("সঠিক টাকার অঙ্ক দিন");
+-    if (date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
+-    setBusy(true);
+-    const { data: u } = await supabase.auth.getUser();
+-    const base = {
+-      amount: amt,
+-      entry_date: date,
+-      remarks: remarks || "হিস্টোরিক্যাল এন্ট্রি",
+-      is_historical: true,
+-      created_by: u.user?.id ?? null,
+-    };
+-    let error: { message: string } | null = null;
+-    if (editId) {
+-      const table = kind === "income" ? "income_entries" : "expense_entries";
+-      const patch =
+-        kind === "income"
+-          ? { ...base, income_type: type as any, member_id: memberId || null }
+-          : { ...base, expense_type: type as any };
+-      ({ error } = await supabase.from(table).update(patch as any).eq("id", editId));
+-    } else {
+-      ({ error } =
+-        kind === "income"
+-          ? await supabase.from("income_entries").insert({
+-              ...base, income_type: type as any, member_id: memberId || null,
+-            })
+-          : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any }));
+-    }
+-    setBusy(false);
+-    if (error) return toast.error(error.message);
+-    toast.success(editId ? "সংশোধন সংরক্ষিত" : "পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
+-    reset();
+-    qc.invalidateQueries({ queryKey: ["historical_txns"] });
+-  }
+-
+-  const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
+-  const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
+-
+-  const memberName = (id: string | null | undefined) => {
+-    const m = members.find((x) => x.id === id);
+-    return m ? `${m.member_no} — ${m.full_name}` : "";
+-  };
+-
+-  const memberOptions = useMemo(
+-    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
+-    [members, memberQuery],
+-  );
+-
+-  const visibleEntries = useMemo(
+-    () =>
+-      (entries.data ?? []).filter((r) =>
+-        matchesSearch(listQuery, memberName(r.member_id), r.type, r.entry_date, r.remarks, r.amount),
+-      ),
+-    // eslint-disable-next-line react-hooks/exhaustive-deps
+-    [entries.data, listQuery, members],
+-  );
+-
+-  const totals = useMemo(() => {
+-    const rows = visibleEntries;
+-    const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
+-    const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
+-    return { inc, exp, net: inc - exp };
+-  }, [visibleEntries]);
+-
+-
+-  return (
+-    <div className="grid gap-4 lg:grid-cols-2">
+-      <Card>
+-        <CardHeader>
+-          <CardTitle className="text-base">
+-            {editId ? "পুরনো লেনদেন সংশোধন" : "পুরনো লেনদেন (অতীতের তারিখ)"}
+-          </CardTitle>
+-        </CardHeader>
+-        <CardContent className="grid gap-3 sm:grid-cols-2">
+-          <Field label="ধরন">
+-            <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
+-              <SelectTrigger><SelectValue /></SelectTrigger>
+-              <SelectContent>
+-                <SelectItem value="income">আয়</SelectItem>
+-                <SelectItem value="expense">ব্যয়</SelectItem>
+-              </SelectContent>
+-            </Select>
+-          </Field>
+-          <Field label="খাত">
+-            <Select value={type} onValueChange={setType}>
+-              <SelectTrigger><SelectValue /></SelectTrigger>
+-              <SelectContent>
+-                {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
+-                  <SelectItem key={t} value={t}>{t}</SelectItem>
+-                ))}
+-              </SelectContent>
+-            </Select>
+-          </Field>
+-          <Field label="তারিখ"><DateField max={today()} value={date} onChange={(v) => setDate(v)} /></Field>
+-          <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+-          {kind === "income" && (
+-            <Field label="সদস্য (ঐচ্ছিক)">
+-              <div className="space-y-1.5">
+-                <Input
+-                  value={memberQuery}
+-                  onChange={(e) => setMemberQuery(e.target.value)}
+-                  placeholder="সদস্য খুঁজুন — নাম বা আইডি"
+-                />
+-                <Select value={memberId} onValueChange={setMemberId}>
+-                  <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+-                  <SelectContent>
+-                    {memberOptions.map((m) => (
+-                      <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+-                    ))}
+-                    {memberOptions.length === 0 && (
+-                      <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
+-                    )}
+-                  </SelectContent>
+-                </Select>
+-              </div>
+-            </Field>
+-          )}
+-          <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+-          <div className="flex gap-2 sm:col-span-2">
+-            <Button onClick={save} disabled={busy || !active}>
+-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+-              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
+-            </Button>
+-            {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
+-          </div>
+-          <p className="text-xs text-muted-foreground sm:col-span-2">
+-            তারিখই মূল ভিত্তি — ব্যাকডেট এন্ট্রি দৈনিক লাভ-ক্ষতিতে আসবে না, তবে ঐ তারিখের মাসের
+-            মাসিক ক্লোজিং (১ – মাসের শেষ দিন) ও বাৎসরিক ক্লোজিংয়ে যুক্ত হবে।
+-          </p>
+-          {!active && (
+-            <p className="text-xs text-muted-foreground sm:col-span-2">
+-              Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
+-            </p>
+-          )}
+-        </CardContent>
+-      </Card>
+-
+-      <Card>
+-        <CardHeader className="space-y-2">
+-          <CardTitle className="text-base">
+-            পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
+-          </CardTitle>
+-          <Input
+-            value={listQuery}
+-            onChange={(e) => setListQuery(e.target.value)}
+-            placeholder="সার্চ — সদস্য, খাত, তারিখ, টাকা বা মন্তব্য"
+-          />
+-        </CardHeader>
+-        <CardContent className="max-h-[520px] overflow-y-auto p-0">
+-          <div className="divide-y divide-border/60">
+-            {visibleEntries.map((r) => (
+-              <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
+-                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
+-                  {r.kind === "income" ? "আয়" : "ব্যয়"}
+-                </Badge>
+-                <div className="min-w-0 flex-1">
+-                  <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
+-                  <p className="truncate text-xs text-muted-foreground">
+-                    {r.entry_date} · {memberName(r.member_id) || "—"} · {r.remarks}
+-                  </p>
+-                </div>
+-                <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
+-                  <Pencil className="h-4 w-4" />
+-                </Button>
+-                <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="ডিলিট">
+-                  <Trash2 className="h-4 w-4 text-destructive" />
+-                </Button>
+-              </div>
+-            ))}
+-            {visibleEntries.length === 0 && (
+-              <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
+-            )}
+-
+-          </div>
+-        </CardContent>
+-      </Card>
+-    </div>
+-  );
+-
+-}
+-
+ /** প্রিভিউ: একমাত্র opening snapshot-এ সংরক্ষিত হিসাবের breakdown। */
+ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+   const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
+
+commit d7153525d9f47f434cbd4bed943a11f33478ea7c
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Fri Aug 7 05:25:36 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bb2f475..585bfd2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -157,7 +157,7 @@ function HistoricalPage() {
+     <AppShell title="হিস্টোরিক্যাল এন্ট্রি">
+       <PageHeader
+         title="হিস্টোরিক্যাল ডেটা এন্ট্রি"
+-        subtitle="পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন — অটো ক্যালকুলেশন ছাড়াই"
++        subtitle="শুধু প্রারম্ভিক ব্যালান্স — কোনো আয়, ব্যয়, লেনদেন বা জার্নাল তৈরি হয় না"
+         action={
+           <Badge className={active ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}>
+             {active ? "মোড চালু" : "মোড বন্ধ"}
+@@ -169,7 +169,6 @@ function HistoricalPage() {
+         <TabsList className="mb-4 flex-wrap">
+           <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
+           <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
+-          <TabsTrigger value="txn">পুরনো লেনদেন</TabsTrigger>
+           <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
+         </TabsList>
+ 
+@@ -196,8 +195,8 @@ function HistoricalPage() {
+ 
+               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+                 <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
+-                মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
+-                হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
++                মোড চালু করলে সাধারণ লেনদেন ব্লক থাকবে; Opening Entry শুধু শেষ স্থিতির snapshot রাখবে—
++                কোনো income, expense, loan_profit, journal বা ledger transaction তৈরি করবে না।
+               </div>
+ 
+               <div className="space-y-1.5">
+@@ -237,12 +236,6 @@ function HistoricalPage() {
+           />
+         </TabsContent>
+ 
+-
+-        {/* ── পুরনো লেনদেন ── */}
+-        <TabsContent value="txn">
+-          <HistoricalTxnForm members={members.data ?? []} active={active} />
+-        </TabsContent>
+-
+         {/* ── লগ ── */}
+         <TabsContent value="logs">
+           <Card>
+@@ -508,18 +501,19 @@ function OpeningBalanceForm({
+       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
+     if (error) { setBusy(false); return toast.error(error.message); }
+ 
+-    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
++    // পুরনো সংস্করণে এই opening থেকে transaction তৈরি হয়ে থাকলে তা পরিষ্কার করা হয়।
++    // নতুন করে কোনো loan/savings/installment/income/expense row লেখা হয় না।
+     try {
+       await materializeOpening(input);
+     } catch (e) {
+       setBusy(false);
+       return toast.error(
+-        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
++        `ব্যালান্স সংরক্ষিত, তবে পুরনো অটো-রেকর্ড পরিষ্কার ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
+       );
+     }
+     setBusy(false);
+     toast.success(
+-      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
++      editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
+     );
+     setEditId(null);
+     setPreview(null);
+@@ -624,7 +618,7 @@ function OpeningBalanceForm({
+           </div>
+           {!preview && (
+             <p className="text-xs text-muted-foreground">
+-              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
++              আগে প্রিভিউ দেখে opening স্থিতি যাচাই করুন; এটি কোনো আয়, ব্যয় বা আর্থিক transaction তৈরি করবে না।
+             </p>
+           )}
+ 
+@@ -972,13 +966,14 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+ 
+ }
+ 
+-/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
++/** প্রিভিউ: একমাত্র opening snapshot-এ সংরক্ষিত হিসাবের breakdown। */
+ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+   const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
+   return (
+     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+       <div className="flex flex-wrap items-center gap-2">
+-        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
++        <Badge variant="secondary">১টি Opening Balance snapshot সংরক্ষিত হবে</Badge>
++        <Badge variant="outline">কোনো Transaction / Income / Expense তৈরি হবে না</Badge>
+         {plan.accounts.map((a) => (
+           <Badge key={a.account_no} variant="outline">
+             {a.label} স্থিতি {money(a.balance)}
+@@ -1070,23 +1065,6 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+         </div>
+       )}
+ 
+-      {plan.entries.length > 0 && (
+-        <div className="space-y-1">
+-          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
+-          {plan.entries.map((e, i) => (
+-            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
+-              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
+-              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
+-                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
+-              </span>
+-            </div>
+-          ))}
+-        </div>
+-      )}
+-
+-      {plan.totals.recordCount === 0 && (
+-        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
+-      )}
+     </div>
+   );
+ }
+
+commit cff20f6a0745e3fd8963e741acfe72eb99b11c1d
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:32:24 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index d3a3dd0..bb2f475 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -472,6 +472,7 @@ function OpeningBalanceForm({
+   async function save() {
+     const input = preview?.input ?? buildInput();
+     if (!input) return;
++    const finalPlan = planOpening(input);
+ 
+     setBusy(true);
+     const { data: u } = await supabase.auth.getUser();
+@@ -490,9 +491,9 @@ function OpeningBalanceForm({
+       loan_principal_opening: n(f.loan_principal_opening),
+       loan_profit_total: n(f.loan_profit_total),
+       loan_total_payable: derivedPayable,
+-      loan_outstanding: derivedDue,
++      loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+       loan_interest_opening: n(f.loan_interest_opening),
+-      loan_paid_total: n(f.loan_paid_total),
++      loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+       installment_amount: n(f.installment_amount),
+       installment_type: f.installment_type,
+       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+@@ -557,7 +558,7 @@ function OpeningBalanceForm({
+             </Select>
+           </div>
+ 
+-          <Field label="তারিখ (as of)">
++          <Field label="পূর্বের হিসাব যে তারিখ পর্যন্ত">
+             <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
+           </Field>
+ 
+@@ -571,7 +572,7 @@ function OpeningBalanceForm({
+             <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
+             <Field label="মোট কিস্তির সংখ্যা (যেমন ১১২)"><Input type="number" min={0} value={f.total_installments} onChange={set("total_installments")} /></Field>
+             <Field label="কিস্তির ধরন">
+-              <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
++              <Select value={f.installment_type} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, installment_type: v })); }}>
+                 <SelectTrigger><SelectValue /></SelectTrigger>
+                 <SelectContent>
+                   {INSTALLMENT_TYPES.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}
+@@ -580,7 +581,7 @@ function OpeningBalanceForm({
+             </Field>
+             <Field label="কিস্তির টাকার পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
+             <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
+-            <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
++            <Field label="এই তারিখ পর্যন্ত কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
+             <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
+               <Input readOnly value={bn(derivedDue)} className="bg-muted/50" />
+             </Field>
+
+commit 3a2b69a3ad36a64b09bf499ce12ad0a0016e567f
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:17:19 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 897d2a7..d3a3dd0 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -887,14 +887,24 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+           <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+           {kind === "income" && (
+             <Field label="সদস্য (ঐচ্ছিক)">
+-              <Select value={memberId} onValueChange={setMemberId}>
+-                <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
+-                <SelectContent>
+-                  {members.map((m) => (
+-                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+-                  ))}
+-                </SelectContent>
+-              </Select>
++              <div className="space-y-1.5">
++                <Input
++                  value={memberQuery}
++                  onChange={(e) => setMemberQuery(e.target.value)}
++                  placeholder="সদস্য খুঁজুন — নাম বা আইডি"
++                />
++                <Select value={memberId} onValueChange={setMemberId}>
++                  <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
++                  <SelectContent>
++                    {memberOptions.map((m) => (
++                      <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
++                    ))}
++                    {memberOptions.length === 0 && (
++                      <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
++                    )}
++                  </SelectContent>
++                </Select>
++              </div>
+             </Field>
+           )}
+           <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+@@ -905,6 +915,10 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+             </Button>
+             {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
+           </div>
++          <p className="text-xs text-muted-foreground sm:col-span-2">
++            তারিখই মূল ভিত্তি — ব্যাকডেট এন্ট্রি দৈনিক লাভ-ক্ষতিতে আসবে না, তবে ঐ তারিখের মাসের
++            মাসিক ক্লোজিং (১ – মাসের শেষ দিন) ও বাৎসরিক ক্লোজিংয়ে যুক্ত হবে।
++          </p>
+           {!active && (
+             <p className="text-xs text-muted-foreground sm:col-span-2">
+               Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
+@@ -914,21 +928,28 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+       </Card>
+ 
+       <Card>
+-        <CardHeader>
++        <CardHeader className="space-y-2">
+           <CardTitle className="text-base">
+             পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
+           </CardTitle>
++          <Input
++            value={listQuery}
++            onChange={(e) => setListQuery(e.target.value)}
++            placeholder="সার্চ — সদস্য, খাত, তারিখ, টাকা বা মন্তব্য"
++          />
+         </CardHeader>
+         <CardContent className="max-h-[520px] overflow-y-auto p-0">
+           <div className="divide-y divide-border/60">
+-            {(entries.data ?? []).map((r) => (
++            {visibleEntries.map((r) => (
+               <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
+                 <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
+                   {r.kind === "income" ? "আয়" : "ব্যয়"}
+                 </Badge>
+                 <div className="min-w-0 flex-1">
+                   <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
+-                  <p className="text-xs text-muted-foreground">{r.entry_date} · {r.remarks}</p>
++                  <p className="truncate text-xs text-muted-foreground">
++                    {r.entry_date} · {memberName(r.member_id) || "—"} · {r.remarks}
++                  </p>
+                 </div>
+                 <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
+                   <Pencil className="h-4 w-4" />
+@@ -938,9 +959,10 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+                 </Button>
+               </div>
+             ))}
+-            {(entries.data ?? []).length === 0 && (
++            {visibleEntries.length === 0 && (
+               <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
+             )}
++
+           </div>
+         </CardContent>
+       </Card>
+
+commit 2b24faceedc980fdb31228cf0fbe6f10f8fba2f4
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:16:51 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 27e57bf..897d2a7 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -735,6 +735,9 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+   const [remarks, setRemarks] = useState("");
+   const [busy, setBusy] = useState(false);
+   const [editId, setEditId] = useState<string | null>(null);
++  const [memberQuery, setMemberQuery] = useState("");
++  const [listQuery, setListQuery] = useState("");
++
+ 
+   const entries = useQuery({
+     queryKey: ["historical_txns"],
+
+commit 1f6bf7aa7b95f1f50112fc1981b8465d9c1264ea
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:16:40 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 9994ea0..27e57bf 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -825,12 +825,32 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
+   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
+ 
++  const memberName = (id: string | null | undefined) => {
++    const m = members.find((x) => x.id === id);
++    return m ? `${m.member_no} — ${m.full_name}` : "";
++  };
++
++  const memberOptions = useMemo(
++    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
++    [members, memberQuery],
++  );
++
++  const visibleEntries = useMemo(
++    () =>
++      (entries.data ?? []).filter((r) =>
++        matchesSearch(listQuery, memberName(r.member_id), r.type, r.entry_date, r.remarks, r.amount),
++      ),
++    // eslint-disable-next-line react-hooks/exhaustive-deps
++    [entries.data, listQuery, members],
++  );
++
+   const totals = useMemo(() => {
+-    const rows = entries.data ?? [];
++    const rows = visibleEntries;
+     const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
+     const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
+     return { inc, exp, net: inc - exp };
+-  }, [entries.data]);
++  }, [visibleEntries]);
++
+ 
+   return (
+     <div className="grid gap-4 lg:grid-cols-2">
+
+commit 5ad2da5c2997f4c24af7e92546dc512993dd44e8
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:16:19 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 4073034..9994ea0 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -633,10 +633,19 @@ function OpeningBalanceForm({
+ 
+ 
+       <Card>
+-        <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
++        <CardHeader className="space-y-2">
++          <CardTitle className="text-base">
++            দেওয়া প্রারম্ভিক ব্যালান্স ({bn(visibleOpenings.length)}/{bn(openings.length)})
++          </CardTitle>
++          <Input
++            value={listQuery}
++            onChange={(e) => setListQuery(e.target.value)}
++            placeholder="সার্চ — সদস্যের নাম, আইডি, তারিখ বা মন্তব্য"
++          />
++        </CardHeader>
+         <CardContent className="max-h-[560px] overflow-y-auto p-0">
+           <div className="divide-y divide-border/60">
+-            {openings.map((o) => {
++            {visibleOpenings.map((o) => {
+               const m = members.find((x) => x.id === o.member_id);
+               return (
+                 <div key={o.id} className="p-3 text-sm">
+@@ -660,7 +669,8 @@ function OpeningBalanceForm({
+                 </div>
+               );
+             })}
+-            {openings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">এখনো কিছু নেই</p>}
++            {visibleOpenings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">কিছু মেলেনি</p>}
++
+           </div>
+         </CardContent>
+       </Card>
+
+commit c955f7b16d45dc242b19c0532f1f839557523403
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:16:01 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index cf253d2..4073034 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -539,15 +539,24 @@ function OpeningBalanceForm({
+         <CardContent className="space-y-4">
+           <div className="space-y-1.5">
+             <Label>সদস্য</Label>
++            <Input
++              value={memberQuery}
++              onChange={(e) => setMemberQuery(e.target.value)}
++              placeholder="সদস্য খুঁজুন — নাম বা আইডি (বাংলা/ইংরেজি)"
++            />
+             <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
+               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
+               <SelectContent>
+-                {members.map((m) => (
++                {memberOptions.map((m) => (
+                   <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                 ))}
++                {memberOptions.length === 0 && (
++                  <p className="p-3 text-center text-xs text-muted-foreground">কোনো সদস্য মেলেনি</p>
++                )}
+               </SelectContent>
+             </Select>
+           </div>
++
+           <Field label="তারিখ (as of)">
+             <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
+           </Field>
+
+commit f7a3a4e94daf306384dc65f7c5394445621c47bb
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:15:43 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 56b108c..cf253d2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -17,6 +17,8 @@ import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2
+ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
++import { matchesSearch } from "@/lib/search";
++
+ import { DateField } from "@/components/DateField";
+ import {
+   clearMaterializedOpening,
+
+commit a6aa17ead3846954c694602ee7534b48ae942279
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 06:15:37 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8cc0dc2..56b108c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -343,7 +343,22 @@ function OpeningBalanceForm({
+   const [f, setF] = useState(emptyForm());
+   const [editId, setEditId] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
++  const [memberQuery, setMemberQuery] = useState("");
++  const [listQuery, setListQuery] = useState("");
+   const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
++  const memberOptions = useMemo(
++    () => members.filter((m) => matchesSearch(memberQuery, m.member_no, m.full_name)),
++    [members, memberQuery],
++  );
++  const visibleOpenings = useMemo(
++    () =>
++      openings.filter((o) => {
++        const m = members.find((x) => x.id === o.member_id);
++        return matchesSearch(listQuery, m?.member_no, m?.full_name, o.as_of_date, o.note);
++      }),
++    [openings, members, listQuery],
++  );
++
+   const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
+     setPreview(null);
+     setF((p) => ({ ...p, [k]: e.target.value }));
+
+commit ac60b158c4756c57c08c718bf693b428bcf1b900
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 05:51:56 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index fcb109e..8cc0dc2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -625,7 +625,7 @@ function OpeningBalanceForm({
+                   </div>
+                   <p className="mt-1 text-xs text-muted-foreground">
+                     ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
+-                    {" "}কিস্তি {money(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
++                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                   </p>
+                   <p className="text-xs text-muted-foreground">
+                     সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
+
+commit c7495997bba20f6f000a2a5f6b08248c2fddd7c6
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Thu Aug 6 05:51:43 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b2cb1c2..fcb109e 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -290,6 +290,7 @@ type OB = {
+   installment_amount: number;
+   installment_type: string;
+   loan_serial: number;
++  total_installments: number;
+   loan_outstanding: number;
+   loan_paid_total: number;
+   installments_paid_count: number;
+@@ -313,6 +314,7 @@ const emptyForm = () => ({
+   installment_amount: "0",
+   installment_type: "monthly",
+   loan_serial: "1",
++  total_installments: "0",
+   loan_outstanding: "0",
+   loan_interest_opening: "0",
+   loan_paid_total: "0",
+@@ -368,6 +370,7 @@ function OpeningBalanceForm({
+       installment_amount: String(o.installment_amount ?? 0),
+       installment_type: o.installment_type ?? "monthly",
+       loan_serial: String(o.loan_serial ?? 1),
++      total_installments: String(o.total_installments ?? 0),
+       loan_outstanding: String(o.loan_outstanding ?? 0),
+       loan_interest_opening: String(o.loan_interest_opening ?? 0),
+       loan_paid_total: String(o.loan_paid_total ?? 0),
+@@ -438,6 +441,7 @@ function OpeningBalanceForm({
+       installment_amount: n(f.installment_amount),
+       installment_type: f.installment_type,
+       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+       installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+     };
+   }
+@@ -475,6 +479,7 @@ function OpeningBalanceForm({
+       installment_amount: n(f.installment_amount),
+       installment_type: f.installment_type,
+       loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++      total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+       installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+       note: f.note || null,
+       is_historical: true,
+@@ -538,6 +543,7 @@ function OpeningBalanceForm({
+               <Input readOnly value={bn(derivedPayable)} className="bg-muted/50" />
+             </Field>
+             <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
++            <Field label="মোট কিস্তির সংখ্যা (যেমন ১১২)"><Input type="number" min={0} value={f.total_installments} onChange={set("total_installments")} /></Field>
+             <Field label="কিস্তির ধরন">
+               <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
+                 <SelectTrigger><SelectValue /></SelectTrigger>
+@@ -546,7 +552,7 @@ function OpeningBalanceForm({
+                 </SelectContent>
+               </Select>
+             </Field>
+-            <Field label="কিস্তির পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
++            <Field label="কিস্তির টাকার পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
+             <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
+             <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
+             <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
+@@ -619,7 +625,7 @@ function OpeningBalanceForm({
+                   </div>
+                   <p className="mt-1 text-xs text-muted-foreground">
+                     ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
+-                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
++                    {" "}কিস্তি {money(o.installment_amount ?? 0)} × {bn(o.total_installments ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                   </p>
+                   <p className="text-xs text-muted-foreground">
+                     সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
+
+commit bdc288579cc547d36736c3c2a8843cca3826de53
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:30:33 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 256f71f..b2cb1c2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -891,7 +891,11 @@ function OpeningPreview({ plan }: { plan: OpeningPlan }) {
+     <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+       <div className="flex flex-wrap items-center gap-2">
+         <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
+-        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
++        {plan.accounts.map((a) => (
++          <Badge key={a.account_no} variant="outline">
++            {a.label} স্থিতি {money(a.balance)}
++          </Badge>
++        ))}
+         <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
+         <Badge variant="outline">
+           কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}
+
+commit 7e09a2b9845d62cb876b09cb58a02fd266d2af20
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:30:27 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index cdf463c..256f71f 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -622,8 +622,8 @@ function OpeningBalanceForm({
+                     {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
+                   </p>
+                   <p className="text-xs text-muted-foreground">
+-                    সঞ্চয় {bn(o.savings_opening ?? 0)} · DPS {bn(o.dps_opening ?? 0)} · FDR {bn(o.fdr_opening ?? 0)} ·
+-                    {" "}উত্তোলন {bn(o.withdrawal_total ?? 0)} · FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
++                    সঞ্চয় {bn(o.savings_opening ?? 0)}−{bn(o.savings_withdrawal ?? 0)} · DPS {bn(o.dps_opening ?? 0)}−{bn(o.dps_withdrawal ?? 0)} · FDR {bn(o.fdr_opening ?? 0)}−{bn(o.fdr_withdrawal ?? 0)} ·
++                    {" "}FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
+                   </p>
+                 </div>
+               );
+
+commit dee8f4bc1c8d0cb167e0022beed4750c9ef5b66c
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:30:12 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 87d33ac..cdf463c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -557,14 +557,19 @@ function OpeningBalanceForm({
+ 
+           <SectionTitle>সঞ্চয় / ডিপিএস / এফডিআর</SectionTitle>
+           <div className="grid gap-3 sm:grid-cols-2">
+-            <Field label="মোট সঞ্চয়"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
+-            <Field label="মোট ডিপিএস"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
+-            <Field label="মোট এফডিআর"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
+-            <Field label="মোট উত্তোলন"><Input type="number" value={f.withdrawal_total} onChange={set("withdrawal_total")} /></Field>
++            <Field label="সাধারণ সঞ্চয় জমা"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
++            <Field label="সাধারণ সঞ্চয় উত্তোলন"><Input type="number" value={f.savings_withdrawal} onChange={set("savings_withdrawal")} /></Field>
++            <Field label="ডিপিএস জমা"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
++            <Field label="ডিপিএস উত্তোলন"><Input type="number" value={f.dps_withdrawal} onChange={set("dps_withdrawal")} /></Field>
++            <Field label="এফডিআর জমা"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
++            <Field label="এফডিআর উত্তোলন"><Input type="number" value={f.fdr_withdrawal} onChange={set("fdr_withdrawal")} /></Field>
+             <Field label="এফডিআর লাভ কত তম (বার)"><Input type="number" min={0} value={f.fdr_profit_count} onChange={set("fdr_profit_count")} /></Field>
+             <Field label="এফডিআর লাভ কত নিল"><Input type="number" value={f.fdr_profit_amount} onChange={set("fdr_profit_amount")} /></Field>
+-            <div className="sm:col-span-2 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
+-              নিট জমা (সঞ্চয়+ডিপিএস+এফডিআর − উত্তোলন): <b>{bn(netSavings)}</b> টাকা
++            <div className="sm:col-span-2 grid gap-1 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
++              <span>প্রতিটি খাত আলাদা হিসাব — একসাথে যোগ করা হয় না।</span>
++              <span>সাধারণ সঞ্চয় স্থিতি: <b>{bn(netSavingsOnly)}</b> টাকা</span>
++              <span>ডিপিএস স্থিতি: <b>{bn(netDps)}</b> টাকা</span>
++              <span>এফডিআর স্থিতি: <b>{bn(netFdr)}</b> টাকা</span>
+             </div>
+           </div>
+ 
+
+commit 14487be9f2f7f5eef832722d95c027de053d8a2d
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:56 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8886476..87d33ac 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -460,7 +460,10 @@ function OpeningBalanceForm({
+       savings_opening: n(f.savings_opening),
+       dps_opening: n(f.dps_opening),
+       fdr_opening: n(f.fdr_opening),
+-      withdrawal_total: n(f.withdrawal_total),
++      savings_withdrawal: n(f.savings_withdrawal),
++      dps_withdrawal: n(f.dps_withdrawal),
++      fdr_withdrawal: n(f.fdr_withdrawal),
++      withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
+       fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+       fdr_profit_amount: n(f.fdr_profit_amount),
+       loan_principal_opening: n(f.loan_principal_opening),
+
+commit 217b02b0d6add1e671a0989510dfb71c6bac9f3e
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:49 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index ccc79ad..8886476 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -426,7 +426,9 @@ function OpeningBalanceForm({
+       savings_opening: n(f.savings_opening),
+       dps_opening: n(f.dps_opening),
+       fdr_opening: n(f.fdr_opening),
+-      withdrawal_total: n(f.withdrawal_total),
++      savings_withdrawal: n(f.savings_withdrawal),
++      dps_withdrawal: n(f.dps_withdrawal),
++      fdr_withdrawal: n(f.fdr_withdrawal),
+       fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+       fdr_profit_amount: n(f.fdr_profit_amount),
+       loan_principal_opening: n(f.loan_principal_opening),
+
+commit 35d35df52cf90fe6c90205189d506750a27ce310
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:43 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 4ce78fb..ccc79ad 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -408,8 +408,14 @@ function OpeningBalanceForm({
+     if (n(f.loan_paid_total) > derivedPayable) {
+       toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
+     }
+-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
+-      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
++    if (n(f.savings_withdrawal) > n(f.savings_opening)) {
++      toast.error("সঞ্চয় উত্তোলন সঞ্চয় জমার চেয়ে বেশি হতে পারে না"); return null;
++    }
++    if (n(f.dps_withdrawal) > n(f.dps_opening)) {
++      toast.error("ডিপিএস উত্তোলন ডিপিএস জমার চেয়ে বেশি হতে পারে না"); return null;
++    }
++    if (n(f.fdr_withdrawal) > n(f.fdr_opening)) {
++      toast.error("এফডিআর উত্তোলন এফডিআর জমার চেয়ে বেশি হতে পারে না"); return null;
+     }
+     const mem = members.find((x) => x.id === f.member_id);
+     if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
+
+commit 9ea82a7df5ce3171de5558008800730eaac51e67
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:32 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 567275a..4ce78fb 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -375,7 +375,9 @@ function OpeningBalanceForm({
+       savings_opening: String(o.savings_opening ?? 0),
+       dps_opening: String(o.dps_opening ?? 0),
+       fdr_opening: String(o.fdr_opening ?? 0),
+-      withdrawal_total: String(o.withdrawal_total ?? 0),
++      savings_withdrawal: String(o.savings_withdrawal ?? 0),
++      dps_withdrawal: String(o.dps_withdrawal ?? 0),
++      fdr_withdrawal: String(o.fdr_withdrawal ?? 0),
+       fdr_profit_count: String(o.fdr_profit_count ?? 0),
+       fdr_profit_amount: String(o.fdr_profit_amount ?? 0),
+       note: o.note ?? "",
+
+commit 52e1a92fb5b03e945fb46c2b3ffd32e4c2fca5cb
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:25 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index fb2769c..567275a 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -350,6 +350,7 @@ function OpeningBalanceForm({
+ 
+   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
+   const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
++  const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
+   // প্রতিটি খাত আলাদা — যোগ করে একক নিট হিসাব করা হয় না
+   const netSavingsOnly = n(f.savings_opening) - n(f.savings_withdrawal);
+   const netDps = n(f.dps_opening) - n(f.dps_withdrawal);
+
+commit 0c6811eb0fccbedf559bb941b17e59a73b0e5255
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:17 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 2983e51..fb2769c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -350,9 +350,10 @@ function OpeningBalanceForm({
+ 
+   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
+   const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
+-  const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
+-  const netSavings =
+-    n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
++  // প্রতিটি খাত আলাদা — যোগ করে একক নিট হিসাব করা হয় না
++  const netSavingsOnly = n(f.savings_opening) - n(f.savings_withdrawal);
++  const netDps = n(f.dps_opening) - n(f.dps_withdrawal);
++  const netFdr = n(f.fdr_opening) - n(f.fdr_withdrawal);
+ 
+   function startEdit(o: OB) {
+     setPreview(null);
+
+commit 7fa952f8e2a2f3ffc2b308a4f3bb78e2b91785a0
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:07 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 424c064..2983e51 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -320,7 +320,9 @@ const emptyForm = () => ({
+   savings_opening: "0",
+   dps_opening: "0",
+   fdr_opening: "0",
+-  withdrawal_total: "0",
++  savings_withdrawal: "0",
++  dps_withdrawal: "0",
++  fdr_withdrawal: "0",
+   fdr_profit_count: "0",
+   fdr_profit_amount: "0",
+   note: "",
+
+commit 48164127ea352782dade47168157a2dc8fee3e07
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:29:01 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 11c287c..424c064 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -296,6 +296,9 @@ type OB = {
+   dps_opening: number;
+   fdr_opening: number;
+   withdrawal_total: number;
++  savings_withdrawal: number;
++  dps_withdrawal: number;
++  fdr_withdrawal: number;
+   fdr_profit_count: number;
+   fdr_profit_amount: number;
+   note: string | null;
+
+commit 28df4ac9e1f4f129795b6460dc9aa2aad42aa75b
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:16:34 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index ba778ce..11c287c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -350,6 +350,7 @@ function OpeningBalanceForm({
+     n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
+ 
+   function startEdit(o: OB) {
++    setPreview(null);
+     setEditId(o.id);
+     setF({
+       member_id: o.member_id,
+@@ -857,3 +858,118 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+   );
+ 
+ }
++
++/** প্রিভিউ: সেভ করলে ঠিক কোন কোন রেকর্ড তৈরি হবে তার পূর্ণ তালিকা। */
++function OpeningPreview({ plan }: { plan: OpeningPlan }) {
++  const money = (v: number) => `${bn(Math.round(v * 100) / 100)} ৳`;
++  return (
++    <div className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
++      <div className="flex flex-wrap items-center gap-2">
++        <Badge variant="secondary">মোট {bn(plan.totals.recordCount)}টি রেকর্ড তৈরি হবে</Badge>
++        <Badge variant="outline">নিট জমা {money(plan.totals.savingsNet)}</Badge>
++        <Badge variant="outline">ঋণ বকেয়া {money(plan.totals.loanOutstanding)}</Badge>
++        <Badge variant="outline">
++          কিস্তি: পরিশোধিত {bn(plan.totals.paidInstallments)} / বকেয়া {bn(plan.totals.unpaidInstallments)}
++        </Badge>
++      </div>
++
++      {plan.warnings.length > 0 && (
++        <div className="space-y-1 rounded-lg border border-destructive/40 bg-destructive/10 p-2 text-xs">
++          {plan.warnings.map((w, i) => (
++            <p key={i} className="flex gap-1.5 text-destructive">
++              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {w}
++            </p>
++          ))}
++        </div>
++      )}
++
++      {plan.accounts.length > 0 && (
++        <div className="space-y-2">
++          <p className="text-xs font-semibold text-muted-foreground">সঞ্চয় / ডিপিএস / এফডিআর অ্যাকাউন্ট</p>
++          {plan.accounts.map((a) => (
++            <div key={a.account_no} className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
++              <div className="flex flex-wrap items-center justify-between gap-2">
++                <span className="font-medium">{a.label} — {a.account_no}</span>
++                <span>ব্যালান্স {money(a.balance)}</span>
++              </div>
++              <ul className="mt-1 space-y-0.5 text-muted-foreground">
++                {a.txns.map((t, i) => (
++                  <li key={i}>
++                    • {t.txn_type === "deposit" ? "জমা" : "উত্তোলন"} {money(t.amount)} — {t.txn_date} (ব্যালান্স {money(t.balance_after)})
++                  </li>
++                ))}
++              </ul>
++            </div>
++          ))}
++        </div>
++      )}
++
++      {plan.loan && (
++        <div className="space-y-2">
++          <p className="text-xs font-semibold text-muted-foreground">ঋণ ও কিস্তি</p>
++          <div className="rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
++            <div className="flex flex-wrap items-center justify-between gap-2">
++              <span className="font-medium">ঋণ নং {plan.loan.loan_no}</span>
++              <Badge variant={plan.loan.status === "closed" ? "secondary" : "default"}>
++                {plan.loan.status === "closed" ? "পরিশোধিত" : "চলমান"}
++              </Badge>
++            </div>
++            <p className="mt-1 text-muted-foreground">
++              আসল {money(plan.loan.principal)} + মুনাফা {money(plan.loan.profit_total)} = পরিশোধযোগ্য {money(plan.loan.payable)} ·
++              {" "}পরিশোধিত {money(plan.loan.paid_total)} · বকেয়া {money(plan.loan.outstanding)}
++            </p>
++            <p className="text-muted-foreground">
++              কিস্তি {money(plan.loan.installment_amount)} × {bn(plan.loan.total_installments)} · প্রথম কিস্তি {plan.loan.first_installment_date}
++            </p>
++            <div className="mt-2 max-h-56 overflow-y-auto rounded border border-border/50">
++              <table className="w-full text-[11px]">
++                <thead className="sticky top-0 bg-muted/60 text-muted-foreground">
++                  <tr>
++                    <th className="p-1 text-left">নং</th>
++                    <th className="p-1 text-left">তারিখ</th>
++                    <th className="p-1 text-right">আসল</th>
++                    <th className="p-1 text-right">মুনাফা</th>
++                    <th className="p-1 text-right">মোট</th>
++                    <th className="p-1 text-right">পরিশোধ</th>
++                    <th className="p-1 text-center">অবস্থা</th>
++                  </tr>
++                </thead>
++                <tbody>
++                  {plan.loan.installments.map((r) => (
++                    <tr key={r.installment_no} className="border-t border-border/40">
++                      <td className="p-1">{bn(r.installment_no)}</td>
++                      <td className="p-1">{r.due_date}</td>
++                      <td className="p-1 text-right">{bn(r.principal_due)}</td>
++                      <td className="p-1 text-right">{bn(r.profit_due)}</td>
++                      <td className="p-1 text-right">{bn(r.total_due)}</td>
++                      <td className="p-1 text-right">{bn(r.paid_amount)}</td>
++                      <td className="p-1 text-center">{r.is_paid ? "✔" : "বকেয়া"}</td>
++                    </tr>
++                  ))}
++                </tbody>
++              </table>
++            </div>
++          </div>
++        </div>
++      )}
++
++      {plan.entries.length > 0 && (
++        <div className="space-y-1">
++          <p className="text-xs font-semibold text-muted-foreground">আয় / ব্যয় এন্ট্রি</p>
++          {plan.entries.map((e, i) => (
++            <div key={i} className="flex items-center justify-between rounded-lg border border-border/60 bg-background/60 p-2 text-xs">
++              <span>{e.kind === "income" ? "আয়" : "ব্যয়"} — {e.label}</span>
++              <span className={e.kind === "income" ? "text-emerald-500" : "text-destructive"}>
++                {e.kind === "income" ? "+" : "−"} {money(e.amount)}
++              </span>
++            </div>
++          ))}
++        </div>
++      )}
++
++      {plan.totals.recordCount === 0 && (
++        <p className="text-xs text-muted-foreground">এই তথ্যে কোনো রেকর্ড তৈরি হবে না — অঙ্কগুলো দিন।</p>
++      )}
++    </div>
++  );
++}
+
+commit eb77eac9d0160f9c15c016ed08d14ecad3a70e80
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:16:02 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index a10cfff..ba778ce 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+ import {
+   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+ } from "@/components/ui/select";
+-import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
++import { AlertTriangle, Eye, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
+ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
+@@ -496,7 +496,7 @@ function OpeningBalanceForm({
+         <CardContent className="space-y-4">
+           <div className="space-y-1.5">
+             <Label>সদস্য</Label>
+-            <Select value={f.member_id} onValueChange={(v) => setF((p) => ({ ...p, member_id: v }))}>
++            <Select value={f.member_id} onValueChange={(v) => { setPreview(null); setF((p) => ({ ...p, member_id: v })); }}>
+               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
+               <SelectContent>
+                 {members.map((m) => (
+
+commit dfa8cfb6b37054a19e6900f692f0463f99096293
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:15:53 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 1695be6..a10cfff 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -548,20 +548,32 @@ function OpeningBalanceForm({
+           </div>
+ 
+           <Field label="নোট"><Input value={f.note} onChange={set("note")} /></Field>
+-          <div className="flex gap-2">
+-            <Button onClick={save} disabled={busy}>
++          <div className="flex flex-wrap gap-2">
++            <Button variant={preview ? "outline" : "default"} onClick={doPreview} disabled={busy}>
++              <Eye className="mr-2 h-4 w-4" />
++              প্রিভিউ দেখুন
++            </Button>
++            <Button onClick={save} disabled={busy || !preview}>
+               {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+-              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
++              {editId ? "নিশ্চিত করে সংশোধন" : "নিশ্চিত করে সংরক্ষণ"}
+             </Button>
+             {editId && (
+-              <Button variant="outline" onClick={() => { setEditId(null); setF(emptyForm()); }}>
++              <Button variant="ghost" onClick={() => { setEditId(null); setPreview(null); setF(emptyForm()); }}>
+                 বাতিল
+               </Button>
+             )}
+           </div>
++          {!preview && (
++            <p className="text-xs text-muted-foreground">
++              আগে প্রিভিউ দেখে যাচাই করুন — কোন কোন এন্ট্রি তৈরি হবে দেখানো হবে, তারপর সংরক্ষণ সক্রিয় হবে।
++            </p>
++          )}
++
++          {preview && <OpeningPreview plan={preview.plan} />}
+         </CardContent>
+       </Card>
+ 
++
+       <Card>
+         <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
+         <CardContent className="max-h-[560px] overflow-y-auto p-0">
+
+commit 5d28b381105c7f60e7118c7a2bce38cbe5edd165
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:15:37 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index f9fe7cb..1695be6 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -336,8 +336,11 @@ function OpeningBalanceForm({
+   const [f, setF] = useState(emptyForm());
+   const [editId, setEditId] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
+-  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) =>
++  const [preview, setPreview] = useState<{ input: OpeningInput; plan: OpeningPlan } | null>(null);
++  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) => {
++    setPreview(null);
+     setF((p) => ({ ...p, [k]: e.target.value }));
++  };
+   const n = (v: string) => Number(v) || 0;
+ 
+   // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
+
+commit b43378320c3e7d08e53691f2939b00e495a88e90
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:15:24 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index c6c602e..f9fe7cb 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -18,7 +18,13 @@ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
+ import { DateField } from "@/components/DateField";
+-import { clearMaterializedOpening, materializeOpening } from "@/lib/opening-materialize";
++import {
++  clearMaterializedOpening,
++  materializeOpening,
++  planOpening,
++  type OpeningInput,
++  type OpeningPlan,
++} from "@/lib/opening-materialize";
+ 
+ 
+ export const Route = createFileRoute("/_authenticated/historical")({
+
+commit 459690d5ac7eb6f3c50a648e91b6a2f1017f0a7b
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 07:15:16 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 3c392ac..c6c602e 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -383,13 +383,47 @@ function OpeningBalanceForm({
+   }
+ 
+ 
++  function buildInput(): OpeningInput | null {
++    if (!f.member_id) { toast.error("সদস্য নির্বাচন করুন"); return null; }
++    if (f.as_of_date > today()) { toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না"); return null; }
++    if (n(f.loan_paid_total) > derivedPayable) {
++      toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না"); return null;
++    }
++    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening)) {
++      toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না"); return null;
++    }
++    const mem = members.find((x) => x.id === f.member_id);
++    if (!mem) { toast.error("সদস্য পাওয়া যায়নি"); return null; }
++    return {
++      member_id: f.member_id,
++      member_no: mem.member_no,
++      as_of_date: f.as_of_date,
++      savings_opening: n(f.savings_opening),
++      dps_opening: n(f.dps_opening),
++      fdr_opening: n(f.fdr_opening),
++      withdrawal_total: n(f.withdrawal_total),
++      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++      fdr_profit_amount: n(f.fdr_profit_amount),
++      loan_principal_opening: n(f.loan_principal_opening),
++      loan_profit_total: n(f.loan_profit_total),
++      loan_paid_total: n(f.loan_paid_total),
++      loan_interest_opening: n(f.loan_interest_opening),
++      installment_amount: n(f.installment_amount),
++      installment_type: f.installment_type,
++      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++    };
++  }
++
++  function doPreview() {
++    const input = buildInput();
++    if (!input) return;
++    setPreview({ input, plan: planOpening(input) });
++  }
++
+   async function save() {
+-    if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
+-    if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
+-    if (n(f.loan_paid_total) > derivedPayable)
+-      return toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না");
+-    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening))
+-      return toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না");
++    const input = preview?.input ?? buildInput();
++    if (!input) return;
+ 
+     setBusy(true);
+     const { data: u } = await supabase.auth.getUser();
+@@ -422,29 +456,8 @@ function OpeningBalanceForm({
+     if (error) { setBusy(false); return toast.error(error.message); }
+ 
+     // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
+-    const mem = members.find((x) => x.id === f.member_id);
+     try {
+-      if (mem) {
+-        await materializeOpening({
+-          member_id: f.member_id,
+-          member_no: mem.member_no,
+-          as_of_date: f.as_of_date,
+-          savings_opening: n(f.savings_opening),
+-          dps_opening: n(f.dps_opening),
+-          fdr_opening: n(f.fdr_opening),
+-          withdrawal_total: n(f.withdrawal_total),
+-          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-          fdr_profit_amount: n(f.fdr_profit_amount),
+-          loan_principal_opening: n(f.loan_principal_opening),
+-          loan_profit_total: n(f.loan_profit_total),
+-          loan_paid_total: n(f.loan_paid_total),
+-          loan_interest_opening: n(f.loan_interest_opening),
+-          installment_amount: n(f.installment_amount),
+-          installment_type: f.installment_type,
+-          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-        });
+-      }
++      await materializeOpening(input);
+     } catch (e) {
+       setBusy(false);
+       return toast.error(
+@@ -456,11 +469,13 @@ function OpeningBalanceForm({
+       editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
+     );
+     setEditId(null);
++    setPreview(null);
+     setF(emptyForm());
+     onSaved();
+ 
+   }
+ 
++
+   return (
+     <div className="grid gap-4 lg:grid-cols-2">
+       <Card>
+
+commit 4ffa7bf61acc727549cbca4dfb8c7f33ad934143
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 06:40:51 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 24994ca..3c392ac 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -222,7 +222,10 @@ function HistoricalPage() {
+           <OpeningBalanceForm
+             members={members.data ?? []}
+             openings={(openings.data ?? []) as any}
+-            onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
++            onSaved={() => {
++              for (const k of ["member_opening_balances", "savings", "savings_accounts", "loans", "loan_installments", "income", "expense", "dashboard"])
++                qc.invalidateQueries({ queryKey: [k] });
++            }}
+           />
+         </TabsContent>
+ 
+
+commit fe0aaf67c81350f8315fb666911253ba0c6218b3
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 06:40:37 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 876c650..24994ca 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -18,6 +18,8 @@ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
+ import { DateField } from "@/components/DateField";
++import { clearMaterializedOpening, materializeOpening } from "@/lib/opening-materialize";
++
+ 
+ export const Route = createFileRoute("/_authenticated/historical")({
+   head: () => ({
+
+commit 5efb198751814ddf59536f548b239222a31f42d6
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 06:40:31 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index c93a352..876c650 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -414,12 +414,46 @@ function OpeningBalanceForm({
+     const { error } = editId
+       ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+       : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
++    if (error) { setBusy(false); return toast.error(error.message); }
++
++    // ওপেনিং থেকে বাস্তব সঞ্চয়/ঋণ রেকর্ড তৈরি — যাতে বাকি সব লজিক অটো মিলে যায়
++    const mem = members.find((x) => x.id === f.member_id);
++    try {
++      if (mem) {
++        await materializeOpening({
++          member_id: f.member_id,
++          member_no: mem.member_no,
++          as_of_date: f.as_of_date,
++          savings_opening: n(f.savings_opening),
++          dps_opening: n(f.dps_opening),
++          fdr_opening: n(f.fdr_opening),
++          withdrawal_total: n(f.withdrawal_total),
++          fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++          fdr_profit_amount: n(f.fdr_profit_amount),
++          loan_principal_opening: n(f.loan_principal_opening),
++          loan_profit_total: n(f.loan_profit_total),
++          loan_paid_total: n(f.loan_paid_total),
++          loan_interest_opening: n(f.loan_interest_opening),
++          installment_amount: n(f.installment_amount),
++          installment_type: f.installment_type,
++          loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++          installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        });
++      }
++    } catch (e) {
++      setBusy(false);
++      return toast.error(
++        `ব্যালান্স সংরক্ষিত, তবে অটো রেকর্ড তৈরি ব্যর্থ: ${e instanceof Error ? e.message : "ত্রুটি"}`,
++      );
++    }
+     setBusy(false);
+-    if (error) return toast.error(error.message);
+-    toast.success(editId ? "সংশোধন সংরক্ষিত" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত");
++    toast.success(
++      editId ? "সংশোধন সংরক্ষিত — রেকর্ড হালনাগাদ" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত — ঋণ/সঞ্চয় রেকর্ড তৈরি হয়েছে",
++    );
+     setEditId(null);
+     setF(emptyForm());
+     onSaved();
++
+   }
+ 
+   return (
+
+commit 74a33262a3c92a89297fb8a1b73af82af55b76da
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Aug 5 06:40:07 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index ba5a0f3..c93a352 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -361,14 +361,23 @@ function OpeningBalanceForm({
+   }
+ 
+   async function remove(o: OB) {
+-    if (!confirm("এই প্রারম্ভিক এন্ট্রি ডিলিট করবেন?")) return;
++    if (!confirm("এই প্রারম্ভিক এন্ট্রি ও এর অটো-তৈরি ঋণ/সঞ্চয় রেকর্ড ডিলিট করবেন?")) return;
++    const m = members.find((x) => x.id === o.member_id);
+     const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
+     if (error) return toast.error(error.message);
++    if (m) {
++      try {
++        await clearMaterializedOpening(o.member_id, m.member_no);
++      } catch (e) {
++        toast.error(e instanceof Error ? e.message : "অটো রেকর্ড মুছতে সমস্যা");
++      }
++    }
+     if (editId === o.id) { setEditId(null); setF(emptyForm()); }
+     toast.success("ডিলিট হয়েছে");
+     onSaved();
+   }
+ 
++
+   async function save() {
+     if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
+     if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
+
+commit f071d380c9b30119ac69f2e6be9e4743618dac06
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Tue Aug 4 11:35:50 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 0ffda6c..ba5a0f3 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -185,7 +185,7 @@ function HistoricalPage() {
+               </div>
+ 
+               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
+-                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
++                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-300" />
+                 মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
+                 হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
+               </div>
+@@ -748,7 +748,7 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+           <div className="divide-y divide-border/60">
+             {(entries.data ?? []).map((r) => (
+               <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
+-                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-600" : "text-destructive"}>
++                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-300" : "text-destructive"}>
+                   {r.kind === "income" ? "আয়" : "ব্যয়"}
+                 </Badge>
+                 <div className="min-w-0 flex-1">
+
+commit 06ffb70a3c699d1e01bb04fbe549260fd7768ae3
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Tue Aug 4 03:40:17 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b46cff2..0ffda6c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -434,7 +434,7 @@ function OpeningBalanceForm({
+             </Select>
+           </div>
+           <Field label="তারিখ (as of)">
+-            <Input type="date" value={f.as_of_date} max={today()} onChange={set("as_of_date")} />
++            <DateField value={f.as_of_date} max={today()} onChange={(v) => set("as_of_date")({ target: { value: v } })} />
+           </Field>
+ 
+           <SectionTitle>ঋণ সংক্রান্ত</SectionTitle>
+
+commit c7d9d9b99e6ce1ea01c0ab2daa3da006cec7076b
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Tue Aug 4 03:39:57 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 8824b96..b46cff2 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -17,6 +17,7 @@ import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } fr
+ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
++import { DateField } from "@/components/DateField";
+ 
+ export const Route = createFileRoute("/_authenticated/historical")({
+   head: () => ({
+@@ -707,7 +708,7 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+               </SelectContent>
+             </Select>
+           </Field>
+-          <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
++          <Field label="তারিখ"><DateField max={today()} value={date} onChange={(v) => setDate(v)} /></Field>
+           <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+           {kind === "income" && (
+             <Field label="সদস্য (ঐচ্ছিক)">
+
+commit 000c2ceb3cde613efa963df742e70f13bb7215f1
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Aug 2 09:05:47 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index b4ba48c..8824b96 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -573,6 +573,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
+ }
+ 
+ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
++  const qc = useQueryClient();
+   const [kind, setKind] = useState<"income" | "expense">("income");
+   const [memberId, setMemberId] = useState("");
+   const [date, setDate] = useState(today());
+@@ -580,6 +581,56 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+   const [type, setType] = useState("other");
+   const [remarks, setRemarks] = useState("");
+   const [busy, setBusy] = useState(false);
++  const [editId, setEditId] = useState<string | null>(null);
++
++  const entries = useQuery({
++    queryKey: ["historical_txns"],
++    queryFn: async () => {
++      const [inc, exp] = await Promise.all([
++        supabase
++          .from("income_entries")
++          .select("id, amount, entry_date, income_type, member_id, remarks")
++          .eq("is_historical", true)
++          .order("entry_date", { ascending: false })
++          .limit(100),
++        supabase
++          .from("expense_entries")
++          .select("id, amount, entry_date, expense_type, remarks")
++          .eq("is_historical", true)
++          .order("entry_date", { ascending: false })
++          .limit(100),
++      ]);
++      return [
++        ...(inc.data ?? []).map((r: any) => ({ ...r, kind: "income" as const, type: r.income_type })),
++        ...(exp.data ?? []).map((r: any) => ({ ...r, kind: "expense" as const, type: r.expense_type, member_id: null })),
++      ].sort((a, b) => (a.entry_date < b.entry_date ? 1 : -1));
++    },
++  });
++
++  const reset = () => {
++    setEditId(null); setAmount(""); setRemarks(""); setMemberId("");
++    setType("other"); setDate(today());
++  };
++
++  function startEdit(r: any) {
++    setEditId(r.id);
++    setKind(r.kind);
++    setType(r.type);
++    setDate(r.entry_date);
++    setAmount(String(r.amount));
++    setRemarks(r.remarks ?? "");
++    setMemberId(r.member_id ?? "");
++  }
++
++  async function remove(r: any) {
++    if (!confirm("এই পুরনো এন্ট্রি ডিলিট করবেন?")) return;
++    const table = r.kind === "income" ? "income_entries" : "expense_entries";
++    const { error } = await supabase.from(table).delete().eq("id", r.id);
++    if (error) return toast.error(error.message);
++    if (editId === r.id) reset();
++    toast.success("ডিলিট হয়েছে");
++    qc.invalidateQueries({ queryKey: ["historical_txns"] });
++  }
+ 
+   async function save() {
+     if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
+@@ -595,67 +646,129 @@ function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean
+       is_historical: true,
+       created_by: u.user?.id ?? null,
+     };
+-    const { error } =
+-      kind === "income"
+-        ? await supabase.from("income_entries").insert({
+-            ...base, income_type: type as any, member_id: memberId || null,
+-          })
+-        : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any });
++    let error: { message: string } | null = null;
++    if (editId) {
++      const table = kind === "income" ? "income_entries" : "expense_entries";
++      const patch =
++        kind === "income"
++          ? { ...base, income_type: type as any, member_id: memberId || null }
++          : { ...base, expense_type: type as any };
++      ({ error } = await supabase.from(table).update(patch as any).eq("id", editId));
++    } else {
++      ({ error } =
++        kind === "income"
++          ? await supabase.from("income_entries").insert({
++              ...base, income_type: type as any, member_id: memberId || null,
++            })
++          : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any }));
++    }
+     setBusy(false);
+     if (error) return toast.error(error.message);
+-    toast.success("পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
+-    setAmount(""); setRemarks("");
++    toast.success(editId ? "সংশোধন সংরক্ষিত" : "পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
++    reset();
++    qc.invalidateQueries({ queryKey: ["historical_txns"] });
+   }
+ 
+   const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
+   const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
+ 
++  const totals = useMemo(() => {
++    const rows = entries.data ?? [];
++    const inc = rows.filter((r) => r.kind === "income").reduce((s, r) => s + Number(r.amount || 0), 0);
++    const exp = rows.filter((r) => r.kind === "expense").reduce((s, r) => s + Number(r.amount || 0), 0);
++    return { inc, exp, net: inc - exp };
++  }, [entries.data]);
++
+   return (
+-    <Card>
+-      <CardHeader><CardTitle className="text-base">পুরনো লেনদেন (অতীতের তারিখ)</CardTitle></CardHeader>
+-      <CardContent className="grid gap-3 sm:grid-cols-2">
+-        <Field label="ধরন">
+-          <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
+-            <SelectTrigger><SelectValue /></SelectTrigger>
+-            <SelectContent>
+-              <SelectItem value="income">আয়</SelectItem>
+-              <SelectItem value="expense">ব্যয়</SelectItem>
+-            </SelectContent>
+-          </Select>
+-        </Field>
+-        <Field label="খাত">
+-          <Select value={type} onValueChange={setType}>
+-            <SelectTrigger><SelectValue /></SelectTrigger>
+-            <SelectContent>
+-              {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
+-                <SelectItem key={t} value={t}>{t}</SelectItem>
+-              ))}
+-            </SelectContent>
+-          </Select>
+-        </Field>
+-        <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+-        <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
+-        {kind === "income" && (
+-          <Field label="সদস্য (ঐচ্ছিক)">
+-            <Select value={memberId} onValueChange={setMemberId}>
+-              <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
++    <div className="grid gap-4 lg:grid-cols-2">
++      <Card>
++        <CardHeader>
++          <CardTitle className="text-base">
++            {editId ? "পুরনো লেনদেন সংশোধন" : "পুরনো লেনদেন (অতীতের তারিখ)"}
++          </CardTitle>
++        </CardHeader>
++        <CardContent className="grid gap-3 sm:grid-cols-2">
++          <Field label="ধরন">
++            <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
++              <SelectTrigger><SelectValue /></SelectTrigger>
+               <SelectContent>
+-                {members.map((m) => (
+-                  <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
++                <SelectItem value="income">আয়</SelectItem>
++                <SelectItem value="expense">ব্যয়</SelectItem>
++              </SelectContent>
++            </Select>
++          </Field>
++          <Field label="খাত">
++            <Select value={type} onValueChange={setType}>
++              <SelectTrigger><SelectValue /></SelectTrigger>
++              <SelectContent>
++                {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
++                  <SelectItem key={t} value={t}>{t}</SelectItem>
+                 ))}
+               </SelectContent>
+             </Select>
+           </Field>
+-        )}
+-        <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
+-        <div className="sm:col-span-2">
+-          <Button onClick={save} disabled={busy || !active}>
+-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+-            সংরক্ষণ
+-          </Button>
+-          {!active && <p className="mt-2 text-xs text-muted-foreground">Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।</p>}
+-        </div>
+-      </CardContent>
+-    </Card>
++          <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
++          <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
++          {kind === "income" && (
++            <Field label="সদস্য (ঐচ্ছিক)">
++              <Select value={memberId} onValueChange={setMemberId}>
++                <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
++                <SelectContent>
++                  {members.map((m) => (
++                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
++                  ))}
++                </SelectContent>
++              </Select>
++            </Field>
++          )}
++          <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
++          <div className="flex gap-2 sm:col-span-2">
++            <Button onClick={save} disabled={busy || !active}>
++              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
++              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
++            </Button>
++            {editId && <Button variant="outline" onClick={reset}>বাতিল</Button>}
++          </div>
++          {!active && (
++            <p className="text-xs text-muted-foreground sm:col-span-2">
++              Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।
++            </p>
++          )}
++        </CardContent>
++      </Card>
++
++      <Card>
++        <CardHeader>
++          <CardTitle className="text-base">
++            পুরনো এন্ট্রি — আয় {bn(totals.inc)} / ব্যয় {bn(totals.exp)} / নিট {bn(totals.net)}
++          </CardTitle>
++        </CardHeader>
++        <CardContent className="max-h-[520px] overflow-y-auto p-0">
++          <div className="divide-y divide-border/60">
++            {(entries.data ?? []).map((r) => (
++              <div key={`${r.kind}-${r.id}`} className="flex items-center gap-2 p-3 text-sm">
++                <Badge variant="outline" className={r.kind === "income" ? "text-emerald-600" : "text-destructive"}>
++                  {r.kind === "income" ? "আয়" : "ব্যয়"}
++                </Badge>
++                <div className="min-w-0 flex-1">
++                  <p className="truncate">{r.type} — {bn(Number(r.amount))} টাকা</p>
++                  <p className="text-xs text-muted-foreground">{r.entry_date} · {r.remarks}</p>
++                </div>
++                <Button size="icon" variant="ghost" onClick={() => startEdit(r)} aria-label="সংশোধন">
++                  <Pencil className="h-4 w-4" />
++                </Button>
++                <Button size="icon" variant="ghost" onClick={() => remove(r)} aria-label="ডিলিট">
++                  <Trash2 className="h-4 w-4 text-destructive" />
++                </Button>
++              </div>
++            ))}
++            {(entries.data ?? []).length === 0 && (
++              <p className="p-6 text-center text-sm text-muted-foreground">কোনো পুরনো এন্ট্রি নেই</p>
++            )}
++          </div>
++        </CardContent>
++      </Card>
++    </div>
+   );
++
+ }
+
+commit 9e579772dcd24c7e47ebca1798a85f089ef17602
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Aug 2 09:05:07 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 19a9e7e..b4ba48c 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -212,13 +212,18 @@ function HistoricalPage() {
+ 
+         {/* ── প্রারম্ভিক ব্যালান্স ── */}
+         <TabsContent value="opening">
++          <OpeningCashCard
++            value={(settings as any)?.opening_cash_in_hand ?? 0}
++            onSaved={() => refresh()}
++          />
+           <OpeningBalanceForm
+             members={members.data ?? []}
+-            openings={openings.data ?? []}
++            openings={(openings.data ?? []) as any}
+             onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
+           />
+         </TabsContent>
+ 
++
+         {/* ── পুরনো লেনদেন ── */}
+         <TabsContent value="txn">
+           <HistoricalTxnForm members={members.data ?? []} active={active} />
+
+commit a389c7a9c96aeed9782540275af95bb41d2b2073
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Aug 2 09:04:55 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 84a29e1..19a9e7e 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+ import {
+   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+ } from "@/components/ui/select";
+-import { AlertTriangle, History, Loader2, Save, ShieldAlert } from "lucide-react";
++import { AlertTriangle, History, Loader2, Pencil, Save, ShieldAlert, Trash2 } from "lucide-react";
+ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+ import { toBanglaNumber as bn } from "@/lib/bangla";
+
+commit 42aef4a77a31248de06a6fb0267ef8ea85a4a849
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sun Aug 2 09:04:47 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index ebaa3f1..84a29e1 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -261,49 +261,164 @@ function Stat({ label, value }: { label: string; value: string }) {
+ 
+ type M = { id: string; member_no: string; full_name: string; is_historical: boolean };
+ 
++type OB = {
++  id: string;
++  member_id: string;
++  as_of_date: string;
++  savings_opening: number;
++  loan_principal_opening: number;
++  loan_interest_opening: number;
++  loan_total_payable: number;
++  loan_profit_total: number;
++  installment_amount: number;
++  installment_type: string;
++  loan_serial: number;
++  loan_outstanding: number;
++  loan_paid_total: number;
++  installments_paid_count: number;
++  dps_opening: number;
++  fdr_opening: number;
++  withdrawal_total: number;
++  fdr_profit_count: number;
++  fdr_profit_amount: number;
++  note: string | null;
++};
++
++const emptyForm = () => ({
++  member_id: "",
++  as_of_date: today(),
++  loan_total_payable: "0",
++  loan_principal_opening: "0",
++  loan_profit_total: "0",
++  installment_amount: "0",
++  installment_type: "monthly",
++  loan_serial: "1",
++  loan_outstanding: "0",
++  loan_interest_opening: "0",
++  loan_paid_total: "0",
++  installments_paid_count: "0",
++  savings_opening: "0",
++  dps_opening: "0",
++  fdr_opening: "0",
++  withdrawal_total: "0",
++  fdr_profit_count: "0",
++  fdr_profit_amount: "0",
++  note: "",
++});
++
++const INSTALLMENT_TYPES: { v: string; l: string }[] = [
++  { v: "daily", l: "দৈনিক" },
++  { v: "weekly", l: "সাপ্তাহিক" },
++  { v: "monthly", l: "মাসিক" },
++  { v: "one_time", l: "এককালীন" },
++];
++
+ function OpeningBalanceForm({
+   members, openings, onSaved,
+-}: { members: M[]; openings: any[]; onSaved: () => void }) {
+-  const [memberId, setMemberId] = useState("");
+-  const [asOf, setAsOf] = useState(today());
+-  const [savings, setSavings] = useState("0");
+-  const [principal, setPrincipal] = useState("0");
+-  const [interest, setInterest] = useState("0");
+-  const [note, setNote] = useState("");
++}: { members: M[]; openings: OB[]; onSaved: () => void }) {
++  const [f, setF] = useState(emptyForm());
++  const [editId, setEditId] = useState<string | null>(null);
+   const [busy, setBusy] = useState(false);
++  const set = (k: keyof ReturnType<typeof emptyForm>) => (e: { target: { value: string } }) =>
++    setF((p) => ({ ...p, [k]: e.target.value }));
++  const n = (v: string) => Number(v) || 0;
++
++  // লজিক: মোট পরিশোধযোগ্য = আসল + মুনাফা ; বকেয়া = মোট পরিশোধযোগ্য − পরিশোধিত
++  const derivedPayable = n(f.loan_principal_opening) + n(f.loan_profit_total);
++  const derivedDue = Math.max(0, derivedPayable - n(f.loan_paid_total));
++  const netSavings =
++    n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening) - n(f.withdrawal_total);
++
++  function startEdit(o: OB) {
++    setEditId(o.id);
++    setF({
++      member_id: o.member_id,
++      as_of_date: o.as_of_date,
++      loan_total_payable: String(o.loan_total_payable ?? 0),
++      loan_principal_opening: String(o.loan_principal_opening ?? 0),
++      loan_profit_total: String(o.loan_profit_total ?? 0),
++      installment_amount: String(o.installment_amount ?? 0),
++      installment_type: o.installment_type ?? "monthly",
++      loan_serial: String(o.loan_serial ?? 1),
++      loan_outstanding: String(o.loan_outstanding ?? 0),
++      loan_interest_opening: String(o.loan_interest_opening ?? 0),
++      loan_paid_total: String(o.loan_paid_total ?? 0),
++      installments_paid_count: String(o.installments_paid_count ?? 0),
++      savings_opening: String(o.savings_opening ?? 0),
++      dps_opening: String(o.dps_opening ?? 0),
++      fdr_opening: String(o.fdr_opening ?? 0),
++      withdrawal_total: String(o.withdrawal_total ?? 0),
++      fdr_profit_count: String(o.fdr_profit_count ?? 0),
++      fdr_profit_amount: String(o.fdr_profit_amount ?? 0),
++      note: o.note ?? "",
++    });
++  }
++
++  async function remove(o: OB) {
++    if (!confirm("এই প্রারম্ভিক এন্ট্রি ডিলিট করবেন?")) return;
++    const { error } = await supabase.from("member_opening_balances").delete().eq("id", o.id);
++    if (error) return toast.error(error.message);
++    if (editId === o.id) { setEditId(null); setF(emptyForm()); }
++    toast.success("ডিলিট হয়েছে");
++    onSaved();
++  }
+ 
+   async function save() {
+-    if (!memberId) return toast.error("সদস্য নির্বাচন করুন");
++    if (!f.member_id) return toast.error("সদস্য নির্বাচন করুন");
++    if (f.as_of_date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
++    if (n(f.loan_paid_total) > derivedPayable)
++      return toast.error("পরিশোধিত টাকা মোট পরিশোধযোগ্যের চেয়ে বেশি হতে পারে না");
++    if (n(f.withdrawal_total) > n(f.savings_opening) + n(f.dps_opening) + n(f.fdr_opening))
++      return toast.error("উত্তোলন মোট জমার চেয়ে বেশি হতে পারে না");
++
+     setBusy(true);
+     const { data: u } = await supabase.auth.getUser();
+-    const { error } = await supabase.from("member_opening_balances").upsert(
+-      {
+-        member_id: memberId,
+-        as_of_date: asOf,
+-        savings_opening: Number(savings) || 0,
+-        loan_principal_opening: Number(principal) || 0,
+-        loan_interest_opening: Number(interest) || 0,
+-        note: note || null,
+-        is_historical: true,
+-        created_by: u.user?.id ?? null,
+-      },
+-      { onConflict: "member_id" },
+-    );
++    const payload = {
++      member_id: f.member_id,
++      as_of_date: f.as_of_date,
++      savings_opening: n(f.savings_opening),
++      dps_opening: n(f.dps_opening),
++      fdr_opening: n(f.fdr_opening),
++      withdrawal_total: n(f.withdrawal_total),
++      fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++      fdr_profit_amount: n(f.fdr_profit_amount),
++      loan_principal_opening: n(f.loan_principal_opening),
++      loan_profit_total: n(f.loan_profit_total),
++      loan_total_payable: derivedPayable,
++      loan_outstanding: derivedDue,
++      loan_interest_opening: n(f.loan_interest_opening),
++      loan_paid_total: n(f.loan_paid_total),
++      installment_amount: n(f.installment_amount),
++      installment_type: f.installment_type,
++      loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++      installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++      note: f.note || null,
++      is_historical: true,
++      created_by: u.user?.id ?? null,
++    };
++    const { error } = editId
++      ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
++      : await supabase.from("member_opening_balances").upsert(payload, { onConflict: "member_id" });
+     setBusy(false);
+     if (error) return toast.error(error.message);
+-    toast.success("প্রারম্ভিক ব্যালান্স সংরক্ষিত");
+-    setNote("");
++    toast.success(editId ? "সংশোধন সংরক্ষিত" : "প্রারম্ভিক ব্যালান্স সংরক্ষিত");
++    setEditId(null);
++    setF(emptyForm());
+     onSaved();
+   }
+ 
+   return (
+     <div className="grid gap-4 lg:grid-cols-2">
+       <Card>
+-        <CardHeader><CardTitle className="text-base">প্রারম্ভিক ব্যালান্স (Opening Balance)</CardTitle></CardHeader>
+-        <CardContent className="space-y-3">
++        <CardHeader>
++          <CardTitle className="text-base">
++            {editId ? "প্রারম্ভিক এন্ট্রি সংশোধন" : "প্রারম্ভিক ব্যালান্স (Opening Balance)"}
++          </CardTitle>
++        </CardHeader>
++        <CardContent className="space-y-4">
+           <div className="space-y-1.5">
+             <Label>সদস্য</Label>
+-            <Select value={memberId} onValueChange={setMemberId}>
++            <Select value={f.member_id} onValueChange={(v) => setF((p) => ({ ...p, member_id: v }))}>
+               <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
+               <SelectContent>
+                 {members.map((m) => (
+@@ -312,30 +427,88 @@ function OpeningBalanceForm({
+               </SelectContent>
+             </Select>
+           </div>
++          <Field label="তারিখ (as of)">
++            <Input type="date" value={f.as_of_date} max={today()} onChange={set("as_of_date")} />
++          </Field>
++
++          <SectionTitle>ঋণ সংক্রান্ত</SectionTitle>
+           <div className="grid gap-3 sm:grid-cols-2">
+-            <Field label="তারিখ (as of)"><Input type="date" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} /></Field>
+-            <Field label="সঞ্চয় প্রারম্ভিক"><Input type="number" value={savings} onChange={(e) => setSavings(e.target.value)} /></Field>
+-            <Field label="ঋণ আসল বকেয়া"><Input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} /></Field>
+-            <Field label="ঋণ সুদ বকেয়া"><Input type="number" value={interest} onChange={(e) => setInterest(e.target.value)} /></Field>
++            <Field label="ঋণ আসল"><Input type="number" value={f.loan_principal_opening} onChange={set("loan_principal_opening")} /></Field>
++            <Field label="মুনাফা"><Input type="number" value={f.loan_profit_total} onChange={set("loan_profit_total")} /></Field>
++            <Field label="মোট পরিশোধযোগ্য ঋণ (স্বয়ংক্রিয়)">
++              <Input readOnly value={bn(derivedPayable)} className="bg-muted/50" />
++            </Field>
++            <Field label="কততম ঋণ"><Input type="number" min={1} value={f.loan_serial} onChange={set("loan_serial")} /></Field>
++            <Field label="কিস্তির ধরন">
++              <Select value={f.installment_type} onValueChange={(v) => setF((p) => ({ ...p, installment_type: v }))}>
++                <SelectTrigger><SelectValue /></SelectTrigger>
++                <SelectContent>
++                  {INSTALLMENT_TYPES.map((t) => <SelectItem key={t.v} value={t.v}>{t.l}</SelectItem>)}
++                </SelectContent>
++              </Select>
++            </Field>
++            <Field label="কিস্তির পরিমাণ"><Input type="number" value={f.installment_amount} onChange={set("installment_amount")} /></Field>
++            <Field label="কত টাকা পরিশোধ হয়েছে"><Input type="number" value={f.loan_paid_total} onChange={set("loan_paid_total")} /></Field>
++            <Field label="কত কিস্তি পরিশোধ"><Input type="number" min={0} value={f.installments_paid_count} onChange={set("installments_paid_count")} /></Field>
++            <Field label="বকেয়া ঋণ (স্বয়ংক্রিয়)">
++              <Input readOnly value={bn(derivedDue)} className="bg-muted/50" />
++            </Field>
++            <Field label="বকেয়া মুনাফা"><Input type="number" value={f.loan_interest_opening} onChange={set("loan_interest_opening")} /></Field>
++          </div>
++
++          <SectionTitle>সঞ্চয় / ডিপিএস / এফডিআর</SectionTitle>
++          <div className="grid gap-3 sm:grid-cols-2">
++            <Field label="মোট সঞ্চয়"><Input type="number" value={f.savings_opening} onChange={set("savings_opening")} /></Field>
++            <Field label="মোট ডিপিএস"><Input type="number" value={f.dps_opening} onChange={set("dps_opening")} /></Field>
++            <Field label="মোট এফডিআর"><Input type="number" value={f.fdr_opening} onChange={set("fdr_opening")} /></Field>
++            <Field label="মোট উত্তোলন"><Input type="number" value={f.withdrawal_total} onChange={set("withdrawal_total")} /></Field>
++            <Field label="এফডিআর লাভ কত তম (বার)"><Input type="number" min={0} value={f.fdr_profit_count} onChange={set("fdr_profit_count")} /></Field>
++            <Field label="এফডিআর লাভ কত নিল"><Input type="number" value={f.fdr_profit_amount} onChange={set("fdr_profit_amount")} /></Field>
++            <div className="sm:col-span-2 rounded-lg border border-border/60 bg-muted/30 p-2 text-xs text-muted-foreground">
++              নিট জমা (সঞ্চয়+ডিপিএস+এফডিআর − উত্তোলন): <b>{bn(netSavings)}</b> টাকা
++            </div>
++          </div>
++
++          <Field label="নোট"><Input value={f.note} onChange={set("note")} /></Field>
++          <div className="flex gap-2">
++            <Button onClick={save} disabled={busy}>
++              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
++              {editId ? "সংশোধন সংরক্ষণ" : "সংরক্ষণ"}
++            </Button>
++            {editId && (
++              <Button variant="outline" onClick={() => { setEditId(null); setF(emptyForm()); }}>
++                বাতিল
++              </Button>
++            )}
+           </div>
+-          <Field label="নোট"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+-          <Button onClick={save} disabled={busy}>
+-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+-            সংরক্ষণ
+-          </Button>
+         </CardContent>
+       </Card>
+ 
+       <Card>
+         <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
+-        <CardContent className="max-h-[420px] overflow-y-auto p-0">
++        <CardContent className="max-h-[560px] overflow-y-auto p-0">
+           <div className="divide-y divide-border/60">
+             {openings.map((o) => {
+               const m = members.find((x) => x.id === o.member_id);
+               return (
+-                <div key={o.id} className="flex items-center gap-2 p-3 text-sm">
+-                  <span className="min-w-0 flex-1 truncate">{m?.member_no} — {m?.full_name}</span>
+-                  <span className="text-xs text-muted-foreground">সঞ্চয় {bn(o.savings_opening)} / ঋণ {bn(o.loan_principal_opening)}</span>
++                <div key={o.id} className="p-3 text-sm">
++                  <div className="flex items-center gap-2">
++                    <span className="min-w-0 flex-1 truncate font-medium">{m?.member_no} — {m?.full_name}</span>
++                    <Button size="icon" variant="ghost" onClick={() => startEdit(o)} aria-label="সংশোধন">
++                      <Pencil className="h-4 w-4" />
++                    </Button>
++                    <Button size="icon" variant="ghost" onClick={() => remove(o)} aria-label="ডিলিট">
++                      <Trash2 className="h-4 w-4 text-destructive" />
++                    </Button>
++                  </div>
++                  <p className="mt-1 text-xs text-muted-foreground">
++                    ঋণ বকেয়া {bn(o.loan_outstanding ?? 0)} / মুনাফা বকেয়া {bn(o.loan_interest_opening ?? 0)} ·
++                    {" "}কিস্তি {bn(o.installment_amount ?? 0)} ({o.installment_type}) · {bn(o.loan_serial ?? 1)}ম ঋণ
++                  </p>
++                  <p className="text-xs text-muted-foreground">
++                    সঞ্চয় {bn(o.savings_opening ?? 0)} · DPS {bn(o.dps_opening ?? 0)} · FDR {bn(o.fdr_opening ?? 0)} ·
++                    {" "}উত্তোলন {bn(o.withdrawal_total ?? 0)} · FDR লাভ {bn(o.fdr_profit_count ?? 0)} বার / {bn(o.fdr_profit_amount ?? 0)}
++                  </p>
+                 </div>
+               );
+             })}
+@@ -347,6 +520,49 @@ function OpeningBalanceForm({
+   );
+ }
+ 
++function SectionTitle({ children }: { children: React.ReactNode }) {
++  return (
++    <p className="border-b border-border/60 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
++      {children}
++    </p>
++  );
++}
++
++function OpeningCashCard({ value, onSaved }: { value: number; onSaved: () => void }) {
++  const [cash, setCash] = useState(String(value ?? 0));
++  const [busy, setBusy] = useState(false);
++  async function save() {
++    setBusy(true);
++    const { error } = await supabase
++      .from("app_settings")
++      .update({ opening_cash_in_hand: Number(cash) || 0 })
++      .eq("id", "global");
++    setBusy(false);
++    if (error) return toast.error(error.message);
++    toast.success("প্রারম্ভিক হাতে নগদ সংরক্ষিত");
++    onSaved();
++  }
++  return (
++    <Card className="mb-4">
++      <CardHeader><CardTitle className="text-base">হাতে নগদ (প্রারম্ভিক)</CardTitle></CardHeader>
++      <CardContent className="flex flex-wrap items-end gap-3">
++        <div className="w-48 space-y-1.5">
++          <Label>টাকা</Label>
++          <Input type="number" value={cash} onChange={(e) => setCash(e.target.value)} />
++        </div>
++        <Button onClick={save} disabled={busy}>
++          {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
++          সংরক্ষণ
++        </Button>
++        <p className="text-xs text-muted-foreground">
++          পুরনো খাতার শেষ দিনের হাতে নগদ — এটি বর্তমান হিসাবের প্রারম্ভিক ভিত্তি হিসেবে গণ্য হবে।
++        </p>
++      </CardContent>
++    </Card>
++  );
++}
++
++
+ function Field({ label, children }: { label: string; children: React.ReactNode }) {
+   return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+ }
+
+commit ebedd2a6a6a677268ebc9256215a60e27f3e03d0
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 1 09:28:09 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 2fddb49..ebaa3f1 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -16,7 +16,7 @@ import {
+ import { AlertTriangle, History, Loader2, Save, ShieldAlert } from "lucide-react";
+ import { toast } from "sonner";
+ import { useHistoricalMode } from "@/lib/historical-mode";
+-import { bn } from "@/lib/bangla";
++import { toBanglaNumber as bn } from "@/lib/bangla";
+ 
+ export const Route = createFileRoute("/_authenticated/historical")({
+   head: () => ({
+
+commit 1f65f8f84651fbf30bfca9597e66a05daae9ad8f
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Sat Aug 1 09:27:56 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+new file mode 100644
+index 0000000..2fddb49
+--- /dev/null
++++ b/src/routes/_authenticated/historical.tsx
+@@ -0,0 +1,440 @@
++import { createFileRoute } from "@tanstack/react-router";
++import { useMemo, useState } from "react";
++import { useQuery, useQueryClient } from "@tanstack/react-query";
++import { supabase } from "@/integrations/supabase/client";
++import { AppShell, PageHeader, useUserRoles } from "@/components/AppShell";
++import { Button } from "@/components/ui/button";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Textarea } from "@/components/ui/textarea";
++import { Badge } from "@/components/ui/badge";
++import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
++import {
++  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
++} from "@/components/ui/select";
++import { AlertTriangle, History, Loader2, Save, ShieldAlert } from "lucide-react";
++import { toast } from "sonner";
++import { useHistoricalMode } from "@/lib/historical-mode";
++import { bn } from "@/lib/bangla";
++
++export const Route = createFileRoute("/_authenticated/historical")({
++  head: () => ({
++    meta: [
++      { title: "হিস্টোরিক্যাল এন্ট্রি — বিদ্যানিধি ERP" },
++      { name: "description", content: "পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন এন্ট্রি করার নিয়ন্ত্রিত মোড।" },
++      { property: "og:title", content: "হিস্টোরিক্যাল এন্ট্রি — বিদ্যানিধি ERP" },
++      { property: "og:description", content: "পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন এন্ট্রি।" },
++      { property: "og:type", content: "website" },
++      { name: "twitter:card", content: "summary" },
++    ],
++  }),
++  component: HistoricalPage,
++});
++
++const today = () => new Date().toISOString().slice(0, 10);
++
++function HistoricalPage() {
++  const { isAdmin } = useUserRoles();
++  const qc = useQueryClient();
++  const { settings, active, refresh } = useHistoricalMode();
++  const [reason, setReason] = useState("");
++  const [busy, setBusy] = useState(false);
++
++  const members = useQuery({
++    queryKey: ["members", "historical-page"],
++    queryFn: async () => {
++      const { data } = await supabase
++        .from("members")
++        .select("id, member_no, full_name, is_historical, join_date")
++        .order("member_no");
++      return data ?? [];
++    },
++  });
++
++  const openings = useQuery({
++    queryKey: ["member_opening_balances"],
++    queryFn: async () => {
++      const { data } = await supabase.from("member_opening_balances").select("*");
++      return data ?? [];
++    },
++  });
++
++  const logs = useQuery({
++    queryKey: ["historical_mode_logs"],
++    queryFn: async () => {
++      const { data } = await supabase
++        .from("historical_mode_logs")
++        .select("*")
++        .order("created_at", { ascending: false })
++        .limit(20);
++      return data ?? [];
++    },
++  });
++
++  const nonHistoricalCount = useMemo(
++    () => (members.data ?? []).filter((m) => !m.is_historical).length,
++    [members.data],
++  );
++
++  async function toggleMode(next: boolean) {
++    if (!isAdmin) return toast.error("শুধুমাত্র সুপার অ্যাডমিন এই মোড পরিবর্তন করতে পারবেন");
++    if (!reason.trim() || reason.trim().length < 5)
++      return toast.error("কারণ লিখুন (কমপক্ষে ৫ অক্ষর) — অডিট লগে সংরক্ষিত হবে");
++
++    setBusy(true);
++    try {
++      const { data: u } = await supabase.auth.getUser();
++      const uid = u.user?.id ?? null;
++      let flagged = 0;
++
++      if (next) {
++        // মোড চালু করার সময় বিদ্যমান সব সদস্যকে historical করে দাও
++        const ids = (members.data ?? []).filter((m) => !m.is_historical).map((m) => m.id);
++        if (ids.length) {
++          const { error } = await supabase
++            .from("members")
++            .update({ is_historical: true })
++            .in("id", ids);
++          if (error) throw error;
++          flagged = ids.length;
++        }
++      } else {
++        // মোড বন্ধ করার আগে ভ্যালিডেশন
++        const missing = (members.data ?? []).filter(
++          (m) => m.is_historical && !(openings.data ?? []).some((o) => o.member_id === m.id),
++        );
++        if (missing.length) {
++          toast.warning(
++            `${bn(missing.length)} জন হিস্টোরিক্যাল সদস্যের প্রারম্ভিক ব্যালান্স দেওয়া হয়নি`,
++            { description: "চাইলে পরে দিতে পারবেন — তবে হিসাব মিলাতে দিয়ে নেওয়া ভালো।" },
++          );
++        }
++      }
++
++      const { error: sErr } = await supabase
++        .from("app_settings")
++        .update({
++          historical_mode: next,
++          historical_mode_activated_at: next ? new Date().toISOString() : null,
++          historical_mode_activated_by: next ? uid : null,
++          notes: reason.trim(),
++        })
++        .eq("id", "global");
++      if (sErr) throw sErr;
++
++      await supabase.from("historical_mode_logs").insert({
++        action: next ? "enabled" : "disabled",
++        actor_id: uid,
++        reason: reason.trim(),
++        affected_counts: { members_flagged: flagged },
++      });
++
++      setReason("");
++      await refresh();
++      qc.invalidateQueries({ queryKey: ["members"] });
++      qc.invalidateQueries({ queryKey: ["historical_mode_logs"] });
++      toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
++    } catch (e) {
++      toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
++    } finally {
++      setBusy(false);
++    }
++  }
++
++  return (
++    <AppShell title="হিস্টোরিক্যাল এন্ট্রি">
++      <PageHeader
++        title="হিস্টোরিক্যাল ডেটা এন্ট্রি"
++        subtitle="পুরনো সদস্য, প্রারম্ভিক ব্যালান্স ও অতীতের লেনদেন — অটো ক্যালকুলেশন ছাড়াই"
++        action={
++          <Badge className={active ? "bg-amber-500 text-white" : "bg-muted text-muted-foreground"}>
++            {active ? "মোড চালু" : "মোড বন্ধ"}
++          </Badge>
++        }
++      />
++
++      <Tabs defaultValue="control">
++        <TabsList className="mb-4 flex-wrap">
++          <TabsTrigger value="control">মোড নিয়ন্ত্রণ</TabsTrigger>
++          <TabsTrigger value="opening">প্রারম্ভিক ব্যালান্স</TabsTrigger>
++          <TabsTrigger value="txn">পুরনো লেনদেন</TabsTrigger>
++          <TabsTrigger value="logs">অডিট লগ</TabsTrigger>
++        </TabsList>
++
++        {/* ── মোড নিয়ন্ত্রণ ── */}
++        <TabsContent value="control">
++          <Card>
++            <CardHeader>
++              <CardTitle className="flex items-center gap-2 text-base">
++                <History className="h-4 w-4" /> Historical Data Entry Mode
++              </CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-4">
++              {!isAdmin && (
++                <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm">
++                  <ShieldAlert className="h-4 w-4 text-destructive" />
++                  শুধুমাত্র সুপার অ্যাডমিন এই মোড চালু/বন্ধ করতে পারবেন।
++                </div>
++              )}
++              <div className="grid gap-3 sm:grid-cols-3">
++                <Stat label="মোট সদস্য" value={bn((members.data ?? []).length)} />
++                <Stat label="হিস্টোরিক্যাল সদস্য" value={bn((members.data ?? []).length - nonHistoricalCount)} />
++                <Stat label="প্রারম্ভিক ব্যালান্স দেওয়া" value={bn((openings.data ?? []).length)} />
++              </div>
++
++              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground">
++                <AlertTriangle className="mr-1 inline h-3.5 w-3.5 text-amber-600" />
++                মোড চালু করলে: নতুন সদস্য, ঋণ, জমা, কিস্তি ও সুদ ক্যালকুলেশনসহ সব সাধারণ লেনদেন ব্লক
++                হবে; বিদ্যমান সব সদস্য স্বয়ংক্রিয়ভাবে <b>is_historical = true</b> হয়ে যাবে।
++              </div>
++
++              <div className="space-y-1.5">
++                <Label>কারণ (অডিট লগে সংরক্ষিত হবে)</Label>
++                <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
++                  placeholder="যেমন: ২০২৩ সালের পুরনো খাতা এন্ট্রি করার জন্য" />
++              </div>
++
++              <Button disabled={!isAdmin || busy} onClick={() => toggleMode(!active)}
++                variant={active ? "outline" : "default"}>
++                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <History className="mr-2 h-4 w-4" />}
++                {active ? "মোড বন্ধ করুন" : "মোড চালু করুন"}
++              </Button>
++
++              {settings?.historical_mode_activated_at && active && (
++                <p className="text-xs text-muted-foreground">
++                  চালু হয়েছে: {new Date(settings.historical_mode_activated_at).toLocaleString("bn-BD")}
++                </p>
++              )}
++            </CardContent>
++          </Card>
++        </TabsContent>
++
++        {/* ── প্রারম্ভিক ব্যালান্স ── */}
++        <TabsContent value="opening">
++          <OpeningBalanceForm
++            members={members.data ?? []}
++            openings={openings.data ?? []}
++            onSaved={() => qc.invalidateQueries({ queryKey: ["member_opening_balances"] })}
++          />
++        </TabsContent>
++
++        {/* ── পুরনো লেনদেন ── */}
++        <TabsContent value="txn">
++          <HistoricalTxnForm members={members.data ?? []} active={active} />
++        </TabsContent>
++
++        {/* ── লগ ── */}
++        <TabsContent value="logs">
++          <Card>
++            <CardContent className="p-0">
++              <div className="divide-y divide-border/60">
++                {(logs.data ?? []).map((l) => (
++                  <div key={l.id} className="flex flex-wrap items-center gap-2 p-3 text-sm">
++                    <Badge variant="outline">{l.action}</Badge>
++                    <span className="text-muted-foreground">{l.reason}</span>
++                    <span className="ml-auto text-xs text-muted-foreground">
++                      {new Date(l.created_at).toLocaleString("bn-BD")}
++                    </span>
++                  </div>
++                ))}
++                {(logs.data ?? []).length === 0 && (
++                  <p className="p-6 text-center text-sm text-muted-foreground">কোনো লগ নেই</p>
++                )}
++              </div>
++            </CardContent>
++          </Card>
++        </TabsContent>
++      </Tabs>
++    </AppShell>
++  );
++}
++
++function Stat({ label, value }: { label: string; value: string }) {
++  return (
++    <div className="rounded-lg border border-border/60 bg-muted/30 p-3">
++      <p className="text-xs text-muted-foreground">{label}</p>
++      <p className="mt-0.5 font-display text-xl font-bold">{value}</p>
++    </div>
++  );
++}
++
++type M = { id: string; member_no: string; full_name: string; is_historical: boolean };
++
++function OpeningBalanceForm({
++  members, openings, onSaved,
++}: { members: M[]; openings: any[]; onSaved: () => void }) {
++  const [memberId, setMemberId] = useState("");
++  const [asOf, setAsOf] = useState(today());
++  const [savings, setSavings] = useState("0");
++  const [principal, setPrincipal] = useState("0");
++  const [interest, setInterest] = useState("0");
++  const [note, setNote] = useState("");
++  const [busy, setBusy] = useState(false);
++
++  async function save() {
++    if (!memberId) return toast.error("সদস্য নির্বাচন করুন");
++    setBusy(true);
++    const { data: u } = await supabase.auth.getUser();
++    const { error } = await supabase.from("member_opening_balances").upsert(
++      {
++        member_id: memberId,
++        as_of_date: asOf,
++        savings_opening: Number(savings) || 0,
++        loan_principal_opening: Number(principal) || 0,
++        loan_interest_opening: Number(interest) || 0,
++        note: note || null,
++        is_historical: true,
++        created_by: u.user?.id ?? null,
++      },
++      { onConflict: "member_id" },
++    );
++    setBusy(false);
++    if (error) return toast.error(error.message);
++    toast.success("প্রারম্ভিক ব্যালান্স সংরক্ষিত");
++    setNote("");
++    onSaved();
++  }
++
++  return (
++    <div className="grid gap-4 lg:grid-cols-2">
++      <Card>
++        <CardHeader><CardTitle className="text-base">প্রারম্ভিক ব্যালান্স (Opening Balance)</CardTitle></CardHeader>
++        <CardContent className="space-y-3">
++          <div className="space-y-1.5">
++            <Label>সদস্য</Label>
++            <Select value={memberId} onValueChange={setMemberId}>
++              <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন" /></SelectTrigger>
++              <SelectContent>
++                {members.map((m) => (
++                  <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
++                ))}
++              </SelectContent>
++            </Select>
++          </div>
++          <div className="grid gap-3 sm:grid-cols-2">
++            <Field label="তারিখ (as of)"><Input type="date" value={asOf} max={today()} onChange={(e) => setAsOf(e.target.value)} /></Field>
++            <Field label="সঞ্চয় প্রারম্ভিক"><Input type="number" value={savings} onChange={(e) => setSavings(e.target.value)} /></Field>
++            <Field label="ঋণ আসল বকেয়া"><Input type="number" value={principal} onChange={(e) => setPrincipal(e.target.value)} /></Field>
++            <Field label="ঋণ সুদ বকেয়া"><Input type="number" value={interest} onChange={(e) => setInterest(e.target.value)} /></Field>
++          </div>
++          <Field label="নোট"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
++          <Button onClick={save} disabled={busy}>
++            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
++            সংরক্ষণ
++          </Button>
++        </CardContent>
++      </Card>
++
++      <Card>
++        <CardHeader><CardTitle className="text-base">দেওয়া প্রারম্ভিক ব্যালান্স ({bn(openings.length)})</CardTitle></CardHeader>
++        <CardContent className="max-h-[420px] overflow-y-auto p-0">
++          <div className="divide-y divide-border/60">
++            {openings.map((o) => {
++              const m = members.find((x) => x.id === o.member_id);
++              return (
++                <div key={o.id} className="flex items-center gap-2 p-3 text-sm">
++                  <span className="min-w-0 flex-1 truncate">{m?.member_no} — {m?.full_name}</span>
++                  <span className="text-xs text-muted-foreground">সঞ্চয় {bn(o.savings_opening)} / ঋণ {bn(o.loan_principal_opening)}</span>
++                </div>
++              );
++            })}
++            {openings.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">এখনো কিছু নেই</p>}
++          </div>
++        </CardContent>
++      </Card>
++    </div>
++  );
++}
++
++function Field({ label, children }: { label: string; children: React.ReactNode }) {
++  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
++}
++
++function HistoricalTxnForm({ members, active }: { members: M[]; active: boolean }) {
++  const [kind, setKind] = useState<"income" | "expense">("income");
++  const [memberId, setMemberId] = useState("");
++  const [date, setDate] = useState(today());
++  const [amount, setAmount] = useState("");
++  const [type, setType] = useState("other");
++  const [remarks, setRemarks] = useState("");
++  const [busy, setBusy] = useState(false);
++
++  async function save() {
++    if (!active) return toast.error("Historical Mode চালু না থাকলে পুরনো এন্ট্রি করা যাবে না");
++    const amt = Number(amount);
++    if (!amt || amt <= 0) return toast.error("সঠিক টাকার অঙ্ক দিন");
++    if (date > today()) return toast.error("ভবিষ্যতের তারিখ দেওয়া যাবে না");
++    setBusy(true);
++    const { data: u } = await supabase.auth.getUser();
++    const base = {
++      amount: amt,
++      entry_date: date,
++      remarks: remarks || "হিস্টোরিক্যাল এন্ট্রি",
++      is_historical: true,
++      created_by: u.user?.id ?? null,
++    };
++    const { error } =
++      kind === "income"
++        ? await supabase.from("income_entries").insert({
++            ...base, income_type: type as any, member_id: memberId || null,
++          })
++        : await supabase.from("expense_entries").insert({ ...base, expense_type: type as any });
++    setBusy(false);
++    if (error) return toast.error(error.message);
++    toast.success("পুরনো এন্ট্রি সংরক্ষিত (auto-calculation বন্ধ)");
++    setAmount(""); setRemarks("");
++  }
++
++  const incomeTypes = ["admission_fee", "insurance", "late_fee", "loan_profit", "loan_interest", "other"];
++  const expenseTypes = ["office_rent", "staff_salary", "meeting", "audit_fee", "stationery", "interest_expense", "savings_interest", "other"];
++
++  return (
++    <Card>
++      <CardHeader><CardTitle className="text-base">পুরনো লেনদেন (অতীতের তারিখ)</CardTitle></CardHeader>
++      <CardContent className="grid gap-3 sm:grid-cols-2">
++        <Field label="ধরন">
++          <Select value={kind} onValueChange={(v) => { setKind(v as any); setType("other"); }}>
++            <SelectTrigger><SelectValue /></SelectTrigger>
++            <SelectContent>
++              <SelectItem value="income">আয়</SelectItem>
++              <SelectItem value="expense">ব্যয়</SelectItem>
++            </SelectContent>
++          </Select>
++        </Field>
++        <Field label="খাত">
++          <Select value={type} onValueChange={setType}>
++            <SelectTrigger><SelectValue /></SelectTrigger>
++            <SelectContent>
++              {(kind === "income" ? incomeTypes : expenseTypes).map((t) => (
++                <SelectItem key={t} value={t}>{t}</SelectItem>
++              ))}
++            </SelectContent>
++          </Select>
++        </Field>
++        <Field label="তারিখ"><Input type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
++        <Field label="টাকা"><Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
++        {kind === "income" && (
++          <Field label="সদস্য (ঐচ্ছিক)">
++            <Select value={memberId} onValueChange={setMemberId}>
++              <SelectTrigger><SelectValue placeholder="সদস্য" /></SelectTrigger>
++              <SelectContent>
++                {members.map((m) => (
++                  <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
++                ))}
++              </SelectContent>
++            </Select>
++          </Field>
++        )}
++        <Field label="মন্তব্য"><Input value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
++        <div className="sm:col-span-2">
++          <Button onClick={save} disabled={busy || !active}>
++            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
++            সংরক্ষণ
++          </Button>
++          {!active && <p className="mt-2 text-xs text-muted-foreground">Historical Mode চালু করলে এই ফর্ম সক্রিয় হবে।</p>}
++        </div>
++      </CardContent>
++    </Card>
++  );
++}
