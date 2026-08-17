@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           created_at: string
           historical_cut_off_date: string | null
-          historical_mode: boolean
+          historical_mode: boolean | null
           historical_mode_activated_at: string | null
           historical_mode_activated_by: string | null
           historical_status: string | null
@@ -30,7 +30,7 @@ export type Database = {
         Insert: {
           created_at?: string
           historical_cut_off_date?: string | null
-          historical_mode?: boolean
+          historical_mode?: boolean | null
           historical_mode_activated_at?: string | null
           historical_mode_activated_by?: string | null
           historical_status?: string | null
@@ -42,7 +42,7 @@ export type Database = {
         Update: {
           created_at?: string
           historical_cut_off_date?: string | null
-          historical_mode?: boolean
+          historical_mode?: boolean | null
           historical_mode_activated_at?: string | null
           historical_mode_activated_by?: string | null
           historical_status?: string | null
@@ -1185,10 +1185,10 @@ export type Database = {
       }
       set_historical_mode: {
         Args: {
+          p_active: boolean
           p_actor_id: string
-          p_cut_off_date?: string
-          p_enabled: boolean
-          p_notes?: string
+          p_cut_off_date: string
+          p_notes: string
         }
         Returns: Json
       }

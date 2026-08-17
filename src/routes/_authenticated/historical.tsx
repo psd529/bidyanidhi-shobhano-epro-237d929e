@@ -121,19 +121,23 @@ function HistoricalPage() {
         }
       }
 
-      // Use the secure RPC for historical mode control
-      const { data: rpcResult, error: rpcError } = await supabase.rpc("set_historical_mode", {
-        p_enabled: next,
-        p_actor_id: uid,
-        p_cut_off_date: (next ? cutOffDate : null) as any,
-        p_notes: reason.trim()
+      // Use the canonical secure RPC for historical mode control
+      const { data: rpcResult, error: rpcError } = await (supabase.rpc as any)("set_historical_mode", {
+        p_active: next,
+        p_cut_off_date: next ? cutOffDate : null,
+        p_notes: reason.trim(),
+        p_actor_id: uid
       });
 
       if (rpcError) throw rpcError;
       
-      if (rpcResult && !(rpcResult as any).success) {
-        throw new Error((rpcResult as any).message || "পরিবর্তন ব্যর্থ");
+      const result = rpcResult as { success: boolean; error?: string };
+      if (result && !result.success) {
+        throw new Error(result.error || "পরিবর্তন ব্যর্থ");
       }
+      
+      toast.success(next ? "ঐতিহাসিক মোড সক্রিয় হয়েছে" : "ঐতিহাসিক মোড বন্ধ হয়েছে");
+      setReason("");
 
       setReason("");
       await refresh();
