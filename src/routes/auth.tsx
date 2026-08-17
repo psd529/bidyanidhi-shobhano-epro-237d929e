@@ -32,16 +32,32 @@ function AuthPage() {
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
+    let alive = true;
+    
+    // Check initial session
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate({ to: "/dashboard", replace: true });
-      else setChecking(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) {
+      if (!alive) return;
+      if (data.session) {
         navigate({ to: "/dashboard", replace: true });
+      } else {
+        setChecking(false);
       }
     });
-    return () => sub.subscription.unsubscribe();
+
+    // Listen for auth state changes
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!alive) return;
+      if (event === "SIGNED_IN" && session) {
+        navigate({ to: "/dashboard", replace: true });
+      } else if (event === "SIGNED_OUT") {
+        setChecking(false);
+      }
+    });
+
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
