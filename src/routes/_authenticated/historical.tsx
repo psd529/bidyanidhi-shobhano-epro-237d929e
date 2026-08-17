@@ -530,7 +530,7 @@ function OpeningBalanceForm({
         p_loan_profit_total: n(f.loan_profit_total),
         p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
         p_member_id: f.member_id,
-        p_note: f.note || null,
+        p_note: f.note || undefined,
         p_savings_opening: n(f.savings_opening),
         p_savings_withdrawal: n(f.savings_withdrawal),
         p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
