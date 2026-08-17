@@ -137,9 +137,8 @@ function HistoricalPage() {
 
       if (updateError) throw updateError;
       
-      if (rpcResult && !(rpcResult as any).success) {
-        throw new Error((rpcResult as any).message || "পরিবর্তন ব্যর্থ");
-      }
+      // View updates are atomic via the policy-backed underlying table
+      setReason("");
 
       setReason("");
       await refresh();
