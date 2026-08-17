@@ -144,7 +144,7 @@ function HistoricalPage() {
       qc.invalidateQueries({ queryKey: ["app_settings"] });
       toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
+      toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ", { description: JSON.stringify(e) });
     } finally {
       setBusy(false);
     }
@@ -512,28 +512,28 @@ function OpeningBalanceForm({
       }
 
       const rpcParams = {
-        p_member_id: f.member_id,
+        p_actor_id: actorId,
         p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
-        p_savings_opening: n(f.savings_opening),
-        p_loan_principal_opening: n(f.loan_principal_opening),
-        p_loan_profit_total: n(f.loan_profit_total),
+        p_dps_opening: n(f.dps_opening),
+        p_dps_withdrawal: n(f.dps_withdrawal),
+        p_fdr_opening: n(f.fdr_opening),
+        p_fdr_profit_amount: n(f.fdr_profit_amount),
+        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+        p_fdr_withdrawal: n(f.fdr_withdrawal),
         p_installment_amount: n(f.installment_amount),
         p_installment_type: f.installment_type,
-        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
-        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
-        p_loan_interest_opening: n(f.loan_interest_opening),
-        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
         p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-        p_dps_opening: n(f.dps_opening),
-        p_fdr_opening: n(f.fdr_opening),
-        p_savings_withdrawal: n(f.savings_withdrawal),
-        p_dps_withdrawal: n(f.dps_withdrawal),
-        p_fdr_withdrawal: n(f.fdr_withdrawal),
-        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-        p_fdr_profit_amount: n(f.fdr_profit_amount),
+        p_loan_interest_opening: n(f.loan_interest_opening),
+        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+        p_loan_principal_opening: n(f.loan_principal_opening),
+        p_loan_profit_total: n(f.loan_profit_total),
+        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+        p_member_id: f.member_id,
         p_note: f.note || undefined,
-        p_actor_id: actorId,
+        p_savings_opening: n(f.savings_opening),
+        p_savings_withdrawal: n(f.savings_withdrawal),
+        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
       };
 
       const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", rpcParams);
