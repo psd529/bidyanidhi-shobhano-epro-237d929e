@@ -535,10 +535,9 @@ function OpeningBalanceForm({
         created_by: sessionData.session?.user.id ?? null,
       };
       const { error } = editId
-        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
-        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
+        ? await supabase.from("member_opening_balances").update(payload).eq("id", editId)
+        : await supabase.from("member_opening_balances").upsert(payload, {
             onConflict: "member_id",
-            ignoreDuplicates: false,
           });
       if (error) throw error;
 
