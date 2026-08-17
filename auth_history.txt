@@ -1,0 +1,100 @@
+commit c206a5946bc8c83ea45ab01480b36c2995a416ce
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 13:38:25 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/auth.tsx b/src/routes/auth.tsx
+index 37b86ab..f782c1b 100644
+--- a/src/routes/auth.tsx
++++ b/src/routes/auth.tsx
+@@ -32,16 +32,32 @@ function AuthPage() {
+   const [checking, setChecking] = useState(true);
+ 
+   useEffect(() => {
++    let alive = true;
++    
++    // Check initial session
+     supabase.auth.getSession().then(({ data }) => {
+-      if (data.session) navigate({ to: "/dashboard", replace: true });
+-      else setChecking(false);
++      if (!alive) return;
++      if (data.session) {
++        navigate({ to: "/dashboard", replace: true });
++      } else {
++        setChecking(false);
++      }
+     });
++
++    // Listen for auth state changes
+     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
++      if (!alive) return;
+       if (event === "SIGNED_IN" && session) {
+         navigate({ to: "/dashboard", replace: true });
++      } else if (event === "SIGNED_OUT") {
++        setChecking(false);
+       }
+     });
+-    return () => sub.subscription.unsubscribe();
++
++    return () => {
++      alive = false;
++      sub.subscription.unsubscribe();
++    };
+   }, [navigate]);
+ 
+   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
+
+commit 70b9fbbeff95052196598135df134a208dc68c58
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Wed Jul 15 10:13:02 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/routes/auth.tsx b/src/routes/auth.tsx
+new file mode 100644
+index 0000000..37b86ab
+--- /dev/null
++++ b/src/routes/auth.tsx
+@@ -0,0 +1,222 @@
++import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
++import { useEffect, useState } from "react";
++import { z } from "zod";
++import { supabase } from "@/integrations/supabase/client";
++import { lovable } from "@/integrations/lovable";
++import { Button } from "@/components/ui/button";
++import { Input } from "@/components/ui/input";
++import { Label } from "@/components/ui/label";
++import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
++import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
++import { toast } from "sonner";
++import { Loader2, LogIn, UserPlus } from "lucide-react";
++
++export const Route = createFileRoute("/auth")({
++  ssr: false,
++  head: () => ({
++    meta: [
++      { title: "লগইন — বিদ্যানিধি ERP" },
++      { name: "description", content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির কর্মকর্তা লগইন।" },
++    ],
++  }),
++  component: AuthPage,
++});
++
++const emailSchema = z.string().trim().email({ message: "সঠিক ইমেইল দিন" }).max(255);
++const passwordSchema = z.string().min(8, { message: "কমপক্ষে ৮ অক্ষর দিন" }).max(72);
++const nameSchema = z.string().trim().min(2, { message: "পূর্ণ নাম দিন" }).max(100);
++
++function AuthPage() {
++  const navigate = useNavigate();
++  const [loading, setLoading] = useState(false);
++  const [checking, setChecking] = useState(true);
++
++  useEffect(() => {
++    supabase.auth.getSession().then(({ data }) => {
++      if (data.session) navigate({ to: "/dashboard", replace: true });
++      else setChecking(false);

@@ -1,0 +1,100 @@
+commit c206a5946bc8c83ea45ab01480b36c2995a416ce
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 13:38:25 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/components/AppShell.tsx b/src/components/AppShell.tsx
+index ea542c5..71947ef 100644
+--- a/src/components/AppShell.tsx
++++ b/src/components/AppShell.tsx
+@@ -53,15 +53,34 @@ async function loadIdentity() {
+   if (identityCache) return identityCache;
+   if (!identityPromise) {
+     identityPromise = (async () => {
+-      const { data: userRes } = await supabase.auth.getUser();
+-      if (!userRes.user) return { profile: null, roles: [] as Role[] };
+-      const [p, r] = await Promise.all([
+-        supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
+-        supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
+-      ]);
+-      const result = { profile: p.data as Profile | null, roles: (r.data ?? []).map((x) => x.role as Role) };
+-      identityCache = result;
+-      return result;
++      try {
++        const { data: userRes, error: userError } = await supabase.auth.getUser();
++        if (userError || !userRes.user) return { profile: null, roles: [] as Role[] };
++        
++        // Use a timeout to prevent permanent hanging if the database query deadlocks
++        const timeout = new Promise<{ profile: null; roles: Role[] }>((_, reject) => 
++          setTimeout(() => reject(new Error("Identity timeout")), 8000)
++        );
++
++        const dataFetch = Promise.all([
++          supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
++          supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
++        ]);
++
++        const [p, r] = await (Promise.race([dataFetch, timeout]) as Promise<[any, any]>);
++        
++        const result = { 
++          profile: (p.data as Profile | null) || null, 
++          roles: (r.data ?? []).map((x: any) => x.role as Role) 
++        };
++        identityCache = result;
++        return result;
++      } catch (err) {
++        console.error("[AppShell] Failed to load identity:", err);
++        // Don't poison the promise forever; allow retry on next mount
++        identityPromise = null; 
++        return { profile: null, roles: [] as Role[] };
++      }
+     })();
+   }
+   return identityPromise;
+
+commit 9573b0fcf093b1e1eaa175e4d0865bef292faae8
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Tue Aug 4 18:08:13 2026 +0000
+
+    Changes
+    
+    Co-authored-by: psd529 <298413033+psd529@users.noreply.github.com>
+
+diff --git a/src/components/AppShell.tsx b/src/components/AppShell.tsx
+index c169024..ea542c5 100644
+--- a/src/components/AppShell.tsx
++++ b/src/components/AppShell.tsx
+@@ -172,28 +172,30 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
+             </div>
+ 
+             {/* Nav */}
+-            <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
++            <nav className="flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
+               {nav.filter((i) => !i.adminOnly || roles.includes("admin")).map((item) => {
+                 const active = location.pathname.startsWith(item.to);
+                 return (
+                   <Link
+                     key={item.to}
+                     to={item.to}
++                    preload="intent"
+                     onClick={() => setOpen(false)}
+                     className={cn(
+-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
++                      "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98] lg:py-2.5",
+                       active
+-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
++                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-card"
+                         : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                     )}
+                   >
+-                    <item.icon className="h-4 w-4" />
+-                    {item.label}
++                    <item.icon className={cn("h-4 w-4 shrink-0", active && "text-sacred")} />
++                    <span className="truncate">{item.label}</span>
+                   </Link>
+                 );
+               })}
+             </nav>

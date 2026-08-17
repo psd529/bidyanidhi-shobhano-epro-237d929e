@@ -1,0 +1,100 @@
+commit 256288c2e3a3b21fbc13d875d34bdf0d4aa201c6
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:29:27 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index 837bebe..9bedaae 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -532,7 +532,7 @@ function OpeningBalanceForm({
+         p_fdr_withdrawal: n(f.fdr_withdrawal),
+         p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+         p_fdr_profit_amount: n(f.fdr_profit_amount),
+-        p_note: f.note || null,
++        p_note: f.note || undefined,
+         p_actor_id: actorId,
+       };
+ 
+
+commit 163029e2ba58235da9f2f68f18af6e36857d8a31
+Author: gpt-engineer-app[bot] <159125892+gpt-engineer-app[bot]@users.noreply.github.com>
+Date:   Mon Aug 17 11:29:12 2026 +0000
+
+    Changes
+    
+    Co-authored-by: allinone52944-oss <298392450+allinone52944-oss@users.noreply.github.com>
+
+diff --git a/src/routes/_authenticated/historical.tsx b/src/routes/_authenticated/historical.tsx
+index bf87bcd..837bebe 100644
+--- a/src/routes/_authenticated/historical.tsx
++++ b/src/routes/_authenticated/historical.tsx
+@@ -511,49 +511,38 @@ function OpeningBalanceForm({
+         return;
+       }
+ 
+-      const payload = {
+-        member_id: f.member_id,
+-        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+-        savings_opening: n(f.savings_opening),
+-        loan_principal_opening: n(f.loan_principal_opening),
+-        loan_profit_total: n(f.loan_profit_total),
+-        installment_amount: n(f.installment_amount),
+-        installment_type: f.installment_type,
+-        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+-        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+-        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+-        loan_interest_opening: n(f.loan_interest_opening),
+-        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+-        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+-        dps_opening: n(f.dps_opening),
+-        fdr_opening: n(f.fdr_opening),
+-        savings_withdrawal: n(f.savings_withdrawal),
+-        dps_withdrawal: n(f.dps_withdrawal),
+-        fdr_withdrawal: n(f.fdr_withdrawal),
+-        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+-        fdr_profit_amount: n(f.fdr_profit_amount),
+-        note: f.note || null,
+-        is_historical: true,
+-      };
+-
+-      // We attempt to use the RPC first, but fall back to a direct UPSERT if the RPC
+-      // has not yet been registered in the production schema cache (PGRST202).
+-      const rpcParams: any = {
+-        ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [`p_${k}`, v])),
++      const rpcParams = {
++        p_member_id: f.member_id,
++        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
++        p_savings_opening: n(f.savings_opening),
++        p_loan_principal_opening: n(f.loan_principal_opening),
++        p_loan_profit_total: n(f.loan_profit_total),
++        p_installment_amount: n(f.installment_amount),
++        p_installment_type: f.installment_type,
++        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
++        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
++        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
++        p_loan_interest_opening: n(f.loan_interest_opening),
++        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
++        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
++        p_dps_opening: n(f.dps_opening),
++        p_fdr_opening: n(f.fdr_opening),
++        p_savings_withdrawal: n(f.savings_withdrawal),
++        p_dps_withdrawal: n(f.dps_withdrawal),
++        p_fdr_withdrawal: n(f.fdr_withdrawal),
++        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
++        p_fdr_profit_amount: n(f.fdr_profit_amount),
++        p_note: f.note || null,
+         p_actor_id: actorId,
+       };
+ 
+       const { data: rpcResult, error: rpcError } = await supabase.rpc("save_member_opening", rpcParams);
+ 
+-      if (rpcError && rpcError.code === "PGRST202") {
+-        console.warn("RPC not found, falling back to direct UPSERT");
+-        const { error: upsertError } = await supabase
+-          .from("member_opening_balances")
+-          .upsert({ ...payload, created_by: actorId }, { onConflict: "member_id" });
+-        if (upsertError) throw upsertError;
