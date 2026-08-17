@@ -1139,7 +1139,36 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      admin_historical_mode_control: {
+        Row: {
+          historical_cut_off_date: string | null
+          historical_mode: boolean | null
+          historical_mode_activated_at: string | null
+          historical_mode_activated_by: string | null
+          historical_status: string | null
+          id: string | null
+          notes: string | null
+        }
+        Insert: {
+          historical_cut_off_date?: string | null
+          historical_mode?: boolean | null
+          historical_mode_activated_at?: string | null
+          historical_mode_activated_by?: string | null
+          historical_status?: string | null
+          id?: string | null
+          notes?: string | null
+        }
+        Update: {
+          historical_cut_off_date?: string | null
+          historical_mode?: boolean | null
+          historical_mode_activated_at?: string | null
+          historical_mode_activated_by?: string | null
+          historical_status?: string | null
+          id?: string | null
+          notes?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       activate_historical_opening: { Args: { actor_id: string }; Returns: Json }
