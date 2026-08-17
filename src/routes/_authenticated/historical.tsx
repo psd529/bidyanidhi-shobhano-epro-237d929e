@@ -144,7 +144,7 @@ function HistoricalPage() {
       qc.invalidateQueries({ queryKey: ["app_settings"] });
       toast.success(next ? "Historical Mode চালু হয়েছে" : "Historical Mode বন্ধ হয়েছে");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ");
+      toast.error(e instanceof Error ? e.message : "পরিবর্তন ব্যর্থ", { description: JSON.stringify(e) });
     } finally {
       setBusy(false);
     }
