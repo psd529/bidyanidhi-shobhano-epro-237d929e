@@ -102,8 +102,12 @@ function HistoricalPage() {
     try {
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id ?? null;
-      let flagged = 0;
+      
+      if (!uid) {
+        throw new Error("সেশন পাওয়া যায়নি। দয়া করে আবার লগইন করুন।");
+      }
 
+      let flagged = 0;
       if (next) {
         // মোড চালু করার সময় বিদ্যমান সব সদস্যকে historical করে দাও
         const ids = (members.data ?? []).filter((m) => !m.is_historical).map((m) => m.id);
@@ -117,25 +121,19 @@ function HistoricalPage() {
         }
       }
 
-      const { error: sErr } = await supabase
-        .from("app_settings")
-        .update({
-          historical_mode: next,
-          historical_mode_activated_at: next ? new Date().toISOString() : null,
-          historical_mode_activated_by: next ? uid : null,
-          historical_cut_off_date: next ? cutOffDate : settings?.historical_cut_off_date,
-          historical_status: next ? 'in_progress' : (settings?.historical_status === 'activated' ? 'activated' : 'idle'),
-          notes: reason.trim(),
-        })
-        .eq("id", "global");
-      if (sErr) throw sErr;
-
-      await supabase.from("historical_mode_logs").insert({
-        action: next ? "enabled" : "disabled",
-        actor_id: uid,
-        reason: reason.trim(),
-        affected_counts: { members_flagged: flagged, cut_off_date: next ? cutOffDate : null },
+      // Use the secure RPC for historical mode control
+      const { data: rpcResult, error: rpcError } = await supabase.rpc("set_historical_mode", {
+        p_enabled: next,
+        p_actor_id: uid,
+        p_cut_off_date: next ? cutOffDate : null,
+        p_notes: reason.trim()
       });
+
+      if (rpcError) throw rpcError;
+      
+      if (rpcResult && !(rpcResult as any).success) {
+        throw new Error((rpcResult as any).message || "পরিবর্তন ব্যর্থ");
+      }
 
       setReason("");
       await refresh();
