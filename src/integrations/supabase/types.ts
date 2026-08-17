@@ -1143,7 +1143,6 @@ export type Database = {
     }
     Functions: {
       activate_historical_opening: { Args: { actor_id: string }; Returns: Json }
-      admin_set_historical_mode: { Args: { params: Json }; Returns: Json }
       has_permission: {
         Args: { _action: string; _module: string; _user_id: string }
         Returns: boolean
@@ -1181,6 +1180,15 @@ export type Database = {
           p_savings_opening?: number
           p_savings_withdrawal?: number
           p_total_installments?: number
+        }
+        Returns: Json
+      }
+      set_historical_mode: {
+        Args: {
+          p_actor_id: string
+          p_cut_off_date?: string
+          p_enabled: boolean
+          p_notes?: string
         }
         Returns: Json
       }
