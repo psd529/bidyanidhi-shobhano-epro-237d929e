@@ -107,19 +107,8 @@ function HistoricalPage() {
         throw new Error("সেশন পাওয়া যায়নি। দয়া করে আবার লগইন করুন।");
       }
 
-      let flagged = 0;
-      if (next) {
-        // মোড চালু করার সময় বিদ্যমান সব সদস্যকে historical করে দাও
-        const ids = (members.data ?? []).filter((m) => !m.is_historical).map((m) => m.id);
-        if (ids.length) {
-          const { error } = await supabase
-            .from("members")
-            .update({ is_historical: true })
-            .in("id", ids);
-          if (error) throw error;
-          flagged = ids.length;
-        }
-      }
+      // PHASE 6: Removed legacy direct members table update to ensure RPC atomicity
+      // All historical flags are now managed within the controlled activation workflow.
 
       // Use the canonical secure RPC for historical mode control
       const { data: rpcResult, error: rpcError } = await (supabase.rpc as any)("set_historical_mode", {
