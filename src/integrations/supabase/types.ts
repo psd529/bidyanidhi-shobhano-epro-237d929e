@@ -1143,15 +1143,7 @@ export type Database = {
     }
     Functions: {
       activate_historical_opening: { Args: { actor_id: string }; Returns: Json }
-      admin_set_historical_mode: {
-        Args: {
-          actor_id: string
-          cut_off_date?: string
-          enabled?: boolean
-          notes?: string
-        }
-        Returns: Json
-      }
+      admin_set_historical_mode: { Args: { params: Json }; Returns: Json }
       has_permission: {
         Args: { _action: string; _module: string; _user_id: string }
         Returns: boolean
