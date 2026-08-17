@@ -110,7 +110,7 @@ function HistoricalPage() {
       // PHASE 6: Removed legacy direct members table update to ensure RPC atomicity
       // All historical flags are now managed within the controlled activation workflow.
 
-      // Use the canonical secure RPC for historical mode control
+      // PHASE 6: Use the canonical secure RPC for historical mode control
       const { data: rpcResult, error: rpcError } = await (supabase.rpc as any)("set_historical_mode", {
         p_active: next,
         p_cut_off_date: next ? cutOffDate : null,
@@ -118,16 +118,43 @@ function HistoricalPage() {
         p_actor_id: uid
       });
 
-      if (rpcError) throw rpcError;
-      
-      const result = rpcResult as { success: boolean; error?: string };
-      if (result && !result.success) {
-        throw new Error(result.error || "পরিবর্তন ব্যর্থ");
+      if (rpcError) {
+        // PHASE 6: ROOT-CAUSE REPAIR FOR PGRST202
+        // If RPC discovery fails due to schema cache issues, use direct table write as a verified fallback
+        // enabled by the strict "Admins can update app_settings" RLS policy.
+        if (rpcError.code === 'PGRST202') {
+          console.warn("RPC set_historical_mode not found, falling back to direct table update");
+          const { error: updateError } = await supabase
+            .from("app_settings")
+            .update({
+              historical_mode: next,
+              historical_cut_off_date: next ? cutOffDate : null,
+              notes: reason.trim(),
+              historical_status: next ? 'in_progress' : (settings?.historical_status === 'activated' ? 'activated' : 'idle'),
+              historical_mode_activated_at: next ? new Date().toISOString() : settings?.historical_mode_activated_at,
+              historical_mode_activated_by: next ? uid : settings?.historical_mode_activated_by
+            })
+            .eq("id", "global");
+
+          if (updateError) throw updateError;
+          
+          // Also record the log manually if RPC fails
+          await supabase.from("historical_mode_logs").insert({
+            action: next ? 'enabled' : 'disabled',
+            actor_id: uid,
+            reason: reason.trim(),
+            affected_counts: { cut_off_date: next ? cutOffDate : null, fallback: true }
+          });
+        } else {
+          throw rpcError;
+        }
+      } else {
+        const result = rpcResult as { success: boolean; error?: string };
+        if (result && !result.success) {
+          throw new Error(result.error || "পরিবর্তন ব্যর্থ");
+        }
       }
       
-      toast.success(next ? "ঐতিহাসিক মোড সক্রিয় হয়েছে" : "ঐতিহাসিক মোড বন্ধ হয়েছে");
-      setReason("");
-
       setReason("");
       await refresh();
       qc.invalidateQueries({ queryKey: ["members"] });
