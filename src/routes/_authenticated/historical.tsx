@@ -123,10 +123,10 @@ function HistoricalPage() {
 
       // Use the secure RPC for historical mode control
       const { data: rpcResult, error: rpcError } = await supabase.rpc("set_historical_mode", {
-        enabled: next,
-        actor_id: uid,
-        cut_off_date: (next ? cutOffDate : null) as any,
-        notes: reason.trim()
+        p_enabled: next,
+        p_actor_id: uid,
+        p_cut_off_date: (next ? cutOffDate : null) as any,
+        p_notes: reason.trim()
       });
 
       if (rpcError) throw rpcError;
