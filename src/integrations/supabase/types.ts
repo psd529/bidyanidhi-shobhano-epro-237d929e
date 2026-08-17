@@ -1156,6 +1156,33 @@ export type Database = {
       }
       is_date_locked: { Args: { _d: string }; Returns: boolean }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      save_member_opening: {
+        Args: {
+          p_actor_id?: string
+          p_as_of_date: string
+          p_dps_opening?: number
+          p_dps_withdrawal?: number
+          p_fdr_opening?: number
+          p_fdr_profit_amount?: number
+          p_fdr_profit_count?: number
+          p_fdr_withdrawal?: number
+          p_installment_amount?: number
+          p_installment_type?: string
+          p_installments_paid_count?: number
+          p_loan_interest_opening?: number
+          p_loan_outstanding?: number
+          p_loan_paid_total?: number
+          p_loan_principal_opening?: number
+          p_loan_profit_total?: number
+          p_loan_serial?: number
+          p_member_id: string
+          p_note?: string
+          p_savings_opening?: number
+          p_savings_withdrawal?: number
+          p_total_installments?: number
+        }
+        Returns: Json
+      }
     }
     Enums: {
       account_type: "asset" | "liability" | "equity" | "income" | "expense"

@@ -506,40 +506,39 @@ function OpeningBalanceForm({
       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
       const { data: sessionData } = await supabase.auth.getSession();
-      const payload: any = {
-        member_id: f.member_id,
-        as_of_date: settings?.historical_cut_off_date || f.as_of_date,
-        savings_opening: n(f.savings_opening),
-        dps_opening: n(f.dps_opening),
-        fdr_opening: n(f.fdr_opening),
-        savings_withdrawal: n(f.savings_withdrawal),
-        dps_withdrawal: n(f.dps_withdrawal),
-        fdr_withdrawal: n(f.fdr_withdrawal),
-        withdrawal_total: n(f.savings_withdrawal) + n(f.dps_withdrawal) + n(f.fdr_withdrawal),
-        fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
-        fdr_profit_amount: n(f.fdr_profit_amount),
-        loan_principal_opening: n(f.loan_principal_opening),
-        loan_profit_total: n(f.loan_profit_total),
-        loan_total_payable: derivedPayable,
-        status: 'draft',
-        loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
-        loan_interest_opening: n(f.loan_interest_opening),
-        loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
-        installment_amount: n(f.installment_amount),
-        installment_type: f.installment_type,
-        loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
-        total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
-        installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
-        note: f.note || null,
-        is_historical: true,
-        created_by: sessionData.session?.user.id ?? null,
-      };
+      const actorId = sessionData.session?.user.id ?? null;
 
-      // We use a raw query to bypass PostgREST's schema cache if it's stale
-      const { error } = editId
-        ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
-        : await (supabase.from("member_opening_balances") as any).upsert(payload, { onConflict: "member_id" });
+      // We use the secure save_member_opening RPC to bypass PostgREST schema cache fragmentation
+      // and ensure atomic, isolated draft saves during historical mode.
+      const { data: result, error } = await supabase.rpc("save_member_opening", {
+        p_member_id: f.member_id,
+        p_as_of_date: settings?.historical_cut_off_date || f.as_of_date,
+        p_savings_opening: n(f.savings_opening),
+        p_loan_principal_opening: n(f.loan_principal_opening),
+        p_loan_profit_total: n(f.loan_profit_total),
+        p_installment_amount: n(f.installment_amount),
+        p_installment_type: f.installment_type,
+        p_loan_serial: Math.max(1, Math.trunc(n(f.loan_serial))),
+        p_total_installments: Math.max(0, Math.trunc(n(f.total_installments))),
+        p_loan_outstanding: finalPlan.loan?.outstanding ?? derivedDue,
+        p_loan_interest_opening: n(f.loan_interest_opening),
+        p_loan_paid_total: finalPlan.loan?.paid_total ?? n(f.loan_paid_total),
+        p_installments_paid_count: Math.max(0, Math.trunc(n(f.installments_paid_count))),
+        p_dps_opening: n(f.dps_opening),
+        p_fdr_opening: n(f.fdr_opening),
+        p_savings_withdrawal: n(f.savings_withdrawal),
+        p_dps_withdrawal: n(f.dps_withdrawal),
+        p_fdr_withdrawal: n(f.fdr_withdrawal),
+        p_fdr_profit_count: Math.max(0, Math.trunc(n(f.fdr_profit_count))),
+        p_fdr_profit_amount: n(f.fdr_profit_amount),
+        p_note: f.note || undefined,
+        p_actor_id: actorId || undefined,
+      });
+
       if (error) throw error;
+      if (result && !(result as any).success) {
+        throw new Error((result as any).message || "সংরক্ষণ ব্যর্থ");
+      }
 
       toast.success(
         editId ? "সংশোধিত Opening Balance সংরক্ষিত" : "Opening Balance সংরক্ষিত — কোনো লেনদেন তৈরি হয়নি",
