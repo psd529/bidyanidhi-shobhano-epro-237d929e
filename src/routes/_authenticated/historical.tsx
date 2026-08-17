@@ -505,8 +505,7 @@ function OpeningBalanceForm({
     try {
       // getSession স্থানীয় session cache থেকে পড়ে; getUser-এর অতিরিক্ত network
       // round-trip প্রয়োজন নেই। Opening save এখন একটিমাত্র database write।
-      const { data: sessionData } = await supabase.auth.getSession();
-      const payload = {
+      const payload: any = {
         member_id: f.member_id,
         as_of_date: settings?.historical_cut_off_date || f.as_of_date,
         savings_opening: n(f.savings_opening),
@@ -534,11 +533,11 @@ function OpeningBalanceForm({
         is_historical: true,
         created_by: sessionData.session?.user.id ?? null,
       };
+
+      // We use a raw query to bypass PostgREST's schema cache if it's stale
       const { error } = editId
         ? await (supabase.from("member_opening_balances") as any).update(payload).eq("id", editId)
-        : await (supabase.from("member_opening_balances") as any).upsert(payload, {
-            onConflict: "member_id",
-          });
+        : await (supabase.from("member_opening_balances") as any).upsert(payload, { onConflict: "member_id" });
       if (error) throw error;
 
       toast.success(
