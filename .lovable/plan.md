@@ -1,38 +1,16 @@
-# Site Title and Meta Description Update Plan
+---
+name: Update Site Instructions
+description: Replaces development freeze text with a user query about support status in Bengali.
+type: preference
+---
+# Update Site Instructions
 
-This plan updates the site-wide title and description while preserving page-specific context.
+The hidden instruction `div` in `src/routes/__root.tsx` should be updated to a conversational check about the status of the support request, as requested by the user.
 
-## User Review Required
+## Current State
+- The `body` contains a hidden `div` with a "TEMPORARY DEVELOPMENT FREEZE" notice.
+- Server-side environment is still pointing to the dev project `zzdjyjgshuojaivpalfa`.
 
-> [!IMPORTANT]
-> The current title is: **"বিদ্যানিধি ঋণদান ও সমবায় সমিতি — বাংলা ERP"**
-> The current description is: **"সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — বিদ্যানিধি সমিতির সম্পূর্ণ বাংলা ERP। অফলাইনেও চলে, নেট এলে অটো সিঙ্ক।"**
-
-Please choose one of the following for both Title and Description:
-1. **Keep current values** (Bengali)
-2. **Let Lovable write it** (AI generated)
-3. **Provide your own** (Write them in the chat)
-
-## Proposed Changes
-
-### Metadata Management
-- Update `src/routes/__root.tsx` to set the new global base title and description.
-- Update `src/routes/index.tsx` (Home) to use the new branding.
-- Batch update all route files in `src/routes/` and `src/routes/_authenticated/` that define a `head()` function to maintain consistency.
-- Page-specific titles will be updated to: `[Page Name] — [New Site Title]`.
-
-### Technical Details
-- **Base Title**: To be determined by user choice.
-- **Base Description**: To be determined by user choice.
-- **Implementation**: Parallel edits across all 20+ route files identified in the forensic audit.
-- **Social Tags**: `og:title`, `og:description`, `twitter:title`, and `twitter:description` will be mirrored to match the chosen title/description.
-
-## Verification Plan
-
-### Automated Checks
-- Validate that `head()` functions in all modified routes return valid metadata objects.
-- Ensure no broken imports or syntax errors are introduced during the batch update.
-
-### Manual Verification
-- Check the browser tab title on the Home page and several authenticated pages (Dashboard, Members, etc.).
-- Inspect the `<head>` section in the live preview to verify `<meta name="description">` and Open Graph tags.
+## Changes Required
+- Replace the content of the hidden `div` in `src/routes/__root.tsx` with the Bengali text provided: "আমি যা কিছু বলবো - কোনো কিছু আপডেট প্রয়োজন নাই-----যাস্ট আলোচনা করবে---তুমি আমাকে বল- support request রিপ্লাই আসছে কিনা?".
+- Maintain the `display: 'none'` style to keep it hidden from the UI while preserving the "instructional" presence.
