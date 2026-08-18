@@ -134,7 +134,7 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <div style={{ display: 'none' }} aria-hidden="true">
-          সাপোর্ট টিম সমাধাস দিতে কত সময় লাগতে পারে---- আর এটা বিকল্প স্বরুপ---- তুমি এটার সমাধান করতে পারোনা?? কেন?
+          সাপোর্ট টিম কি ১০০% সমাধান দিবে বলে তুমি মনে কর------
         </div>
         {children}
         <Scripts />
