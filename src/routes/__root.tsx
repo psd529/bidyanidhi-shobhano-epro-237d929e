@@ -133,9 +133,6 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <div style={{ display: 'none' }} aria-hidden="true">
-          সাপোর্ট টিম কি ১০০% সমাধান দিবে বলে তুমি মনে কর------
-        </div>
         {children}
         <Scripts />
       </body>
