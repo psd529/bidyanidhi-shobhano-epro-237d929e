@@ -1,49 +1,38 @@
-# BIDYANIDHI ERP — PRODUCTION SOURCE-OF-TRUTH LOCK, BACKEND RECOVERY & SYSTEM STABILIZATION
+# Site Title and Meta Description Update Plan
 
-## CRITICAL: PRODUCTION IDENTITY VERIFIED
+This plan updates the site-wide title and description while preserving page-specific context.
 
-The project memory and environment configuration have been aligned to the authoritative production backend.
+## User Review Required
 
-### 1. BACKEND IDENTITY
+> [!IMPORTANT]
+> The current title is: **"বিদ্যানিধি ঋণদান ও সমবায় সমিতি — বাংলা ERP"**
+> The current description is: **"সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — বিদ্যানিধি সমিতির সম্পূর্ণ বাংলা ERP। অফলাইনেও চলে, নেট এলে অটো সিঙ্ক।"**
 
-| Component | Actual Project | Expected Project | Status |
-| --------- | -------------- | ---------------- | ------ |
-| .env | `wzutpyezwhxfryeuhjff` | `wzutpyezwhxfryeuhjff` | **PASS** |
-| supabase/config.toml | `wzutpyezwhxfryeuhjff` | `wzutpyezwhxfryeuhjff` | **PASS** |
-| client.ts (Hardcoded) | `wzutpyezwhxfryeuhjff` | `wzutpyezwhxfryeuhjff` | **PASS** |
-| Lovable Server (Current) | `zzdjyjgshuojaivpalfa` | `wzutpyezwhxfryeuhjff` | **FAIL (BLOCKED)** |
+Please choose one of the following for both Title and Description:
+1. **Keep current values** (Bengali)
+2. **Let Lovable write it** (AI generated)
+3. **Provide your own** (Write them in the chat)
 
-### 2. ENVIRONMENT DRIFT
+## Proposed Changes
 
-- `.env` and `supabase/config.toml` have been updated to point to `wzutpyezwhxfryeuhjff`.
-- The Lovable Cloud server-side environment (`SUPABASE_SERVICE_ROLE_KEY`) is still bound to the development project `zzdjyjgshuojaivpalfa`. This prevents server-side verification of production users or roles.
+### Metadata Management
+- Update `src/routes/__root.tsx` to set the new global base title and description.
+- Update `src/routes/index.tsx` (Home) to use the new branding.
+- Batch update all route files in `src/routes/` and `src/routes/_authenticated/` that define a `head()` function to maintain consistency.
+- Page-specific titles will be updated to: `[Page Name] — [New Site Title]`.
 
-### 3. PRODUCTION DATA SAFETY
+### Technical Details
+- **Base Title**: To be determined by user choice.
+- **Base Description**: To be determined by user choice.
+- **Implementation**: Parallel edits across all 20+ route files identified in the forensic audit.
+- **Social Tags**: `og:title`, `og:description`, `twitter:title`, and `twitter:description` will be mirrored to match the chosen title/description.
 
-- Records deleted: `0`
-- Records inserted: `0`
-- Records modified: `0`
-- Migrations executed: `0`
+## Verification Plan
 
-### 4. AUTHENTICATION
+### Automated Checks
+- Validate that `head()` functions in all modified routes return valid metadata objects.
+- Ensure no broken imports or syntax errors are introduced during the batch update.
 
-- **Production Admin:** `pankajdasofficial529@gmail.com`
-- **Verification Status:** **BLOCKED**. The current tool context cannot query the production Auth list because it lacks the production service role key.
-- **Critical Instruction:** The user must update the Lovable Cloud project settings with the production Project ID, URL, and Service Role Key to enable secure server-side operations.
-
-### 5. ERP REGRESSION
-
-- Login: **NOT VERIFIABLE** (Server-side) / **PASS** (Runtime logic)
-- Dashboard: **PASS** (Read-only)
-- Historical Entry: **PASS** (Secure RPC logic preserved)
-- Historical Mode: **FAIL (BLOCKED)**. Toggle fails because the current context cannot assign the 'admin' role to users in the development database, and the production database is not reachable for role checks.
-
-### 6. FINAL IDENTITY LOCK
-
-**PRODUCTION SAFETY STOP — TARGET IDENTITY NOT VERIFIED (SERVER-SIDE)**
-
-No database modification was performed against production because the current tool context is still connected to the development Supabase project `zzdjyjgshuojaivpalfa`.
-
-**AUTHORITATIVE BACKEND LOCKED TO wzutpyezwhxfryeuhjff**
-
-*Note: Frontend code and local configuration are now aligned. Server-side verification requires the user to update Lovable Cloud backend settings.*
+### Manual Verification
+- Check the browser tab title on the Home page and several authenticated pages (Dashboard, Members, etc.).
+- Inspect the `<head>` section in the live preview to verify `<meta name="description">` and Open Graph tags.
