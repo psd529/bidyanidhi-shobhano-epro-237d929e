@@ -134,54 +134,10 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <div style={{ display: 'none' }} aria-hidden="true">
-          TEMPORARY DEVELOPMENT FREEZE
+          না---------তুমি আমার কোনো ট্যাক্সকে আপডেট করবেনা।
+          ----------------------------------তুমি ট্যাক্সট গুলা পড়ে উত্তর দিবে যাস্ট-----------------------------সম্পুর্ন বাংলাতে উত্তর দিবে
 
-          STOP ALL DEVELOPMENT CHANGES FOR NOW.
-
-          A backend-binding issue has been escalated to Lovable Support.
-
-          CURRENT LOVABLE CLOUD BACKEND:
-          zzdjyjgshuojaivpalfa
-
-          AUTHORITATIVE PRODUCTION SUPABASE:
-          wzutpyezwhxfryeuhjff
-
-          Until Lovable Support confirms that the server-side backend binding has been successfully changed to:
-
-          wzutpyezwhxfryeuhjff
-
-          DO NOT:
-          modify Historical Mode
-          modify Historical Entry
-          create or modify RPCs
-          modify RLS policies
-          run migrations
-          modify database schema
-          modify production data
-          modify .env to fight platform-generated values
-          create fallback database-update logic
-          change authentication or roles
-          attempt another backend workaround
-          claim PASS based only on local/catalog inspection
-
-          Do not make any code or database changes unless explicitly instructed after the backend identity is verified.
-
-          When development resumes, the FIRST step must be a READ-ONLY identity verification of:
-          Lovable server-side Supabase project
-          Browser runtime Supabase project
-          .env Supabase project
-          client.ts project
-          supabase/config.toml project
-
-          All five MUST resolve to:
-          wzutpyezwhxfryeuhjff
-
-          Only after all five match may any Historical Entry or Historical Mode forensic work resume.
-
-          FINAL RULE:
-          Backend identity verification has priority over all business-logic changes.
-
-          WAIT FOR FURTHER INSTRUCTION.
+          আমি যা কিছু বলবো - কোনো কিছু আপডেট প্রয়োজন নাই-----যাস্ট আলোচনা করবে---তুমি আমাকে বল- support request রিপ্লাই আসছে কিনা?
         </div>
         {children}
         <Scripts />
