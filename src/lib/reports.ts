@@ -66,7 +66,7 @@ export function printReport<T>(opts: {
         .join("")}</div>`
     : "";
 
-  const accountingHtml = accounting
+  const explicitAccountingHtml = accounting
     ? `<div class="accounting-grid">
         ${accountingPanelHtml(accounting.left)}
         ${accountingPanelHtml(accounting.right)}
@@ -75,6 +75,9 @@ export function printReport<T>(opts: {
         <span>${escapeHtml(accounting.balance.label)}</span><strong>${escapeHtml(accounting.balance.value)}</strong>
       </div>` : ""}`
     : "";
+
+  const autoAccounting = !accounting && title.includes("অডিট") ? buildAuditAccounting(rows, columns) : null;
+  const accountingHtml = explicitAccountingHtml || (autoAccounting ? autoAccounting.html : "");
 
   const signaturesHtml = showSignatures
     ? `<div class="signatures">
@@ -178,7 +181,7 @@ export function printReport<T>(opts: {
       <div class="report-title">${escapeHtml(title)}</div>
       ${subtitle ? `<div class="report-sub">${escapeHtml(subtitle)}</div>` : ""}
       ${accountingHtml}
-      ${accounting ? "" : `<table>
+      ${accountingHtml ? "" : `<table>
         <thead><tr>${thead}</tr></thead>
         <tbody>${tbody || `<tr><td colspan="${columns.length}" style="text-align:center;padding:20px;color:#888">কোনো তথ্য নেই</td></tr>`}</tbody>
       </table>`}
@@ -197,6 +200,44 @@ export function printReport<T>(opts: {
   w.document.open();
   w.document.write(html);
   w.document.close();
+}
+
+function buildAuditAccounting<T>(rows: T[], columns: ReportColumn<T>[]) {
+  const labelColumn = columns[0];
+  const valueColumn = columns[1];
+  if (!labelColumn || !valueColumn) return null;
+
+  const items = rows.map((row) => ({
+    label: String(labelColumn.accessor(row)),
+    value: String(valueColumn.accessor(row)),
+  }));
+
+  const groups: { title: string; rows: ReportRow[]; total?: ReportRow }[] = [];
+  let current: { title: string; rows: ReportRow[]; total?: ReportRow } | null = null;
+
+  for (const item of items) {
+    const section = /^═══\s*(.+?)\s*═══$/.exec(item.label.trim());
+    if (section) {
+      current = { title: section[1].trim(), rows: [] };
+      groups.push(current);
+      continue;
+    }
+    if (!current) continue;
+    if (item.label.startsWith("মোট ")) current.total = { label: item.label, value: item.value };
+    else current.rows.push({ label: item.label.trim(), value: item.value });
+  }
+
+  if (groups.length < 2) return null;
+
+  const income = groups.find((g) => g.title.includes("আয়"));
+  const expense = groups.find((g) => g.title.includes("ব্যয়"));
+  const assets = groups.find((g) => g.title.includes("সম্পত্তি"));
+  const liabilities = groups.find((g) => g.title.includes("দায়"));
+  const ordered = [income, expense, assets, liabilities].filter(Boolean) as typeof groups;
+  if (ordered.length < 4) return null;
+
+  const panels = ordered.map(accountingPanelHtml).join("");
+  return { html: `<div class="accounting-grid">${panels}</div>` };
 }
 
 /** Clean vector-style redraw based on the supplied Vidyanidhi reference emblem. */
