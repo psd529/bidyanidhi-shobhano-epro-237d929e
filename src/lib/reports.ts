@@ -1,6 +1,6 @@
 /**
  * Report printing (browser Save-as-PDF) and CSV export utilities.
- * PDF output is presentation-only: callers keep their own data/calculation logic.
+ * Presentation-only: callers keep all data/calculation/business logic unchanged.
  */
 
 export type ReportColumn<T> = {
@@ -99,53 +99,59 @@ export function printReport<T>(opts: {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap">
 <style>
-  @page { size: A4 ${orientation}; margin: 12mm; }
+  @page { size: A4 ${orientation}; margin: 11mm; }
   * { box-sizing: border-box; }
   html, body { min-height: 100%; }
   body { font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; color: #1a1a1a; margin: 0; background: #fff; }
-  .page { min-height: 100%; position: relative; }
-  .sacred { font-size: 9px; letter-spacing: 2px; color: #8a5a22; text-align: center; }
-  h1 { font-family: "Noto Serif Bengali", serif; margin: 3px 0 1px; text-align: center; font-size: 21px; color: #5f2f08; }
-  .org-en { text-align: center; font-family: Georgia, serif; font-size: 12px; font-weight: 700; letter-spacing: .4px; color: #3d3d3d; }
-  .org-tag { text-align: center; font-size: 11px; color: #555; margin-top: 2px; }
-  .org-address { text-align: center; font-size: 11px; color: #444; margin-top: 1px; }
-  .reg { text-align: center; font-size: 10px; color: #555; margin-top: 1px; }
-  .divider { border-top: 2px solid #a96b28; margin: 7px 0 10px; }
-  .report-title { text-align: center; font-size: 16px; font-weight: 700; color: #2f2f2f; margin: 0 0 3px; }
-  .report-sub { text-align: center; font-size: 10.5px; color: #666; margin-bottom: 10px; }
-  table { width: 100%; border-collapse: collapse; font-size: 11px; page-break-inside: auto; }
+  .page { min-height: 100%; position: relative; overflow: hidden; }
+  .watermark { position: fixed; z-index: 0; left: 50%; top: 55%; transform: translate(-50%, -50%); width: 250px; height: 250px; opacity: .035; pointer-events: none; }
+  .content { position: relative; z-index: 1; }
+  .toolbar { position: fixed; z-index: 10; top: 10px; right: 10px; display: flex; gap: 7px; }
+  .toolbar button { padding: 7px 11px; border: none; background: #a96b28; color: #fff; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  .org-header { display: grid; grid-template-columns: 82px 1fr 82px; align-items: center; column-gap: 10px; }
+  .logo-wrap { width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
+  .logo-wrap svg { width: 78px; height: 78px; display: block; }
+  .header-copy { text-align: center; min-width: 0; }
+  .sacred { font-size: 8.5px; letter-spacing: 1.8px; color: #7c5426; margin-bottom: 2px; }
+  h1 { font-family: "Noto Serif Bengali", serif; margin: 0; font-size: 19px; line-height: 1.25; color: #263238; font-weight: 700; }
+  .org-en { margin-top: 2px; text-align: center; font-family: Arial, sans-serif; font-size: 12px; line-height: 1.25; font-weight: 700; letter-spacing: .15px; color: #0877b9; }
+  .org-tag { text-align: center; font-size: 10.5px; color: #3f3f3f; margin-top: 2px; }
+  .org-address { text-align: center; font-size: 10.5px; color: #3f3f3f; margin-top: 1px; }
+  .reg { text-align: center; font-size: 10px; color: #1674a7; font-weight: 600; margin-top: 1px; }
+  .header-rule { height: 2px; background: linear-gradient(90deg, #b67a32, #d3a35f, #b67a32); margin: 7px 0 9px; }
+  .report-title { text-align: center; font-size: 15px; font-weight: 700; color: #303030; margin: 0 0 2px; }
+  .report-sub { text-align: center; font-size: 10px; color: #666; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5px; page-break-inside: auto; }
   thead { display: table-header-group; }
   tr { page-break-inside: avoid; }
-  th, td { padding: 5px 7px; border-bottom: 1px solid #ddd; }
-  th { background: #f6efe5; color: #6b3b0c; border-bottom: 2px solid #b87932; font-weight: 700; }
+  th, td { padding: 4.5px 7px; border-bottom: 1px solid #dedede; }
+  th { background: #f5eee3; color: #68400f; border-bottom: 2px solid #b87932; font-weight: 700; }
   tbody tr:nth-child(even) { background: #fcfcfc; }
-  .totals { margin-top: 10px; display: flex; gap: 22px; justify-content: flex-end; flex-wrap: wrap; font-size: 11px; }
-  .totals div { display: flex; gap: 7px; }
-  .totals strong { color: #6b3b0c; }
-  .accounting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; page-break-inside: avoid; }
-  .accounting-panel { border: 1px solid #d9c7ae; border-radius: 6px; overflow: hidden; }
-  .accounting-panel h2 { margin: 0; padding: 6px 8px; font-size: 12px; background: #f6efe5; color: #6b3b0c; border-bottom: 1px solid #d9c7ae; }
-  .accounting-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 8px; border-bottom: 1px solid #eee; font-size: 10.5px; }
+  .totals { margin-top: 9px; display: flex; gap: 18px; justify-content: flex-end; flex-wrap: wrap; font-size: 10.5px; }
+  .totals div { display: flex; gap: 6px; }
+  .totals strong { color: #68400f; }
+  .accounting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; page-break-inside: avoid; }
+  .accounting-panel { border: 1px solid #d8c4a8; border-radius: 5px; overflow: hidden; background: rgba(255,255,255,.94); }
+  .accounting-panel h2 { margin: 0; padding: 5px 7px; font-size: 11px; background: #f5eee3; color: #68400f; border-bottom: 1px solid #d8c4a8; }
+  .accounting-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 7px; border-bottom: 1px solid #eee; font-size: 10px; }
   .accounting-row:last-child { border-bottom: 0; }
   .accounting-total { border-top: 2px solid #8f6230; font-weight: 700; background: #fbf7f1; }
-  .balance-check { margin-top: 8px; padding: 7px 9px; display: flex; justify-content: space-between; border-radius: 6px; font-size: 11px; font-weight: 700; page-break-inside: avoid; }
+  .balance-check { margin-top: 7px; padding: 6px 8px; display: flex; justify-content: space-between; border-radius: 5px; font-size: 10.5px; font-weight: 700; page-break-inside: avoid; }
   .balance-ok { background: #eef8f0; color: #23663a; border: 1px solid #bfe1c7; }
   .balance-bad { background: #fff0f0; color: #8a2727; border: 1px solid #efb5b5; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 34px; page-break-inside: avoid; }
-  .signature { text-align: center; font-size: 11px; }
-  .signature-line { width: 75%; margin: 0 auto 5px; border-top: 1px solid #333; }
+  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; margin-top: 25px; page-break-inside: avoid; }
+  .signature { text-align: center; font-size: 10.5px; }
+  .signature-line { width: 72%; margin: 0 auto 4px; border-top: 1px solid #333; }
   .signature strong, .signature span { display: block; }
-  .signature span { font-size: 9px; color: #777; margin-top: 2px; }
-  .footer { margin-top: 15px; font-size: 9px; color: #888; display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #eee; padding-top: 6px; }
-  .toolbar { position: fixed; top: 10px; right: 10px; display: flex; gap: 7px; }
-  .toolbar button { padding: 7px 11px; border: none; background: #a96b28; color: #fff; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  .signature span { font-size: 8.5px; color: #777; margin-top: 1px; }
+  .footer { margin-top: 10px; font-size: 8.5px; color: #888; display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #eee; padding-top: 5px; }
   @media print {
     .no-print { display: none !important; }
     .footer { position: fixed; left: 0; right: 0; bottom: 0; }
   }
   @media screen {
-    body { padding: 18px; background: #f5f5f5; }
-    .page { max-width: ${orientation === "landscape" ? "1120px" : "820px"}; margin: 0 auto; background: #fff; padding: 24px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
+    body { padding: 18px; background: #f3f3f3; }
+    .page { max-width: ${orientation === "landscape" ? "1120px" : "820px"}; margin: 0 auto; background: #fff; padding: 22px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
   }
 </style>
 </head><body>
@@ -154,25 +160,34 @@ export function printReport<T>(opts: {
     <button onclick="window.close()" style="background:#666">বন্ধ</button>
   </div>
   <main class="page">
-    <div class="sacred">শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ</div>
-    <h1>বিদ্যানিধি সঞ্চয় ও ঋণদান সমবায় সমিতি লিমিটেড</h1>
-    <div class="org-en">VIDYANIDHI SAVINGS &amp; LOANS COOPERATIVE SOCIETY LTD</div>
-    <div class="org-tag">(দারিদ্র ও সামাজিক উন্নয়ন সংস্থা)</div>
-    <div class="org-address">মধ্যম মোহরা, চান্দগাঁও, চট্টগ্রাম</div>
-    <div class="reg">গভঃ রেজি নং - ১৪০৬৯</div>
-    <div class="divider"></div>
-    <div class="report-title">${escapeHtml(title)}</div>
-    ${subtitle ? `<div class="report-sub">${escapeHtml(subtitle)}</div>` : ""}
-    ${accountingHtml}
-    ${accounting ? "" : `<table>
-      <thead><tr>${thead}</tr></thead>
-      <tbody>${tbody || `<tr><td colspan="${columns.length}" style="text-align:center;padding:20px;color:#888">কোনো তথ্য নেই</td></tr>`}</tbody>
-    </table>`}
-    ${totalsHtml}
-    ${signaturesHtml}
-    <div class="footer">
-      <span>${escapeHtml(footer ?? "")}</span>
-      <span>মুদ্রণ: ${escapeHtml(now)}</span>
+    <div class="watermark">${logoSvg()}</div>
+    <div class="content">
+      <header class="org-header">
+        <div class="logo-wrap">${logoSvg()}</div>
+        <div class="header-copy">
+          <div class="sacred">শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ</div>
+          <h1>বিদ্যানিধি সঞ্চয় ও ঋণদান সমবায় সমিতি লিমিটেড</h1>
+          <div class="org-en">VIDYANIDHI SAVINGS &amp; LOANS COOPERATIVE SOCIETY LTD</div>
+          <div class="org-tag">(দারিদ্র ও সামাজিক উন্নয়ন সংস্থা)</div>
+          <div class="org-address">মধ্যম মোহরা, চান্দগাঁও, চট্টগ্রাম</div>
+          <div class="reg">গভঃ রেজি নং - ১৪০৬৯</div>
+        </div>
+        <div aria-hidden="true"></div>
+      </header>
+      <div class="header-rule"></div>
+      <div class="report-title">${escapeHtml(title)}</div>
+      ${subtitle ? `<div class="report-sub">${escapeHtml(subtitle)}</div>` : ""}
+      ${accountingHtml}
+      ${accounting ? "" : `<table>
+        <thead><tr>${thead}</tr></thead>
+        <tbody>${tbody || `<tr><td colspan="${columns.length}" style="text-align:center;padding:20px;color:#888">কোনো তথ্য নেই</td></tr>`}</tbody>
+      </table>`}
+      ${totalsHtml}
+      ${signaturesHtml}
+      <div class="footer">
+        <span>${escapeHtml(footer ?? "")}</span>
+        <span>মুদ্রণ: ${escapeHtml(now)}</span>
+      </div>
     </div>
   </main>
 </body></html>`;
@@ -182,6 +197,22 @@ export function printReport<T>(opts: {
   w.document.open();
   w.document.write(html);
   w.document.close();
+}
+
+/** Clean vector-style redraw based on the supplied Vidyanidhi reference emblem. */
+function logoSvg(): string {
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="বিদ্যানিধি লোগো">
+    <circle cx="50" cy="50" r="47" fill="#fff" stroke="#1778ad" stroke-width="2"/>
+    <circle cx="50" cy="50" r="41" fill="none" stroke="#1778ad" stroke-width="1.2"/>
+    <path d="M22 55 Q50 28 78 55 L78 69 Q50 48 22 69Z" fill="#1680bd"/>
+    <path d="M25 57 L25 70 Q50 54 75 70 L75 57 Q50 43 25 57Z" fill="#0d6ca5"/>
+    <path d="M29 31 L29 56 M35 27 L35 52 M41 24 L41 50 M47 22 L47 49 M53 22 L53 49 M59 24 L59 50 M65 27 L65 52 M71 31 L71 56" stroke="#1680bd" stroke-width="3" stroke-linecap="round"/>
+    <path d="M39 63 Q50 55 61 63 L61 69 Q50 62 39 69Z" fill="#222"/>
+    <circle cx="50" cy="51" r="5" fill="#222"/>
+    <path d="M46 54 L41 61 M54 54 L59 61" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="50" y="15" text-anchor="middle" font-size="5" font-family="Arial" fill="#1778ad">VIDYANIDHI</text>
+    <text x="50" y="91" text-anchor="middle" font-size="4.5" font-family="Arial" fill="#1778ad">SAVINGS &amp; LOANS</text>
+  </svg>`;
 }
 
 function accountingPanelHtml(panel: AccountingPanel): string {
