@@ -349,6 +349,57 @@
 }
 
 
+
+/* Slow rotating gradient border — intentionally limited to selected surfaces. */
+@utility rotating-gradient-border {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from 0deg,
+      #7b61ff 0deg,
+      #00d4ff 70deg,
+      #ff3cac 150deg,
+      #ff7a18 225deg,
+      #ffe45e 285deg,
+      #7b61ff 360deg
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 10;
+    animation: rotating-gradient-border 16s linear infinite;
+    filter: drop-shadow(0 0 5px color-mix(in oklab, #7b61ff 45%, transparent));
+  }
+
+  &:hover::before {
+    filter: drop-shadow(0 0 8px color-mix(in oklab, #ff3cac 55%, transparent));
+  }
+}
+
+@keyframes rotating-gradient-border {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotating-gradient-border::before {
+    animation: none;
+  }
+}
+
 @utility gradient-btn {
   background: var(--gradient-primary);
   color: #fff;

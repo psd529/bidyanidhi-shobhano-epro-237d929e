@@ -176,7 +176,7 @@ function Dashboard() {
           {/* Hero: Cash card (click to open formula) */}
           <button
             onClick={() => setCashOpen(true)}
-            className="card-cinematic group relative w-full rounded-2xl border border-white/5 bg-gradient-to-br from-[#1f1147] via-[#2a1656] to-[#3a1a3f] p-5 text-left shadow-2xl hover:border-orange-400/30"
+            className="card-cinematic rotating-gradient-border group relative w-full rounded-2xl border border-white/5 bg-gradient-to-br from-[#1f1147] via-[#2a1656] to-[#3a1a3f] p-5 text-left shadow-2xl hover:border-orange-400/30"
           >
             <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-orange-500/20 blur-3xl" />
             <div className="absolute -left-6 -bottom-10 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-3xl" />
