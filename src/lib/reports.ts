@@ -1,147 +1,3 @@
-/**
- * Report printing (browser Save-as-PDF) and CSV export utilities.
- * Presentation-only: callers keep all data/calculation/business logic unchanged.
- */
-
-export type ReportColumn<T> = {
-  header: string;
-  accessor: (row: T) => string | number;
-  align?: "left" | "right" | "center";
-};
-
-type ReportRow = { label: string; value: string };
-
-type AccountingPanel = {
-  title: string;
-  rows: ReportRow[];
-  total?: ReportRow;
-};
-
-type AuditSummary = {
-  totalIncome: string;
-  totalExpense: string;
-  netSurplus: string;
-  netMargin: string;
-  balanceDifference: string;
-  balanceOk: boolean;
-  cashDifference?: string;
-  cashOk?: boolean;
-};
-
-export function printReport<T>(opts: {
-  title: string;
-  subtitle?: string;
-  columns: ReportColumn<T>[];
-  rows: T[];
-  footer?: string;
-  totals?: { label: string; value: string }[];
-  accounting?: {
-    left: AccountingPanel;
-    right: AccountingPanel;
-    bottomLeft?: AccountingPanel;
-    bottomRight?: AccountingPanel;
-    balance?: { label: string; value: string; ok?: boolean };
-  };
-  auditSummary?: AuditSummary;
-  reportBadge?: string;
-  orientation?: "portrait" | "landscape";
-  showSignatures?: boolean;
-}) {
-  const {
-    title,
-    subtitle,
-    columns,
-    rows,
-    footer,
-    totals,
-    accounting,
-    auditSummary,
-    reportBadge,
-    orientation = "portrait",
-    showSignatures = true,
-  } = opts;
-  const now = new Date().toLocaleString("bn-BD");
-  const logoUrl = `${window.location.origin}/vidyanidhi-logo.webp`;
-
-  const thead = columns
-    .map((c) => `<th style="text-align:${c.align ?? "left"}">${escapeHtml(c.header)}</th>`)
-    .join("");
-  const tbody = rows
-    .map((r) => {
-      const cells = columns
-        .map((c) => {
-          const v = c.accessor(r);
-          return `<td style="text-align:${c.align ?? "left"}">${escapeHtml(String(v))}</td>`;
-        })
-        .join("");
-      return `<tr>${cells}</tr>`;
-    })
-    .join("");
-
-  const totalsHtml = totals?.length
-    ? `<div class="totals">${totals
-        .map((t) => `<div><span>${escapeHtml(t.label)}</span><strong>${escapeHtml(t.value)}</strong></div>`)
-        .join("")}</div>`
-    : "";
-
-  const explicitAccountingHtml = accounting
-    ? `<div class="accounting-grid">
-        ${accountingPanelHtml(accounting.left)}
-        ${accountingPanelHtml(accounting.right)}
-        ${accounting.bottomLeft ? accountingPanelHtml(accounting.bottomLeft) : ""}
-        ${accounting.bottomRight ? accountingPanelHtml(accounting.bottomRight) : ""}
-      </div>
-      ${accounting.balance ? `<div class="balance-check ${accounting.balance.ok === false ? "balance-bad" : "balance-ok"}">
-        <span>${escapeHtml(accounting.balance.label)}</span><strong>${escapeHtml(accounting.balance.value)}</strong>
-      </div>` : ""}`
-    : "";
-
-  const autoAccounting = !accounting && title.includes("অডিট") ? buildAuditAccounting(rows, columns) : null;
-  const accountingHtml = explicitAccountingHtml || (autoAccounting ? autoAccounting.html : "");
-
-  const auditSummaryHtml = auditSummary
-    ? `<section class="audit-summary">
-        <div class="profit-loss">
-          <div class="summary-title">লাভ-ক্ষতির হিসাব <span>(Profit &amp; Loss Summary)</span></div>
-          <div class="summary-cards">
-            <div class="summary-card income"><span>মোট আয়</span><strong>${escapeHtml(auditSummary.totalIncome)}</strong></div>
-            <div class="operator">−</div>
-            <div class="summary-card expense"><span>মোট ব্যয়</span><strong>${escapeHtml(auditSummary.totalExpense)}</strong></div>
-            <div class="operator">=</div>
-            <div class="summary-card profit"><span>নীট মুনাফা (লাভ)</span><strong>${escapeHtml(auditSummary.netSurplus)}</strong></div>
-            <div class="margin"><span>নীট মুনাফা মার্জিন</span><strong>${escapeHtml(auditSummary.netMargin)}</strong><small>(নীট মুনাফা ÷ মোট আয়)</small></div>
-          </div>
-        </div>
-        <div class="logic-check">
-          <div class="summary-title">লজিক যাচাইকরণ</div>
-          <div class="check-line ${auditSummary.balanceOk ? "check-ok" : "check-bad"}">
-            <span>সম্পত্তি − দায় ও তহবিল</span><strong>${escapeHtml(auditSummary.balanceDifference)}</strong>
-          </div>
-          ${auditSummary.cashDifference !== undefined ? `<div class="check-line ${auditSummary.cashOk ? "check-ok" : "check-bad"}">
-            <span>নগদ সমন্বয় পার্থক্য</span><strong>${escapeHtml(auditSummary.cashDifference)}</strong>
-          </div>` : ""}
-          <div class="check-status ${auditSummary.balanceOk ? "status-ok" : "status-bad"}">
-            ${auditSummary.balanceOk ? "হিসাবের দুই পাশ সঠিকভাবে মিলেছে" : "হিসাবের দুই পাশে পার্থক্য আছে — পর্যালোচনা প্রয়োজন"}
-          </div>
-        </div>
-      </section>`
-    : "";
-
-  const signaturesHtml = showSignatures
-    ? `<div class="signatures">
-        <div class="signature">
-          <div class="signature-line"></div>
-          <strong>সাধারণ সম্পাদক</strong>
-          <span>স্বাক্ষর ও তারিখ</span>
-        </div>
-        <div class="signature">
-          <div class="signature-line"></div>
-          <strong>সভাপতি</strong>
-          <span>স্বাক্ষর ও তারিখ</span>
-        </div>
-      </div>`
-    : "";
-
   const html = `<!doctype html>
 <html lang="bn"><head>
 <meta charset="utf-8" />
@@ -169,8 +25,8 @@ export function printReport<T>(opts: {
   h1 { font-family: "Noto Serif Bengali", "Hind Siliguri", serif; margin: 0; font-size: 28px; line-height: 1.18; color: #c90063; font-weight: 700; }
   .org-en { margin-top: 3px; text-align: center; font-family: Arial, sans-serif; font-size: 18px; line-height: 1.2; font-weight: 800; letter-spacing: .25px; color: #12345f; }
   .org-tag { text-align: center; font-size: 15px; color: #c90063; margin-top: 3px; font-weight: 600; }
-  .org-address { text-align: center; font-size: 12.5px; color: #173b70; margin-top: 4px; font-weight: 600; }
   .reg { text-align: center; font-size: 12px; color: #173b70; font-weight: 700; margin-top: 2px; }
+  .org-address { text-align: center; font-size: 12.5px; color: #173b70; margin-top: 4px; font-weight: 600; }
   .header-rule { height: 2px; background: linear-gradient(90deg, #173b70, #d6dce5 42%, #d6dce5 58%, #173b70); margin: 7px 0 7px; }
   .report-banner { display: flex; align-items: center; justify-content: center; margin: 3px 0 7px; }
   .report-banner::before, .report-banner::after { content: ""; height: 2px; flex: 1; background: #173b70; opacity: .75; }
@@ -228,15 +84,8 @@ export function printReport<T>(opts: {
   .signature strong, .signature span { display: block; }
   .signature span { font-size: 8.5px; color: #777; margin-top: 1px; }
   .footer { margin-top: 6px; font-size: 8px; color: #888; display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #e4e7ec; padding-top: 4px; }
-  @media print {
-    .no-print { display: none !important; }
-    .page { border-radius: 0; min-height: 100%; }
-    .footer { position: fixed; left: 0; right: 0; bottom: 0; }
-  }
-  @media screen {
-    body { padding: 18px; }
-    .page { max-width: ${orientation === "landscape" ? "1180px" : "820px"}; margin: 0 auto; box-shadow: 0 5px 25px rgba(20,40,70,.12); }
-  }
+  @media print { .no-print { display: none !important; } .page { border-radius: 0; min-height: 100%; } .footer { position: fixed; left: 0; right: 0; bottom: 0; } }
+  @media screen { body { padding: 18px; } .page { max-width: ${orientation === "landscape" ? "1180px" : "820px"}; margin: 0 auto; box-shadow: 0 5px 25px rgba(20,40,70,.12); } }
 </style>
 </head><body>
   <div class="toolbar no-print">
@@ -253,8 +102,8 @@ export function printReport<T>(opts: {
           <h1>বিদ্যানিধি সঞ্চয় ও ঋণদান সমবায় সমিতি লিমিটেড</h1>
           <div class="org-en">VIDYANIDHI SAVINGS &amp; LOANS COOPERATIVE SOCIETY LTD</div>
           <div class="org-tag">(দারিদ্র ও সামাজিক উন্নয়ন সংস্থা)</div>
-          <div class="org-address">মধ্যম মোহরা, চান্দগাঁও, চট্টগ্রাম</div>
           <div class="reg">গভঃ রেজি নং - ১৪০৬৯</div>
+          <div class="org-address">মধ্যম মোহরা, চান্দগাঁও, চট্টগ্রাম</div>
         </div>
         <div aria-hidden="true"></div>
       </header>
@@ -286,86 +135,4 @@ export function printReport<T>(opts: {
   w.document.open();
   w.document.write(html);
   w.document.close();
-}
-
-function buildAuditAccounting<T>(rows: T[], columns: ReportColumn<T>[]) {
-  const labelColumn = columns[0];
-  const valueColumn = columns[1];
-  if (!labelColumn || !valueColumn) return null;
-
-  const items = rows.map((row) => ({
-    label: String(labelColumn.accessor(row)),
-    value: String(valueColumn.accessor(row)),
-  }));
-
-  const groups: { title: string; rows: ReportRow[]; total?: ReportRow }[] = [];
-  let current: { title: string; rows: ReportRow[]; total?: ReportRow } | null = null;
-
-  for (const item of items) {
-    const section = /^═══\s*(.+?)\s*═══$/.exec(item.label.trim());
-    if (section) {
-      current = { title: section[1].trim(), rows: [] };
-      groups.push(current);
-      continue;
-    }
-    if (!current) continue;
-    if (item.label.startsWith("মোট ")) current.total = { label: item.label, value: item.value };
-    else current.rows.push({ label: item.label.trim(), value: item.value });
-  }
-
-  if (groups.length < 2) return null;
-
-  const income = groups.find((g) => g.title.includes("আয়"));
-  const expense = groups.find((g) => g.title.includes("ব্যয়"));
-  const assets = groups.find((g) => g.title.includes("সম্পত্তি"));
-  const liabilities = groups.find((g) => g.title.includes("দায়"));
-  const ordered = [income, expense, assets, liabilities].filter(Boolean) as typeof groups;
-  if (ordered.length < 4) return null;
-
-  const panels = ordered.map(accountingPanelHtml).join("");
-  return { html: `<div class="accounting-grid">${panels}</div>` };
-}
-
-function accountingPanelHtml(panel: AccountingPanel): string {
-  const rows = panel.rows
-    .map((row) => `<div class="accounting-row"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.value)}</span></div>`)
-    .join("");
-  const total = panel.total
-    ? `<div class="accounting-row accounting-total"><span>${escapeHtml(panel.total.label)}</span><span>${escapeHtml(panel.total.value)}</span></div>`
-    : "";
-  return `<section class="accounting-panel"><h2>${escapeHtml(panel.title)}</h2>${rows}${total}</section>`;
-}
-
-export function exportCSV<T>(filename: string, columns: ReportColumn<T>[], rows: T[]) {
-  const header = columns.map((c) => csvEscape(c.header)).join(",");
-  const body = rows.map((r) => columns.map((c) => csvEscape(String(c.accessor(r)))).join(",")).join("\n");
-  const csv = "\uFEFF" + header + "\n" + body;
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename.endsWith(".csv") ? filename : `${filename}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-export function exportJSON(filename: string, data: unknown) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename.endsWith(".json") ? filename : `${filename}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-}
-
-function csvEscape(s: string): string {
-  if (s.includes(",") || s.includes('"') || s.includes("\n")) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
 }
