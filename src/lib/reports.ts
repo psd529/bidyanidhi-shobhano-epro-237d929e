@@ -17,6 +17,17 @@ type AccountingPanel = {
   total?: ReportRow;
 };
 
+type AuditSummary = {
+  totalIncome: string;
+  totalExpense: string;
+  netSurplus: string;
+  netMargin: string;
+  balanceDifference: string;
+  balanceOk: boolean;
+  cashDifference?: string;
+  cashOk?: boolean;
+};
+
 export function printReport<T>(opts: {
   title: string;
   subtitle?: string;
@@ -27,8 +38,12 @@ export function printReport<T>(opts: {
   accounting?: {
     left: AccountingPanel;
     right: AccountingPanel;
+    bottomLeft?: AccountingPanel;
+    bottomRight?: AccountingPanel;
     balance?: { label: string; value: string; ok?: boolean };
   };
+  auditSummary?: AuditSummary;
+  reportBadge?: string;
   orientation?: "portrait" | "landscape";
   showSignatures?: boolean;
 }) {
@@ -40,6 +55,8 @@ export function printReport<T>(opts: {
     footer,
     totals,
     accounting,
+    auditSummary,
+    reportBadge,
     orientation = "portrait",
     showSignatures = true,
   } = opts;
@@ -71,6 +88,8 @@ export function printReport<T>(opts: {
     ? `<div class="accounting-grid">
         ${accountingPanelHtml(accounting.left)}
         ${accountingPanelHtml(accounting.right)}
+        ${accounting.bottomLeft ? accountingPanelHtml(accounting.bottomLeft) : ""}
+        ${accounting.bottomRight ? accountingPanelHtml(accounting.bottomRight) : ""}
       </div>
       ${accounting.balance ? `<div class="balance-check ${accounting.balance.ok === false ? "balance-bad" : "balance-ok"}">
         <span>${escapeHtml(accounting.balance.label)}</span><strong>${escapeHtml(accounting.balance.value)}</strong>
@@ -79,6 +98,34 @@ export function printReport<T>(opts: {
 
   const autoAccounting = !accounting && title.includes("অডিট") ? buildAuditAccounting(rows, columns) : null;
   const accountingHtml = explicitAccountingHtml || (autoAccounting ? autoAccounting.html : "");
+
+  const auditSummaryHtml = auditSummary
+    ? `<section class="audit-summary">
+        <div class="profit-loss">
+          <div class="summary-title">লাভ-ক্ষতির হিসাব <span>(Profit &amp; Loss Summary)</span></div>
+          <div class="summary-cards">
+            <div class="summary-card income"><span>মোট আয়</span><strong>${escapeHtml(auditSummary.totalIncome)}</strong></div>
+            <div class="operator">−</div>
+            <div class="summary-card expense"><span>মোট ব্যয়</span><strong>${escapeHtml(auditSummary.totalExpense)}</strong></div>
+            <div class="operator">=</div>
+            <div class="summary-card profit"><span>নীট মুনাফা (লাভ)</span><strong>${escapeHtml(auditSummary.netSurplus)}</strong></div>
+            <div class="margin"><span>নীট মুনাফা মার্জিন</span><strong>${escapeHtml(auditSummary.netMargin)}</strong><small>(নীট মুনাফা ÷ মোট আয়)</small></div>
+          </div>
+        </div>
+        <div class="logic-check">
+          <div class="summary-title">লজিক যাচাইকরণ</div>
+          <div class="check-line ${auditSummary.balanceOk ? "check-ok" : "check-bad"}">
+            <span>সম্পত্তি − দায় ও তহবিল</span><strong>${escapeHtml(auditSummary.balanceDifference)}</strong>
+          </div>
+          ${auditSummary.cashDifference !== undefined ? `<div class="check-line ${auditSummary.cashOk ? "check-ok" : "check-bad"}">
+            <span>নগদ সমন্বয় পার্থক্য</span><strong>${escapeHtml(auditSummary.cashDifference)}</strong>
+          </div>` : ""}
+          <div class="check-status ${auditSummary.balanceOk ? "status-ok" : "status-bad"}">
+            ${auditSummary.balanceOk ? "হিসাবের দুই পাশ সঠিকভাবে মিলেছে" : "হিসাবের দুই পাশে পার্থক্য আছে — পর্যালোচনা প্রয়োজন"}
+          </div>
+        </div>
+      </section>`
+    : "";
 
   const signaturesHtml = showSignatures
     ? `<div class="signatures">
@@ -103,66 +150,98 @@ export function printReport<T>(opts: {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700&display=swap">
 <style>
-  @page { size: A4 ${orientation}; margin: 11mm; }
+  @page { size: A4 ${orientation}; margin: 7mm; }
   * { box-sizing: border-box; }
   html, body { min-height: 100%; }
-  body { font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; color: #1a1a1a; margin: 0; background: #fff; }
-  .page { min-height: 100%; position: relative; overflow: hidden; }
-  .watermark { position: fixed; z-index: 0; left: 50%; top: 55%; transform: translate(-50%, -50%); width: 250px; height: 250px; opacity: .055; pointer-events: none; }
+  body { font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; color: #17233d; margin: 0; background: #eef2f7; }
+  .page { min-height: 100%; position: relative; overflow: hidden; background: #fff; border: 2px solid #173b70; border-radius: 16px; padding: 18px 24px 15px; }
+  .watermark { position: fixed; z-index: 0; left: 50%; top: 58%; transform: translate(-50%, -50%); width: 320px; height: 320px; opacity: .075; pointer-events: none; }
   .watermark img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .content { position: relative; z-index: 1; }
   .toolbar { position: fixed; z-index: 10; top: 10px; right: 10px; display: flex; gap: 7px; }
-  .toolbar button { padding: 7px 11px; border: none; background: #a96b28; color: #fff; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; }
-  .org-header { display: grid; grid-template-columns: 82px 1fr 82px; align-items: center; column-gap: 10px; }
-  .logo-wrap { width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
-  .logo-wrap img { width: 78px; height: 78px; object-fit: contain; display: block; }
+  .toolbar button { padding: 7px 11px; border: none; background: #173b70; color: #fff; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  .toolbar button:last-child { background: #555; }
+  .org-header { display: grid; grid-template-columns: 145px 1fr 145px; align-items: center; column-gap: 8px; }
+  .logo-wrap { width: 132px; height: 132px; display: flex; align-items: center; justify-content: center; }
+  .logo-wrap img { width: 132px; height: 132px; object-fit: contain; display: block; }
   .header-copy { text-align: center; min-width: 0; }
-  .sacred { font-size: 8.5px; letter-spacing: 1.8px; color: #7c5426; margin-bottom: 2px; }
-  h1 { font-family: "Noto Serif Bengali", serif; margin: 0; font-size: 19px; line-height: 1.25; color: #263238; font-weight: 700; }
-  .org-en { margin-top: 2px; text-align: center; font-family: Arial, sans-serif; font-size: 12px; line-height: 1.25; font-weight: 700; letter-spacing: .15px; color: #0877b9; }
-  .org-tag { text-align: center; font-size: 10.5px; color: #3f3f3f; margin-top: 2px; }
-  .org-address { text-align: center; font-size: 10.5px; color: #3f3f3f; margin-top: 1px; }
-  .reg { text-align: center; font-size: 10px; color: #1674a7; font-weight: 600; margin-top: 1px; }
-  .header-rule { height: 2px; background: linear-gradient(90deg, #b67a32, #d3a35f, #b67a32); margin: 7px 0 9px; }
-  .report-title { text-align: center; font-size: 15px; font-weight: 700; color: #303030; margin: 0 0 2px; }
-  .report-sub { text-align: center; font-size: 10px; color: #666; margin-bottom: 8px; }
+  .sacred { font-size: 8.5px; letter-spacing: 1.6px; color: #8b6a1f; margin-bottom: 1px; }
+  h1 { font-family: "Noto Serif Bengali", "Hind Siliguri", serif; margin: 0; font-size: 28px; line-height: 1.18; color: #c90063; font-weight: 700; }
+  .org-en { margin-top: 3px; text-align: center; font-family: Arial, sans-serif; font-size: 18px; line-height: 1.2; font-weight: 800; letter-spacing: .25px; color: #12345f; }
+  .org-tag { text-align: center; font-size: 15px; color: #c90063; margin-top: 3px; font-weight: 600; }
+  .org-address { text-align: center; font-size: 12.5px; color: #173b70; margin-top: 4px; font-weight: 600; }
+  .reg { text-align: center; font-size: 12px; color: #173b70; font-weight: 700; margin-top: 2px; }
+  .header-rule { height: 2px; background: linear-gradient(90deg, #173b70, #d6dce5 42%, #d6dce5 58%, #173b70); margin: 7px 0 7px; }
+  .report-banner { display: flex; align-items: center; justify-content: center; margin: 3px 0 7px; }
+  .report-banner::before, .report-banner::after { content: ""; height: 2px; flex: 1; background: #173b70; opacity: .75; }
+  .report-banner-inner { min-width: 330px; padding: 6px 32px 5px; background: #123b70; color: #fff; text-align: center; border-radius: 12px; box-shadow: 0 3px 0 rgba(18,59,112,.15); }
+  .report-banner-title { font-family: "Noto Serif Bengali", "Hind Siliguri", serif; font-size: 20px; line-height: 1.1; font-weight: 700; }
+  .report-banner-sub { font-size: 11px; margin-top: 2px; color: #fff; opacity: .95; }
   table { width: 100%; border-collapse: collapse; font-size: 10.5px; page-break-inside: auto; }
   thead { display: table-header-group; }
   tr { page-break-inside: avoid; }
-  th, td { padding: 4.5px 7px; border-bottom: 1px solid #dedede; }
-  th { background: #f5eee3; color: #68400f; border-bottom: 2px solid #b87932; font-weight: 700; }
-  tbody tr:nth-child(even) { background: #fcfcfc; }
+  th, td { padding: 4.5px 7px; border-bottom: 1px solid #d7dce5; }
+  th { background: #f3f5f9; color: #173b70; border-bottom: 2px solid #173b70; font-weight: 700; }
+  tbody tr:nth-child(even) { background: #fafbfc; }
   .totals { margin-top: 9px; display: flex; gap: 18px; justify-content: flex-end; flex-wrap: wrap; font-size: 10.5px; }
   .totals div { display: flex; gap: 6px; }
-  .totals strong { color: #68400f; }
-  .accounting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; page-break-inside: avoid; }
-  .accounting-panel { border: 1px solid #d8c4a8; border-radius: 5px; overflow: hidden; background: rgba(255,255,255,.94); }
-  .accounting-panel h2 { margin: 0; padding: 5px 7px; font-size: 11px; background: #f5eee3; color: #68400f; border-bottom: 1px solid #d8c4a8; }
-  .accounting-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 7px; border-bottom: 1px solid #eee; font-size: 10px; }
+  .totals strong { color: #173b70; }
+  .accounting-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-top: 6px; page-break-inside: avoid; }
+  .accounting-panel { border: 1.5px solid #173b70; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.96); }
+  .accounting-panel:nth-child(even) { border-color: #d50068; }
+  .accounting-panel h2 { margin: 0; padding: 5px 10px; font-size: 13px; text-align: center; background: #123b70; color: #fff; border-bottom: 1px solid #173b70; }
+  .accounting-panel:nth-child(even) h2 { background: #d50068; border-color: #d50068; }
+  .accounting-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 3.5px 10px; border-bottom: 1px solid #e0e4eb; font-size: 10.5px; min-height: 23px; }
+  .accounting-row span:last-child { font-variant-numeric: tabular-nums; }
   .accounting-row:last-child { border-bottom: 0; }
-  .accounting-total { border-top: 2px solid #8f6230; font-weight: 700; background: #fbf7f1; }
-  .balance-check { margin-top: 7px; padding: 6px 8px; display: flex; justify-content: space-between; border-radius: 5px; font-size: 10.5px; font-weight: 700; page-break-inside: avoid; }
-  .balance-ok { background: #eef8f0; color: #23663a; border: 1px solid #bfe1c7; }
-  .balance-bad { background: #fff0f0; color: #8a2727; border: 1px solid #efb5b5; }
-  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 90px; margin-top: 25px; page-break-inside: avoid; }
-  .signature { text-align: center; font-size: 10.5px; }
-  .signature-line { width: 72%; margin: 0 auto 4px; border-top: 1px solid #333; }
+  .accounting-total { border-top: 2px solid #173b70; font-weight: 800; background: #eef4fb; color: #173b70; }
+  .accounting-panel:nth-child(even) .accounting-total { border-top-color: #d50068; background: #fff0f6; color: #c90063; }
+  .balance-check { margin-top: 7px; padding: 6px 10px; display: flex; justify-content: space-between; border-radius: 6px; font-size: 10.5px; font-weight: 700; page-break-inside: avoid; }
+  .balance-ok { background: #eef9f1; color: #1d7a43; border: 1px solid #b9dfc6; }
+  .balance-bad { background: #fff0f2; color: #a21d2f; border: 1px solid #efb9c1; }
+  .audit-summary { display: grid; grid-template-columns: 3.2fr 1.2fr; gap: 12px; margin-top: 8px; page-break-inside: avoid; }
+  .profit-loss, .logic-check { border: 1.5px solid #173b70; border-radius: 8px; background: rgba(255,255,255,.97); overflow: hidden; }
+  .logic-check { border-color: #5f7598; }
+  .summary-title { text-align: center; font-weight: 800; color: #173b70; font-size: 12.5px; padding: 5px 8px; border-bottom: 1px solid #d7dce5; }
+  .summary-title span { font-weight: 600; font-size: 10px; }
+  .summary-cards { display: grid; grid-template-columns: 1fr auto 1fr auto 1.1fr .9fr; align-items: center; gap: 7px; padding: 7px 10px; }
+  .summary-card { border: 1px solid #b9c7da; border-radius: 7px; padding: 5px 7px; text-align: center; background: #f7f9fc; }
+  .summary-card span, .margin span { display: block; font-size: 9.5px; color: #53617a; }
+  .summary-card strong { display: block; margin-top: 2px; font-size: 12px; color: #173b70; }
+  .summary-card.expense { border-color: #efb4ca; background: #fff5f9; }
+  .summary-card.expense strong { color: #c90063; }
+  .summary-card.profit { border-color: #9bd4ad; background: #f1fbf4; }
+  .summary-card.profit strong { color: #198446; }
+  .operator { font-size: 20px; font-weight: 700; color: #173b70; text-align: center; }
+  .margin { text-align: center; padding-left: 8px; border-left: 1px solid #d7dce5; }
+  .margin strong { display: block; font-size: 14px; color: #173b70; }
+  .margin small { display: block; color: #6a7485; font-size: 8px; }
+  .check-line { display: flex; justify-content: space-between; gap: 8px; padding: 5px 9px; border-bottom: 1px solid #e3e7ee; font-size: 9.5px; }
+  .check-ok { color: #198446; }
+  .check-bad { color: #b3263e; }
+  .check-status { margin: 6px 8px 7px; padding: 5px 6px; text-align: center; border-radius: 5px; font-size: 9.5px; font-weight: 700; }
+  .status-ok { background: #e9f8ee; color: #198446; }
+  .status-bad { background: #fff0f2; color: #b3263e; }
+  .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 160px; margin: 11px 45px 0; page-break-inside: avoid; }
+  .signature { text-align: center; font-size: 11px; color: #173b70; }
+  .signature-line { width: 78%; margin: 0 auto 4px; border-top: 1px dotted #173b70; }
   .signature strong, .signature span { display: block; }
   .signature span { font-size: 8.5px; color: #777; margin-top: 1px; }
-  .footer { margin-top: 10px; font-size: 8.5px; color: #888; display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #eee; padding-top: 5px; }
+  .footer { margin-top: 6px; font-size: 8px; color: #888; display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid #e4e7ec; padding-top: 4px; }
   @media print {
     .no-print { display: none !important; }
+    .page { border-radius: 0; min-height: 100%; }
     .footer { position: fixed; left: 0; right: 0; bottom: 0; }
   }
   @media screen {
-    body { padding: 18px; background: #f3f3f3; }
-    .page { max-width: ${orientation === "landscape" ? "1120px" : "820px"}; margin: 0 auto; background: #fff; padding: 22px; box-shadow: 0 2px 14px rgba(0,0,0,.08); }
+    body { padding: 18px; }
+    .page { max-width: ${orientation === "landscape" ? "1180px" : "820px"}; margin: 0 auto; box-shadow: 0 5px 25px rgba(20,40,70,.12); }
   }
 </style>
 </head><body>
   <div class="toolbar no-print">
     <button onclick="window.print()">🖨️ প্রিন্ট / PDF</button>
-    <button onclick="window.close()" style="background:#666">বন্ধ</button>
+    <button onclick="window.close()">বন্ধ</button>
   </div>
   <main class="page">
     <div class="watermark"><img src="${escapeHtml(logoUrl)}" alt="" aria-hidden="true" /></div>
@@ -180,10 +259,15 @@ export function printReport<T>(opts: {
         <div aria-hidden="true"></div>
       </header>
       <div class="header-rule"></div>
-      <div class="report-title">${escapeHtml(title)}</div>
-      ${subtitle ? `<div class="report-sub">${escapeHtml(subtitle)}</div>` : ""}
+      <div class="report-banner">
+        <div class="report-banner-inner">
+          <div class="report-banner-title">${escapeHtml(reportBadge ?? title)}</div>
+          ${subtitle ? `<div class="report-banner-sub">${escapeHtml(subtitle)}</div>` : ""}
+        </div>
+      </div>
       ${accountingHtml}
-      ${accountingHtml ? "" : `<table>
+      ${auditSummaryHtml}
+      ${accountingHtml || auditSummaryHtml ? "" : `<table>
         <thead><tr>${thead}</tr></thead>
         <tbody>${tbody || `<tr><td colspan="${columns.length}" style="text-align:center;padding:20px;color:#888">কোনো তথ্য নেই</td></tr>`}</tbody>
       </table>`}
@@ -197,7 +281,7 @@ export function printReport<T>(opts: {
   </main>
 </body></html>`;
 
-  const w = window.open("", "_blank", "width=1100,height=850");
+  const w = window.open("", "_blank", "width=1200,height=900");
   if (!w) { alert("পপ-আপ অনুমোদন করুন"); return; }
   w.document.open();
   w.document.write(html);
