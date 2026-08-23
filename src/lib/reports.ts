@@ -44,6 +44,7 @@ export function printReport<T>(opts: {
     showSignatures = true,
   } = opts;
   const now = new Date().toLocaleString("bn-BD");
+  const logoUrl = `${window.location.origin}/vidyanidhi-logo.webp`;
 
   const thead = columns
     .map((c) => `<th style="text-align:${c.align ?? "left"}">${escapeHtml(c.header)}</th>`)
@@ -107,13 +108,14 @@ export function printReport<T>(opts: {
   html, body { min-height: 100%; }
   body { font-family: "Hind Siliguri", "Noto Sans Bengali", sans-serif; color: #1a1a1a; margin: 0; background: #fff; }
   .page { min-height: 100%; position: relative; overflow: hidden; }
-  .watermark { position: fixed; z-index: 0; left: 50%; top: 55%; transform: translate(-50%, -50%); width: 250px; height: 250px; opacity: .035; pointer-events: none; }
+  .watermark { position: fixed; z-index: 0; left: 50%; top: 55%; transform: translate(-50%, -50%); width: 250px; height: 250px; opacity: .055; pointer-events: none; }
+  .watermark img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .content { position: relative; z-index: 1; }
   .toolbar { position: fixed; z-index: 10; top: 10px; right: 10px; display: flex; gap: 7px; }
   .toolbar button { padding: 7px 11px; border: none; background: #a96b28; color: #fff; border-radius: 5px; cursor: pointer; font-family: inherit; font-size: 12px; }
   .org-header { display: grid; grid-template-columns: 82px 1fr 82px; align-items: center; column-gap: 10px; }
   .logo-wrap { width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; }
-  .logo-wrap svg { width: 78px; height: 78px; display: block; }
+  .logo-wrap img { width: 78px; height: 78px; object-fit: contain; display: block; }
   .header-copy { text-align: center; min-width: 0; }
   .sacred { font-size: 8.5px; letter-spacing: 1.8px; color: #7c5426; margin-bottom: 2px; }
   h1 { font-family: "Noto Serif Bengali", serif; margin: 0; font-size: 19px; line-height: 1.25; color: #263238; font-weight: 700; }
@@ -163,10 +165,10 @@ export function printReport<T>(opts: {
     <button onclick="window.close()" style="background:#666">বন্ধ</button>
   </div>
   <main class="page">
-    <div class="watermark">${logoSvg()}</div>
+    <div class="watermark"><img src="${escapeHtml(logoUrl)}" alt="" aria-hidden="true" /></div>
     <div class="content">
       <header class="org-header">
-        <div class="logo-wrap">${logoSvg()}</div>
+        <div class="logo-wrap"><img src="${escapeHtml(logoUrl)}" alt="বিদ্যানিধি লোগো" /></div>
         <div class="header-copy">
           <div class="sacred">শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ</div>
           <h1>বিদ্যানিধি সঞ্চয় ও ঋণদান সমবায় সমিতি লিমিটেড</h1>
@@ -238,22 +240,6 @@ function buildAuditAccounting<T>(rows: T[], columns: ReportColumn<T>[]) {
 
   const panels = ordered.map(accountingPanelHtml).join("");
   return { html: `<div class="accounting-grid">${panels}</div>` };
-}
-
-/** Clean vector-style redraw based on the supplied Vidyanidhi reference emblem. */
-function logoSvg(): string {
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="বিদ্যানিধি লোগো">
-    <circle cx="50" cy="50" r="47" fill="#fff" stroke="#1778ad" stroke-width="2"/>
-    <circle cx="50" cy="50" r="41" fill="none" stroke="#1778ad" stroke-width="1.2"/>
-    <path d="M22 55 Q50 28 78 55 L78 69 Q50 48 22 69Z" fill="#1680bd"/>
-    <path d="M25 57 L25 70 Q50 54 75 70 L75 57 Q50 43 25 57Z" fill="#0d6ca5"/>
-    <path d="M29 31 L29 56 M35 27 L35 52 M41 24 L41 50 M47 22 L47 49 M53 22 L53 49 M59 24 L59 50 M65 27 L65 52 M71 31 L71 56" stroke="#1680bd" stroke-width="3" stroke-linecap="round"/>
-    <path d="M39 63 Q50 55 61 63 L61 69 Q50 62 39 69Z" fill="#222"/>
-    <circle cx="50" cy="51" r="5" fill="#222"/>
-    <path d="M46 54 L41 61 M54 54 L59 61" stroke="#222" stroke-width="2.4" stroke-linecap="round"/>
-    <text x="50" y="15" text-anchor="middle" font-size="5" font-family="Arial" fill="#1778ad">VIDYANIDHI</text>
-    <text x="50" y="91" text-anchor="middle" font-size="4.5" font-family="Arial" fill="#1778ad">SAVINGS &amp; LOANS</text>
-  </svg>`;
 }
 
 function accountingPanelHtml(panel: AccountingPanel): string {
