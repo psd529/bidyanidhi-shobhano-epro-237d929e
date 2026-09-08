@@ -4,7 +4,6 @@
 
 /* Premium dark theme — build v2 */
 
-
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -60,8 +59,9 @@
 
   --gradient-primary: linear-gradient(90deg, #ff7a18 0%, #ff3cac 50%, #7b61ff 100%);
   --gradient-sacred: linear-gradient(135deg, #ff7a18 0%, #ff3cac 55%, #7b61ff 100%);
-  --gradient-hero: radial-gradient(1200px 600px at 15% -10%, oklch(0.45 0.18 20 / 0.22), transparent 60%),
-    radial-gradient(1000px 600px at 90% 0%, oklch(0.45 0.20 300 / 0.20), transparent 60%),
+  --gradient-hero:
+    radial-gradient(1200px 600px at 15% -10%, oklch(0.45 0.18 20 / 0.22), transparent 60%),
+    radial-gradient(1000px 600px at 90% 0%, oklch(0.45 0.2 300 / 0.2), transparent 60%),
     linear-gradient(180deg, hsl(222 50% 4%) 0%, hsl(222 47% 7%) 100%);
   --shadow-elegant: 0 24px 60px -24px rgb(0 0 0 / 0.75), 0 0 40px -22px rgb(255 60 172 / 0.45);
   --shadow-card: 0 12px 34px -18px rgb(0 0 0 / 0.7);
@@ -98,12 +98,12 @@
   --destructive-foreground: oklch(0.98 0.01 85);
   --success: oklch(0.72 0.16 155);
   --success-foreground: oklch(0.16 0.03 265);
-  --warning: oklch(0.80 0.15 80);
+  --warning: oklch(0.8 0.15 80);
   --warning-foreground: oklch(0.16 0.03 265);
 
   --border: hsl(222 32% 18%);
   --input: hsl(222 34% 15%);
-  --ring: oklch(0.70 0.19 330);
+  --ring: oklch(0.7 0.19 330);
 
   --sidebar: hsl(222 47% 6%);
   --sidebar-foreground: hsl(222 100% 96%);
@@ -112,7 +112,7 @@
   --sidebar-accent: hsl(222 40% 13%);
   --sidebar-accent-foreground: hsl(222 100% 96%);
   --sidebar-border: hsl(222 32% 16%);
-  --sidebar-ring: oklch(0.70 0.19 330);
+  --sidebar-ring: oklch(0.7 0.19 330);
 }
 
 .dark {
@@ -134,7 +134,7 @@
   --sacred-foreground: oklch(0.16 0.03 265);
   --border: hsl(222 32% 18%);
   --input: hsl(222 34% 15%);
-  --ring: oklch(0.70 0.19 330);
+  --ring: oklch(0.7 0.19 330);
 }
 
 @layer base {
@@ -149,7 +149,8 @@
 
   body {
     background-color: var(--color-background);
-    background-image: radial-gradient(900px 520px at 12% -8%, rgb(255 122 24 / 0.10), transparent 60%),
+    background-image:
+      radial-gradient(900px 520px at 12% -8%, rgb(255 122 24 / 0.1), transparent 60%),
       radial-gradient(900px 520px at 88% -6%, rgb(123 97 255 / 0.12), transparent 60%);
     background-attachment: fixed;
     color: var(--color-foreground);
@@ -157,13 +158,20 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
   }
 
   /* Inputs / selects / textareas — soft dark surfaces */
-  input, textarea, select {
+  input,
+  textarea,
+  select {
     color-scheme: dark;
   }
 
@@ -171,8 +179,13 @@
     color: var(--color-muted-foreground);
   }
 
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
   ::-webkit-scrollbar-thumb {
     background: color-mix(in oklab, var(--color-border) 80%, transparent);
     border-radius: 999px;
@@ -214,8 +227,11 @@
   position: relative;
   border-radius: 1.25rem;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--color-card) 96%, white 4%) 0%, var(--color-card) 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-card) 96%, white 4%) 0%,
+    var(--color-card) 100%
+  );
   border: 1px solid color-mix(in oklab, var(--color-border) 90%, transparent);
   box-shadow: var(--shadow-card);
   transform: translateZ(0);
@@ -234,8 +250,12 @@
     padding: 1px;
     background: var(--gradient-primary);
     opacity: 0.18;
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
@@ -348,8 +368,6 @@
   }
 }
 
-
-
 /* Slow rotating gradient border — intentionally limited to selected surfaces. */
 @utility rotating-gradient-border {
   position: relative;
@@ -370,8 +388,12 @@
       #ffe45e 285deg,
       #7b61ff 360deg
     );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
@@ -404,7 +426,10 @@
   background: var(--gradient-primary);
   color: #fff;
   border: 0;
-  transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    filter 0.3s ease;
 
   &:hover {
     filter: brightness(1.06);

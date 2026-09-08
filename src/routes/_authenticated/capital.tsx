@@ -9,10 +9,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import { Plus, Landmark, Loader2, ShieldCheck } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
@@ -59,7 +69,9 @@ function CapitalPage() {
     setRows((data ?? []) as Capital[]);
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const total = useMemo(() => rows.reduce((s, r) => s + Number(r.amount), 0), [rows]);
 
@@ -67,10 +79,12 @@ function CapitalPage() {
     return (
       <AppShell title="মূলধন">
         <PageHeader title="মূলধন" />
-        <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">
-          <ShieldCheck className="mx-auto mb-2 h-8 w-8 opacity-40" />
-          শুধু অ্যাডমিন দেখতে পারবেন।
-        </CardContent></Card>
+        <Card>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            <ShieldCheck className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            শুধু অ্যাডমিন দেখতে পারবেন।
+          </CardContent>
+        </Card>
       </AppShell>
     );
   }
@@ -80,7 +94,11 @@ function CapitalPage() {
       <PageHeader
         title="মালিকের মূলধন প্রদান"
         subtitle="সংস্থায় মালিকের ক্যাশ প্রদানের রেকর্ড"
-        action={<Button onClick={() => setOpenForm(true)} className="gap-2"><Plus className="h-4 w-4" /> নতুন প্রদান</Button>}
+        action={
+          <Button onClick={() => setOpenForm(true)} className="gap-2">
+            <Plus className="h-4 w-4" /> নতুন প্রদান
+          </Button>
+        }
       />
 
       <div className="mb-6 rounded-xl border border-sacred/30 bg-sacred/5 p-4">
@@ -93,10 +111,13 @@ function CapitalPage() {
       <Card>
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex items-center justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-5 w-5 animate-spin" />
+            </div>
           ) : rows.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              <Landmark className="mx-auto mb-2 h-8 w-8 opacity-40" />কোনো মূলধন প্রদান নেই
+              <Landmark className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              কোনো মূলধন প্রদান নেই
             </div>
           ) : (
             <Table>
@@ -112,9 +133,13 @@ function CapitalPage() {
               <TableBody>
                 {rows.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="text-sm">{formatBanglaDate(r.contribution_date)}</TableCell>
+                    <TableCell className="text-sm">
+                      {formatBanglaDate(r.contribution_date)}
+                    </TableCell>
                     <TableCell className="font-medium">{r.owner_name}</TableCell>
-                    <TableCell className="text-right font-mono">৳ {toBanglaNumber(Number(r.amount).toFixed(0))}</TableCell>
+                    <TableCell className="text-right font-mono">
+                      ৳ {toBanglaNumber(Number(r.amount).toFixed(0))}
+                    </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.note ?? "—"}</TableCell>
                     <TableCell className="text-right">
                       <AdminEditButton
@@ -169,18 +194,29 @@ function CapitalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
 
   const submit = async () => {
     const parsed = schema.safeParse(form);
-    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
     setSaving(true);
     const { data: u } = await supabase.auth.getUser();
-    const res = await insertOrQueue("capital_contributions", {
-      ...parsed.data,
-      note: parsed.data.note || null,
-      created_by: u.user?.id ?? null,
-    }, { invalidate: ["capital_contributions"] });
+    const res = await insertOrQueue(
+      "capital_contributions",
+      {
+        ...parsed.data,
+        note: parsed.data.note || null,
+        created_by: u.user?.id ?? null,
+      },
+      { invalidate: ["capital_contributions"] },
+    );
     setSaving(false);
-    if (!res.ok) { toast.error(res.error); return; }
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
     offlineToast(toast, "মূলধন প্রদান রেকর্ড হয়েছে", res.queued);
-    onSaved(); onClose();
+    onSaved();
+    onClose();
   };
 
   return (
@@ -193,25 +229,41 @@ function CapitalForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
         <div className="grid gap-3">
           <div>
             <Label>মালিকের নাম *</Label>
-            <Input value={form.owner_name} onChange={(e) => setForm({ ...form, owner_name: e.target.value })} />
+            <Input
+              value={form.owner_name}
+              onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>পরিমাণ (৳) *</Label>
-              <Input type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />
+              <Input
+                type="number"
+                value={form.amount}
+                onChange={(e) => setForm({ ...form, amount: e.target.value })}
+              />
             </div>
             <div>
               <Label>তারিখ *</Label>
-              <DateField value={form.contribution_date} onChange={(v) => setForm({ ...form, contribution_date: v })} />
+              <DateField
+                value={form.contribution_date}
+                onChange={(v) => setForm({ ...form, contribution_date: v })}
+              />
             </div>
           </div>
           <div>
             <Label>নোট</Label>
-            <Textarea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <Textarea
+              rows={2}
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+            />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>বাতিল</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            বাতিল
+          </Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}সংরক্ষণ
           </Button>

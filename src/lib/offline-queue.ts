@@ -15,9 +15,31 @@ import { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export type QueuedOp =
-  | { id: string; ts: number; kind: "insert"; table: string; values: Record<string, unknown>; invalidate?: string[] }
-  | { id: string; ts: number; kind: "update"; table: string; match: Record<string, unknown>; values: Record<string, unknown>; invalidate?: string[] }
-  | { id: string; ts: number; kind: "delete"; table: string; match: Record<string, unknown>; invalidate?: string[] };
+  | {
+      id: string;
+      ts: number;
+      kind: "insert";
+      table: string;
+      values: Record<string, unknown>;
+      invalidate?: string[];
+    }
+  | {
+      id: string;
+      ts: number;
+      kind: "update";
+      table: string;
+      match: Record<string, unknown>;
+      values: Record<string, unknown>;
+      invalidate?: string[];
+    }
+  | {
+      id: string;
+      ts: number;
+      kind: "delete";
+      table: string;
+      match: Record<string, unknown>;
+      invalidate?: string[];
+    };
 
 const KEY_PREFIX = "bidyanidhi-offline-queue::";
 const listeners = new Set<() => void>();
@@ -33,7 +55,9 @@ function makeId() {
 
 async function listOps(): Promise<QueuedOp[]> {
   const allKeys = await keys();
-  const ours = allKeys.filter((k): k is string => typeof k === "string" && k.startsWith(KEY_PREFIX));
+  const ours = allKeys.filter(
+    (k): k is string => typeof k === "string" && k.startsWith(KEY_PREFIX),
+  );
   const ops = await Promise.all(ours.map((k) => get<QueuedOp>(k)));
   return ops.filter((o): o is QueuedOp => !!o).sort((a, b) => a.ts - b.ts);
 }
@@ -50,7 +74,9 @@ export function subscribeQueue(cb: () => void): () => void {
 
 function notify() {
   listeners.forEach((l) => {
-    try { l(); } catch {}
+    try {
+      l();
+    } catch {}
   });
 }
 
@@ -65,7 +91,14 @@ export async function queueInsert(
   values: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return saveOp({ id: makeId(), ts: Date.now(), kind: "insert", table, values, invalidate: opts?.invalidate });
+  return saveOp({
+    id: makeId(),
+    ts: Date.now(),
+    kind: "insert",
+    table,
+    values,
+    invalidate: opts?.invalidate,
+  });
 }
 
 export async function queueUpdate(
@@ -74,7 +107,15 @@ export async function queueUpdate(
   values: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return saveOp({ id: makeId(), ts: Date.now(), kind: "update", table, match, values, invalidate: opts?.invalidate });
+  return saveOp({
+    id: makeId(),
+    ts: Date.now(),
+    kind: "update",
+    table,
+    match,
+    values,
+    invalidate: opts?.invalidate,
+  });
 }
 
 export async function queueDelete(
@@ -82,24 +123,36 @@ export async function queueDelete(
   match: Record<string, unknown>,
   opts?: { invalidate?: string[] },
 ): Promise<string> {
-  return saveOp({ id: makeId(), ts: Date.now(), kind: "delete", table, match, invalidate: opts?.invalidate });
+  return saveOp({
+    id: makeId(),
+    ts: Date.now(),
+    kind: "delete",
+    table,
+    match,
+    invalidate: opts?.invalidate,
+  });
 }
 
-async function runOp(op: QueuedOp): Promise<{ ok: true } | { ok: false; retriable: boolean; message: string }> {
+async function runOp(
+  op: QueuedOp,
+): Promise<{ ok: true } | { ok: false; retriable: boolean; message: string }> {
   try {
     if (op.kind === "insert") {
       const { error } = await supabase.from(op.table as never).insert(op.values as never);
-      if (error) return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
+      if (error)
+        return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
     } else if (op.kind === "update") {
       let q = supabase.from(op.table as never).update(op.values as never);
       for (const [k, v] of Object.entries(op.match)) q = q.eq(k, v as never);
       const { error } = await q;
-      if (error) return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
+      if (error)
+        return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
     } else {
       let q = supabase.from(op.table as never).delete();
       for (const [k, v] of Object.entries(op.match)) q = q.eq(k, v as never);
       const { error } = await q;
-      if (error) return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
+      if (error)
+        return { ok: false, retriable: isNetworkErr(error.message), message: error.message };
     }
     return { ok: true };
   } catch (e: unknown) {
@@ -113,7 +166,9 @@ function isNetworkErr(msg: string): boolean {
   return m.includes("fetch") || m.includes("network") || m.includes("timeout");
 }
 
-export async function flushQueue(queryClient?: QueryClient): Promise<{ succeeded: number; failed: number }> {
+export async function flushQueue(
+  queryClient?: QueryClient,
+): Promise<{ succeeded: number; failed: number }> {
   if (flushing) return { succeeded: 0, failed: 0 };
   if (typeof navigator !== "undefined" && !navigator.onLine) return { succeeded: 0, failed: 0 };
   flushing = true;
@@ -156,7 +211,9 @@ let wired = false;
 export function wireQueueAutoFlush(queryClient: QueryClient) {
   if (wired || typeof window === "undefined") return;
   wired = true;
-  const trigger = () => { void flushQueue(queryClient); };
+  const trigger = () => {
+    void flushQueue(queryClient);
+  };
   window.addEventListener("online", trigger);
   // Try once on load in case there are leftovers from a previous session.
   setTimeout(trigger, 800);

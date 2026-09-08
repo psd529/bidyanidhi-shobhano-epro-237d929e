@@ -10,19 +10,46 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Search, Users, Loader2, ShieldCheck, KeyRound, UserPlus, Pencil, Trash2, Mail } from "lucide-react";
+import {
+  Search,
+  Users,
+  Loader2,
+  ShieldCheck,
+  KeyRound,
+  UserPlus,
+  Pencil,
+  Trash2,
+  Mail,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
-  listAuthUsers, adminCreateUser, adminUpdateUser, adminDeleteUser,
+  listAuthUsers,
+  adminCreateUser,
+  adminUpdateUser,
+  adminDeleteUser,
 } from "@/lib/admin-users.functions";
 
 export const Route = createFileRoute("/_authenticated/users")({
@@ -32,7 +59,11 @@ export const Route = createFileRoute("/_authenticated/users")({
 
 type Role = "admin" | "manager" | "cashier";
 const ALL_ROLES: Role[] = ["admin", "manager", "cashier"];
-const roleLabel: Record<Role, string> = { admin: "অ্যাডমিন", manager: "ম্যানেজার", cashier: "ক্যাশিয়ার" };
+const roleLabel: Record<Role, string> = {
+  admin: "অ্যাডমিন",
+  manager: "ম্যানেজার",
+  cashier: "ক্যাশিয়ার",
+};
 
 const MODULES = [
   { key: "members", label: "সদস্য" },
@@ -42,13 +73,20 @@ const MODULES = [
   { key: "accounts", label: "হিসাব খাত" },
   { key: "capital", label: "মূলধন" },
   { key: "external-loans", label: "বাহ্যিক ঋণ" },
-  
+
   { key: "reports", label: "রিপোর্ট" },
 ] as const;
 
 type Profile = { id: string; full_name: string; phone: string | null; designation: string | null };
 type RoleRow = { id: string; user_id: string; role: Role };
-type Perm = { id?: string; user_id: string; module: string; can_view: boolean; can_edit: boolean; can_delete: boolean };
+type Perm = {
+  id?: string;
+  user_id: string;
+  module: string;
+  can_view: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+};
 type AuthUser = { id: string; email: string | null; last_sign_in_at: string | null };
 
 function UsersPage() {
@@ -84,7 +122,9 @@ function UsersPage() {
     }
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
   const rolesByUser = useMemo(() => {
     const m = new Map<string, Role[]>();
@@ -96,18 +136,25 @@ function UsersPage() {
     return m;
   }, [roles]);
 
-  const filtered = useMemo(() => profiles.filter((p) =>
-    matchesSearch(search, p.full_name, p.phone, p.designation),
-  ), [profiles, search]);
+  const filtered = useMemo(
+    () => profiles.filter((p) => matchesSearch(search, p.full_name, p.phone, p.designation)),
+    [profiles, search],
+  );
 
   const toggleRole = async (userId: string, role: Role, has: boolean) => {
     setBusy(`${userId}:${role}`);
     if (has) {
-      const { error } = await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role);
-      if (error) toast.error(error.message); else toast.success(`${roleLabel[role]} সরানো হলো`);
+      const { error } = await supabase
+        .from("user_roles")
+        .delete()
+        .eq("user_id", userId)
+        .eq("role", role);
+      if (error) toast.error(error.message);
+      else toast.success(`${roleLabel[role]} সরানো হলো`);
     } else {
       const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
-      if (error) toast.error(error.message); else toast.success(`${roleLabel[role]} দেওয়া হলো`);
+      if (error) toast.error(error.message);
+      else toast.success(`${roleLabel[role]} দেওয়া হলো`);
     }
     setBusy(null);
     load();
@@ -125,14 +172,16 @@ function UsersPage() {
     }
   };
 
-
   if (!isAdmin) {
     return (
-      <AppShell title="ইউজার"><PageHeader title="ইউজার" />
-        <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">
-          <ShieldCheck className="mx-auto mb-2 h-8 w-8 opacity-40" />
-          শুধুমাত্র অ্যাডমিন এই পাতা দেখতে পারবেন।
-        </CardContent></Card>
+      <AppShell title="ইউজার">
+        <PageHeader title="ইউজার" />
+        <Card>
+          <CardContent className="py-12 text-center text-sm text-muted-foreground">
+            <ShieldCheck className="mx-auto mb-2 h-8 w-8 opacity-40" />
+            শুধুমাত্র অ্যাডমিন এই পাতা দেখতে পারবেন।
+          </CardContent>
+        </Card>
       </AppShell>
     );
   }
@@ -151,16 +200,24 @@ function UsersPage() {
 
       <div className="mb-4 relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="নাম/ফোন/ইমেইল খুঁজুন" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input
+          className="pl-9"
+          placeholder="নাম/ফোন/ইমেইল খুঁজুন"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
       </div>
 
       <Card>
         <CardContent className="p-0 overflow-x-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-5 w-5 animate-spin" />
+            </div>
           ) : filtered.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
-              <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />কোনো ইউজার নেই
+              <Users className="mx-auto mb-2 h-8 w-8 opacity-40" />
+              কোনো ইউজার নেই
             </div>
           ) : (
             <Table>
@@ -181,15 +238,26 @@ function UsersPage() {
                     <TableRow key={p.id}>
                       <TableCell>
                         <div className="font-medium">{p.full_name}</div>
-                        {p.designation && <div className="text-xs text-muted-foreground">{p.designation}</div>}
+                        {p.designation && (
+                          <div className="text-xs text-muted-foreground">{p.designation}</div>
+                        )}
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {has.length === 0
-                            ? <span className="text-xs text-muted-foreground">ভূমিকা নেই</span>
-                            : has.map((r) => <Badge key={r} variant="secondary">{roleLabel[r]}</Badge>)}
+                          {has.length === 0 ? (
+                            <span className="text-xs text-muted-foreground">ভূমিকা নেই</span>
+                          ) : (
+                            has.map((r) => (
+                              <Badge key={r} variant="secondary">
+                                {roleLabel[r]}
+                              </Badge>
+                            ))
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="text-sm">
-                        <div className="flex items-center gap-1 text-muted-foreground"><Mail className="h-3 w-3" />{au?.email ?? "—"}</div>
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <Mail className="h-3 w-3" />
+                          {au?.email ?? "—"}
+                        </div>
                         <div className="text-xs text-muted-foreground">{p.phone ?? "—"}</div>
                       </TableCell>
                       <TableCell>
@@ -205,7 +273,11 @@ function UsersPage() {
                                 disabled={busy === key}
                                 onClick={() => toggleRole(p.id, r, active)}
                               >
-                                {busy === key ? <Loader2 className="h-3 w-3 animate-spin" /> : (active ? "− " : "+ ") + roleLabel[r]}
+                                {busy === key ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  (active ? "− " : "+ ") + roleLabel[r]
+                                )}
                               </Button>
                             );
                           })}
@@ -213,15 +285,32 @@ function UsersPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap justify-end gap-1.5">
-                          <Button size="sm" variant="outline" onClick={() => setEditUser(p)} className="gap-1">
-                            <Pencil className="h-3.5 w-3.5" />এডিট
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditUser(p)}
+                            className="gap-1"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            এডিট
                           </Button>
                           {isManager && !has.includes("admin") && (
-                            <Button size="sm" variant="outline" onClick={() => setPermsUser(p)} className="gap-1">
-                              <KeyRound className="h-3.5 w-3.5" />পারমিশন
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setPermsUser(p)}
+                              className="gap-1"
+                            >
+                              <KeyRound className="h-3.5 w-3.5" />
+                              পারমিশন
                             </Button>
                           )}
-                          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(p)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="text-destructive"
+                            onClick={() => handleDelete(p)}
+                          >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -235,14 +324,26 @@ function UsersPage() {
         </CardContent>
       </Card>
 
-      {permsUser && (
-        <PermissionsDialog user={permsUser} onClose={() => setPermsUser(null)} />
-      )}
+      {permsUser && <PermissionsDialog user={permsUser} onClose={() => setPermsUser(null)} />}
       {createOpen && (
-        <CreateUserDialog onClose={() => setCreateOpen(false)} onDone={() => { setCreateOpen(false); load(); }} />
+        <CreateUserDialog
+          onClose={() => setCreateOpen(false)}
+          onDone={() => {
+            setCreateOpen(false);
+            load();
+          }}
+        />
       )}
       {editUser && (
-        <EditUserDialog user={editUser} email={emails.get(editUser.id)?.email ?? ""} onClose={() => setEditUser(null)} onDone={() => { setEditUser(null); load(); }} />
+        <EditUserDialog
+          user={editUser}
+          email={emails.get(editUser.id)?.email ?? ""}
+          onClose={() => setEditUser(null)}
+          onDone={() => {
+            setEditUser(null);
+            load();
+          }}
+        />
       )}
     </AppShell>
   );
@@ -258,27 +359,41 @@ function PermissionsDialog({ user, onClose }: { user: Profile; onClose: () => vo
     const map: Record<string, Perm> = {};
     for (const m of MODULES) {
       const existing = (data ?? []).find((d: Perm) => d.module === m.key);
-      map[m.key] = existing ?? { user_id: user.id, module: m.key, can_view: true, can_edit: false, can_delete: false };
+      map[m.key] = existing ?? {
+        user_id: user.id,
+        module: m.key,
+        can_view: true,
+        can_edit: false,
+        can_delete: false,
+      };
     }
     setPerms(map);
     setLoading(false);
   };
-  useEffect(() => { load(); }, [user.id]);
+  useEffect(() => {
+    load();
+  }, [user.id]);
 
   const savePerm = async (module: string, patch: Partial<Perm>) => {
     const current = perms[module];
     const next = { ...current, ...patch };
     setPerms({ ...perms, [module]: next });
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("manager_permissions").upsert({
-      user_id: user.id,
-      module,
-      can_view: next.can_view,
-      can_edit: next.can_edit,
-      can_delete: next.can_delete,
-      granted_by: u.user?.id ?? null,
-    }, { onConflict: "user_id,module" });
-    if (error) { toast.error(error.message); load(); }
+    const { error } = await supabase.from("manager_permissions").upsert(
+      {
+        user_id: user.id,
+        module,
+        can_view: next.can_view,
+        can_edit: next.can_edit,
+        can_delete: next.can_delete,
+        granted_by: u.user?.id ?? null,
+      },
+      { onConflict: "user_id,module" },
+    );
+    if (error) {
+      toast.error(error.message);
+      load();
+    }
   };
 
   return (
@@ -286,10 +401,14 @@ function PermissionsDialog({ user, onClose }: { user: Profile; onClose: () => vo
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{user.full_name} — মডিউল পারমিশন</DialogTitle>
-          <DialogDescription>প্রতিটি মডিউলে দেখা/এডিট/ডিলিট আলাদাভাবে নিয়ন্ত্রণ করুন</DialogDescription>
+          <DialogDescription>
+            প্রতিটি মডিউলে দেখা/এডিট/ডিলিট আলাদাভাবে নিয়ন্ত্রণ করুন
+          </DialogDescription>
         </DialogHeader>
         {loading ? (
-          <div className="flex items-center justify-center py-8"><Loader2 className="h-5 w-5 animate-spin" /></div>
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </div>
         ) : (
           <div className="rounded-lg border">
             <Table>
@@ -309,13 +428,22 @@ function PermissionsDialog({ user, onClose }: { user: Profile; onClose: () => vo
                     <TableRow key={m.key}>
                       <TableCell className="font-medium">{m.label}</TableCell>
                       <TableCell className="text-center">
-                        <Switch checked={p.can_view} onCheckedChange={(v) => savePerm(m.key, { can_view: v })} />
+                        <Switch
+                          checked={p.can_view}
+                          onCheckedChange={(v) => savePerm(m.key, { can_view: v })}
+                        />
                       </TableCell>
                       <TableCell className="text-center">
-                        <Switch checked={p.can_edit} onCheckedChange={(v) => savePerm(m.key, { can_edit: v })} />
+                        <Switch
+                          checked={p.can_edit}
+                          onCheckedChange={(v) => savePerm(m.key, { can_edit: v })}
+                        />
                       </TableCell>
                       <TableCell className="text-center">
-                        <Switch checked={p.can_delete} onCheckedChange={(v) => savePerm(m.key, { can_delete: v })} />
+                        <Switch
+                          checked={p.can_delete}
+                          onCheckedChange={(v) => savePerm(m.key, { can_delete: v })}
+                        />
                       </TableCell>
                     </TableRow>
                   );
@@ -333,21 +461,35 @@ function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
   const create = useServerFn(adminCreateUser);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
-    full_name: "", email: "", password: "", phone: "", designation: "", role: "cashier" as Role,
+    full_name: "",
+    email: "",
+    password: "",
+    phone: "",
+    designation: "",
+    role: "cashier" as Role,
   });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await create({ data: {
-        full_name: form.full_name, email: form.email, password: form.password,
-        phone: form.phone || null, designation: form.designation || null, role: form.role,
-      } });
+      await create({
+        data: {
+          full_name: form.full_name,
+          email: form.email,
+          password: form.password,
+          phone: form.phone || null,
+          designation: form.designation || null,
+          role: form.role,
+        },
+      });
       toast.success("ইউজার তৈরি হয়েছে");
       onDone();
-    } catch (e: any) { toast.error(e.message ?? "ব্যর্থ"); }
-    finally { setLoading(false); }
+    } catch (e: any) {
+      toast.error(e.message ?? "ব্যর্থ");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -360,30 +502,53 @@ function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5">
             <Label>পূর্ণ নাম *</Label>
-            <Input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+            <Input
+              required
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>ইমেইল *</Label>
-            <Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>পাসওয়ার্ড (৮+) *</Label>
-            <Input type="text" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <Input
+              type="text"
+              required
+              minLength={8}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
               <Label>ফোন</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>পদবি</Label>
-              <Input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
+              <Input
+                value={form.designation}
+                onChange={(e) => setForm({ ...form, designation: e.target.value })}
+              />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label>ভূমিকা *</Label>
             <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as Role })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="admin">অ্যাডমিন</SelectItem>
                 <SelectItem value="manager">ম্যানেজার</SelectItem>
@@ -392,7 +557,9 @@ function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
             </Select>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>বাতিল</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              বাতিল
+            </Button>
             <Button type="submit" disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "তৈরি করুন"}
             </Button>
@@ -403,7 +570,17 @@ function CreateUserDialog({ onClose, onDone }: { onClose: () => void; onDone: ()
   );
 }
 
-function EditUserDialog({ user, email, onClose, onDone }: { user: Profile; email: string; onClose: () => void; onDone: () => void }) {
+function EditUserDialog({
+  user,
+  email,
+  onClose,
+  onDone,
+}: {
+  user: Profile;
+  email: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const update = useServerFn(adminUpdateUser);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
@@ -422,13 +599,17 @@ function EditUserDialog({ user, email, onClose, onDone }: { user: Profile; email
       if (form.full_name !== user.full_name) patch.full_name = form.full_name;
       if (form.email && form.email !== email) patch.email = form.email;
       if (form.phone !== (user.phone ?? "")) patch.phone = form.phone || null;
-      if (form.designation !== (user.designation ?? "")) patch.designation = form.designation || null;
+      if (form.designation !== (user.designation ?? ""))
+        patch.designation = form.designation || null;
       if (form.password) patch.password = form.password;
       await update({ data: patch });
       toast.success("আপডেট হয়েছে");
       onDone();
-    } catch (e: any) { toast.error(e.message ?? "ব্যর্থ"); }
-    finally { setLoading(false); }
+    } catch (e: any) {
+      toast.error(e.message ?? "ব্যর্থ");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -441,28 +622,49 @@ function EditUserDialog({ user, email, onClose, onDone }: { user: Profile; email
         <form onSubmit={submit} className="space-y-3">
           <div className="space-y-1.5">
             <Label>পূর্ণ নাম</Label>
-            <Input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
+            <Input
+              value={form.full_name}
+              onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>ইমেইল</Label>
-            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1.5">
               <Label>ফোন</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>পদবি</Label>
-              <Input value={form.designation} onChange={(e) => setForm({ ...form, designation: e.target.value })} />
+              <Input
+                value={form.designation}
+                onChange={(e) => setForm({ ...form, designation: e.target.value })}
+              />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label>নতুন পাসওয়ার্ড (খালি রাখলে পরিবর্তন হবে না)</Label>
-            <Input type="text" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="৮+ অক্ষর" />
+            <Input
+              type="text"
+              minLength={8}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="৮+ অক্ষর"
+            />
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>বাতিল</Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              বাতিল
+            </Button>
             <Button type="submit" disabled={loading}>
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "সেভ"}
             </Button>

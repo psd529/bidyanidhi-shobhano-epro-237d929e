@@ -6,10 +6,29 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { FileText, Download, Printer, Database, Users, Wallet, PiggyBank, Receipt, Loader2, ShieldCheck, Upload, AlertTriangle } from "lucide-react";
+import {
+  FileText,
+  Download,
+  Printer,
+  Database,
+  Users,
+  Wallet,
+  PiggyBank,
+  Receipt,
+  Loader2,
+  ShieldCheck,
+  Upload,
+  AlertTriangle,
+} from "lucide-react";
 import { formatBDT, formatBanglaDate, toBanglaNumber } from "@/lib/bangla";
 import { printReport, exportCSV, exportJSON, type ReportColumn } from "@/lib/reports";
 import { toast } from "sonner";
@@ -36,7 +55,7 @@ const BACKUP_TABLES = [
   "income_entries",
   "expense_entries",
   "capital_contributions",
-  
+
   "closing_periods",
 ] as const;
 
@@ -54,8 +73,10 @@ function ReportsPage() {
         supabase.from("vouchers").select("id", { count: "exact", head: true }),
       ]);
       setCounts({
-        members: m.count ?? 0, loans: l.count ?? 0,
-        savings: s.count ?? 0, vouchers: v.count ?? 0,
+        members: m.count ?? 0,
+        loans: l.count ?? 0,
+        savings: s.count ?? 0,
+        vouchers: v.count ?? 0,
       });
     })();
   }, []);
@@ -66,7 +87,7 @@ function ReportsPage() {
       if (key === "members") {
         const { data, error } = await supabase.from("members").select("*").order("member_no");
         if (error) throw error;
-        const cols: ReportColumn<typeof data[number]>[] = [
+        const cols: ReportColumn<(typeof data)[number]>[] = [
           { header: "সদস্য নং", accessor: (r) => r.member_no },
           { header: "নাম", accessor: (r) => r.full_name },
           { header: "পিতা", accessor: (r) => r.father_name ?? "—" },
@@ -78,7 +99,8 @@ function ReportsPage() {
           printReport({
             title: "সদস্য তালিকা",
             subtitle: `মোট সদস্য: ${toBanglaNumber(data?.length ?? 0)}`,
-            columns: cols, rows: data ?? [],
+            columns: cols,
+            rows: data ?? [],
           });
         } else {
           exportCSV("সদস্য-তালিকা", cols, data ?? []);
@@ -89,12 +111,19 @@ function ReportsPage() {
           .select("*, member:members(member_no, full_name)")
           .order("loan_no");
         if (error) throw error;
-        const cols: ReportColumn<typeof data[number]>[] = [
+        const cols: ReportColumn<(typeof data)[number]>[] = [
           { header: "ঋণ নং", accessor: (r) => r.loan_no },
-          { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+          {
+            header: "সদস্য",
+            accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}`,
+          },
           { header: "মূলধন", accessor: (r) => formatBDT(Number(r.principal)), align: "right" },
           { header: "মেয়াদ", accessor: (r) => `${toBanglaNumber(r.term_months)} মাস` },
-          { header: "মাসিক", accessor: (r) => formatBDT(Number(r.installment_amount)), align: "right" },
+          {
+            header: "মাসিক",
+            accessor: (r) => formatBDT(Number(r.installment_amount)),
+            align: "right",
+          },
           { header: "স্ট্যাটাস", accessor: (r) => loanStatusLabel(r.status) },
         ];
         const total = (data ?? []).reduce((s, r) => s + Number(r.principal), 0);
@@ -102,7 +131,8 @@ function ReportsPage() {
           printReport({
             title: "ঋণ স্টেটমেন্ট",
             subtitle: `মোট ঋণ: ${toBanglaNumber(data?.length ?? 0)}`,
-            columns: cols, rows: data ?? [],
+            columns: cols,
+            rows: data ?? [],
             totals: [{ label: "মোট মূলধন", value: formatBDT(total) }],
           });
         } else {
@@ -114,9 +144,12 @@ function ReportsPage() {
           .select("*, member:members(member_no, full_name)")
           .order("account_no");
         if (error) throw error;
-        const cols: ReportColumn<typeof data[number]>[] = [
+        const cols: ReportColumn<(typeof data)[number]>[] = [
           { header: "অ্যাকাউন্ট", accessor: (r) => r.account_no },
-          { header: "সদস্য", accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}` },
+          {
+            header: "সদস্য",
+            accessor: (r) => `${r.member?.member_no ?? ""} — ${r.member?.full_name ?? ""}`,
+          },
           { header: "খোলার তারিখ", accessor: (r) => formatBanglaDate(r.opened_date) },
           { header: "সুদ হার", accessor: (r) => `${toBanglaNumber(r.interest_rate)}%` },
           { header: "ব্যালেন্স", accessor: (r) => formatBDT(Number(r.balance)), align: "right" },
@@ -126,7 +159,8 @@ function ReportsPage() {
           printReport({
             title: "সঞ্চয় স্টেটমেন্ট",
             subtitle: `মোট অ্যাকাউন্ট: ${toBanglaNumber(data?.length ?? 0)}`,
-            columns: cols, rows: data ?? [],
+            columns: cols,
+            rows: data ?? [],
             totals: [{ label: "মোট সঞ্চয়", value: formatBDT(total) }],
           });
         } else {
@@ -138,7 +172,7 @@ function ReportsPage() {
           .select("*")
           .order("voucher_date", { ascending: false });
         if (error) throw error;
-        const cols: ReportColumn<typeof data[number]>[] = [
+        const cols: ReportColumn<(typeof data)[number]>[] = [
           { header: "নং", accessor: (r) => r.voucher_no },
           { header: "তারিখ", accessor: (r) => formatBanglaDate(r.voucher_date) },
           { header: "ধরন", accessor: (r) => voucherTypeLabel(r.voucher_type) },
@@ -150,7 +184,8 @@ function ReportsPage() {
           printReport({
             title: "ভাউচার রেজিস্টার",
             subtitle: `মোট ভাউচার: ${toBanglaNumber(data?.length ?? 0)}`,
-            columns: cols, rows: data ?? [],
+            columns: cols,
+            rows: data ?? [],
             totals: [{ label: "মোট পরিমাণ", value: formatBDT(total) }],
           });
         } else {
@@ -167,7 +202,9 @@ function ReportsPage() {
   const runFullBackup = async () => {
     setBusy("backup");
     try {
-      const results = await Promise.all(BACKUP_TABLES.map(t => supabase.from(t as never).select("*")));
+      const results = await Promise.all(
+        BACKUP_TABLES.map((t) => supabase.from(t as never).select("*")),
+      );
       const data: Record<string, unknown[]> = {};
       results.forEach((r, i) => {
         if (r.error) throw new Error(`${BACKUP_TABLES[i]}: ${r.error.message}`);
@@ -195,7 +232,10 @@ function ReportsPage() {
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [pendingRestore, setPendingRestore] = useState<{ data: Record<string, unknown[]>; total: number } | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    data: Record<string, unknown[]>;
+    total: number;
+  } | null>(null);
 
   const onFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -252,15 +292,42 @@ function ReportsPage() {
   };
 
   const reports = [
-    { key: "members" as const, title: "সদস্য তালিকা", desc: "সব নিবন্ধিত সদস্যের বিবরণ", icon: Users, count: counts.members },
-    { key: "loans" as const, title: "ঋণ স্টেটমেন্ট", desc: "সব ঋণের সারাংশ ও স্ট্যাটাস", icon: Wallet, count: counts.loans },
-    { key: "savings" as const, title: "সঞ্চয় স্টেটমেন্ট", desc: "সঞ্চয় অ্যাকাউন্ট ও ব্যালেন্স", icon: PiggyBank, count: counts.savings },
-    { key: "vouchers" as const, title: "ভাউচার রেজিস্টার", desc: "সব ভাউচারের রেজিস্টার", icon: Receipt, count: counts.vouchers },
+    {
+      key: "members" as const,
+      title: "সদস্য তালিকা",
+      desc: "সব নিবন্ধিত সদস্যের বিবরণ",
+      icon: Users,
+      count: counts.members,
+    },
+    {
+      key: "loans" as const,
+      title: "ঋণ স্টেটমেন্ট",
+      desc: "সব ঋণের সারাংশ ও স্ট্যাটাস",
+      icon: Wallet,
+      count: counts.loans,
+    },
+    {
+      key: "savings" as const,
+      title: "সঞ্চয় স্টেটমেন্ট",
+      desc: "সঞ্চয় অ্যাকাউন্ট ও ব্যালেন্স",
+      icon: PiggyBank,
+      count: counts.savings,
+    },
+    {
+      key: "vouchers" as const,
+      title: "ভাউচার রেজিস্টার",
+      desc: "সব ভাউচারের রেজিস্টার",
+      icon: Receipt,
+      count: counts.vouchers,
+    },
   ];
 
   return (
     <AppShell title="রিপোর্ট">
-      <PageHeader title="রিপোর্ট ও ব্যাকআপ" subtitle="PDF এক্সপোর্ট, CSV ডাউনলোড ও পূর্ণ ডাটা ব্যাকআপ" />
+      <PageHeader
+        title="রিপোর্ট ও ব্যাকআপ"
+        subtitle="PDF এক্সপোর্ট, CSV ডাউনলোড ও পূর্ণ ডাটা ব্যাকআপ"
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         {reports.map((r) => (
@@ -279,23 +346,31 @@ function ReportsPage() {
             </CardHeader>
             <CardContent className="flex gap-2 pt-2">
               <Button
-                size="sm" variant="outline" className="flex-1"
+                size="sm"
+                variant="outline"
+                className="flex-1"
                 onClick={() => runReport(r.key, "print")}
                 disabled={busy === `${r.key}-print`}
               >
-                {busy === `${r.key}-print`
-                  ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  : <Printer className="mr-1.5 h-3.5 w-3.5" />}
+                {busy === `${r.key}-print` ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Printer className="mr-1.5 h-3.5 w-3.5" />
+                )}
                 প্রিন্ট / PDF
               </Button>
               <Button
-                size="sm" variant="outline" className="flex-1"
+                size="sm"
+                variant="outline"
+                className="flex-1"
                 onClick={() => runReport(r.key, "csv")}
                 disabled={busy === `${r.key}-csv`}
               >
-                {busy === `${r.key}-csv`
-                  ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  : <Download className="mr-1.5 h-3.5 w-3.5" />}
+                {busy === `${r.key}-csv` ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="mr-1.5 h-3.5 w-3.5" />
+                )}
                 CSV
               </Button>
             </CardContent>
@@ -312,7 +387,9 @@ function ReportsPage() {
             </div>
             <div>
               <CardTitle className="text-base">সম্পূর্ণ ডাটা ব্যাকআপ</CardTitle>
-              <p className="text-xs text-muted-foreground">সব টেবিলের JSON এক্সপোর্ট — নিরাপদ স্থানে সংরক্ষণ করুন</p>
+              <p className="text-xs text-muted-foreground">
+                সব টেবিলের JSON এক্সপোর্ট — নিরাপদ স্থানে সংরক্ষণ করুন
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -327,16 +404,16 @@ function ReportsPage() {
               disabled={busy === "backup" || !isAdmin}
               title={!isAdmin ? "শুধু অ্যাডমিন" : ""}
             >
-              {busy === "backup"
-                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                : <FileText className="mr-2 h-4 w-4" />}
+              {busy === "backup" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <FileText className="mr-2 h-4 w-4" />
+              )}
               JSON ব্যাকআপ ডাউনলোড
             </Button>
           </div>
         </CardContent>
       </Card>
-
-
 
       {/* Restore */}
       <Card className="mt-4 border-destructive/30 bg-destructive/5">
@@ -347,7 +424,9 @@ function ReportsPage() {
             </div>
             <div>
               <CardTitle className="text-base">ব্যাকআপ থেকে রিস্টোর</CardTitle>
-              <p className="text-xs text-muted-foreground">JSON ব্যাকআপ ফাইল থেকে ডাটা পুনরুদ্ধার — সাবধানে ব্যবহার করুন</p>
+              <p className="text-xs text-muted-foreground">
+                JSON ব্যাকআপ ফাইল থেকে ডাটা পুনরুদ্ধার — সাবধানে ব্যবহার করুন
+              </p>
             </div>
           </div>
         </CardHeader>
@@ -355,7 +434,9 @@ function ReportsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2 text-xs text-muted-foreground">
               <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-destructive" />
-              <span>একই ID এর রেকর্ড আপডেট হবে, নতুন রেকর্ড যুক্ত হবে। এই কাজ undo করা যাবে না।</span>
+              <span>
+                একই ID এর রেকর্ড আপডেট হবে, নতুন রেকর্ড যুক্ত হবে। এই কাজ undo করা যাবে না।
+              </span>
             </div>
             <input
               ref={fileInputRef}
@@ -370,9 +451,11 @@ function ReportsPage() {
               disabled={busy === "restore" || !isAdmin}
               title={!isAdmin ? "শুধু অ্যাডমিন" : ""}
             >
-              {busy === "restore"
-                ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                : <Upload className="mr-2 h-4 w-4" />}
+              {busy === "restore" ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="mr-2 h-4 w-4" />
+              )}
               JSON ফাইল বাছাই করুন
             </Button>
           </div>
@@ -384,9 +467,9 @@ function ReportsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>রিস্টোর নিশ্চিত করবেন?</AlertDialogTitle>
             <AlertDialogDescription>
-              এই ফাইল থেকে <b>{toBanglaNumber(pendingRestore?.total ?? 0)}</b> টি রেকর্ড পুনরুদ্ধার হবে।
-              একই ID এর বর্তমান ডাটা <b>overwrite</b> হবে। এই কাজ ফিরিয়ে আনা যাবে না।
-              নিশ্চিত হলে "রিস্টোর করুন" চাপুন।
+              এই ফাইল থেকে <b>{toBanglaNumber(pendingRestore?.total ?? 0)}</b> টি রেকর্ড পুনরুদ্ধার
+              হবে। একই ID এর বর্তমান ডাটা <b>overwrite</b> হবে। এই কাজ ফিরিয়ে আনা যাবে না। নিশ্চিত
+              হলে "রিস্টোর করুন" চাপুন।
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -405,11 +488,35 @@ function ReportsPage() {
 }
 
 function statusLabel(s: string): string {
-  return ({ active: "সক্রিয়", inactive: "নিষ্ক্রিয়", suspended: "স্থগিত", closed: "বন্ধ" } as Record<string, string>)[s] ?? s;
+  return (
+    (
+      { active: "সক্রিয়", inactive: "নিষ্ক্রিয়", suspended: "স্থগিত", closed: "বন্ধ" } as Record<
+        string,
+        string
+      >
+    )[s] ?? s
+  );
 }
 function loanStatusLabel(s: string): string {
-  return ({ pending: "অপেক্ষমাণ", active: "সক্রিয়", closed: "পরিশোধিত", defaulted: "খেলাপি", written_off: "মাফ" } as Record<string, string>)[s] ?? s;
+  return (
+    (
+      {
+        pending: "অপেক্ষমাণ",
+        active: "সক্রিয়",
+        closed: "পরিশোধিত",
+        defaulted: "খেলাপি",
+        written_off: "মাফ",
+      } as Record<string, string>
+    )[s] ?? s
+  );
 }
 function voucherTypeLabel(s: string): string {
-  return ({ receipt: "রসিদ", payment: "পেমেন্ট", journal: "জার্নাল", contra: "কন্ট্রা" } as Record<string, string>)[s] ?? s;
+  return (
+    (
+      { receipt: "রসিদ", payment: "পেমেন্ট", journal: "জার্নাল", contra: "কন্ট্রা" } as Record<
+        string,
+        string
+      >
+    )[s] ?? s
+  );
 }

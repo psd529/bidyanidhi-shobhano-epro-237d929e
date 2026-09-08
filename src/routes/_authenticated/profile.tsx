@@ -34,7 +34,10 @@ function ProfilePage() {
   useEffect(() => {
     (async () => {
       const { data: u } = await supabase.auth.getUser();
-      if (!u.user) { navigate({ to: "/auth" }); return; }
+      if (!u.user) {
+        navigate({ to: "/auth" });
+        return;
+      }
       setEmail(u.user.email ?? "");
       const { data } = await supabase
         .from("profiles")
@@ -53,7 +56,10 @@ function ProfilePage() {
     if (!parsed.success) return toast.error(parsed.error.issues[0].message);
     setSaving(true);
     const { data: u } = await supabase.auth.getUser();
-    if (!u.user) { setSaving(false); return; }
+    if (!u.user) {
+      setSaving(false);
+      return;
+    }
     const { error } = await supabase
       .from("profiles")
       .update({ full_name: parsed.data.full_name, phone: parsed.data.phone || null })
@@ -72,7 +78,8 @@ function ProfilePage() {
     setPwdSaving(false);
     if (error) return toast.error("পাসওয়ার্ড আপডেট ব্যর্থ: " + error.message);
     toast.success("পাসওয়ার্ড পরিবর্তন হয়েছে");
-    setPwd(""); setPwd2("");
+    setPwd("");
+    setPwd2("");
   };
 
   return (
@@ -122,7 +129,11 @@ function ProfilePage() {
                   />
                 </div>
                 <Button type="submit" disabled={saving} className="gap-2">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
                   সংরক্ষণ
                 </Button>
               </form>
@@ -159,7 +170,11 @@ function ProfilePage() {
                   />
                 </div>
                 <Button type="submit" disabled={pwdSaving} variant="secondary" className="gap-2">
-                  {pwdSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                  {pwdSaving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="h-4 w-4" />
+                  )}
                   পাসওয়ার্ড আপডেট
                 </Button>
               </form>

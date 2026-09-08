@@ -17,7 +17,9 @@ export function PendingSyncBadge() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
 
-    const refresh = () => { void pendingCount().then(setCount); };
+    const refresh = () => {
+      void pendingCount().then(setCount);
+    };
     refresh();
     const unsub = subscribeQueue(refresh);
     const t = setInterval(refresh, 3000);
@@ -45,9 +47,7 @@ export function PendingSyncBadge() {
       title={online ? "এখনই সিঙ্ক করুন" : "অফলাইন — নেট এলে অটো সিঙ্ক হবে"}
     >
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
-      <span className="text-xs font-medium">
-        {count} অপেক্ষমান
-      </span>
+      <span className="text-xs font-medium">{count} অপেক্ষমান</span>
     </Button>
   );
 }

@@ -129,15 +129,32 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     gross: number;
     wdRaw: number;
   }[] = [
-    { key: "savings", suffix: "S", gross: Math.max(0, ob.savings_opening), wdRaw: Math.max(0, ob.savings_withdrawal) },
-    { key: "dps", suffix: "D", gross: Math.max(0, ob.dps_opening), wdRaw: Math.max(0, ob.dps_withdrawal) },
-    { key: "fdr", suffix: "F", gross: Math.max(0, ob.fdr_opening), wdRaw: Math.max(0, ob.fdr_withdrawal) },
+    {
+      key: "savings",
+      suffix: "S",
+      gross: Math.max(0, ob.savings_opening),
+      wdRaw: Math.max(0, ob.savings_withdrawal),
+    },
+    {
+      key: "dps",
+      suffix: "D",
+      gross: Math.max(0, ob.dps_opening),
+      wdRaw: Math.max(0, ob.dps_withdrawal),
+    },
+    {
+      key: "fdr",
+      suffix: "F",
+      gross: Math.max(0, ob.fdr_opening),
+      wdRaw: Math.max(0, ob.fdr_withdrawal),
+    },
   ];
 
   for (const p of products) {
     // প্রতিটি পণ্যের উত্তোলন শুধু সেই পণ্যের জমা থেকেই কাটা হয় (অন্য পণ্যে ছড়ায় না)
     if (p.wdRaw > p.gross) {
-      warnings.push(`${PLABEL[p.key]}-এর উত্তোলন (${p.wdRaw}) ওই খাতের জমার (${p.gross}) চেয়ে বেশি — অতিরিক্ত অংশ বাদ যাবে।`);
+      warnings.push(
+        `${PLABEL[p.key]}-এর উত্তোলন (${p.wdRaw}) ওই খাতের জমার (${p.gross}) চেয়ে বেশি — অতিরিক্ত অংশ বাদ যাবে।`,
+      );
     }
     if (p.gross <= 0) continue;
     const wd = Math.min(p.wdRaw, p.gross);
@@ -190,11 +207,17 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     }
     const givenCount = Math.max(0, Math.trunc(ob.total_installments || 0));
     if (ob.installment_amount <= 0 && givenCount <= 0) {
-      warnings.push("কিস্তির টাকার পরিমাণ বা মোট কিস্তির সংখ্যা কোনোটিই দেওয়া হয়নি — পুরো ঋণ এক কিস্তিতে ধরা হবে।");
+      warnings.push(
+        "কিস্তির টাকার পরিমাণ বা মোট কিস্তির সংখ্যা কোনোটিই দেওয়া হয়নি — পুরো ঋণ এক কিস্তিতে ধরা হবে।",
+      );
     }
 
     const freq: "daily" | "weekly" | "monthly" =
-      ob.installment_type === "daily" ? "daily" : ob.installment_type === "weekly" ? "weekly" : "monthly";
+      ob.installment_type === "daily"
+        ? "daily"
+        : ob.installment_type === "weekly"
+          ? "weekly"
+          : "monthly";
 
     // মোট কিস্তির সংখ্যা দেওয়া থাকলে সেটিই চূড়ান্ত; না দিলে টাকার অঙ্ক থেকে হিসাব
     const totalInst =
@@ -217,7 +240,9 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     const requestedPaidCount = Math.max(0, Math.trunc(ob.installments_paid_count || 0));
     const paidCountAnchor = Math.min(requestedPaidCount, totalInst);
     if (requestedPaidCount > totalInst) {
-      warnings.push(`পরিশোধিত কিস্তি ${requestedPaidCount}টি, কিন্তু মোট কিস্তি ${totalInst}টি — সর্বোচ্চ ${totalInst}টি ধরা হবে।`);
+      warnings.push(
+        `পরিশোধিত কিস্তি ${requestedPaidCount}টি, কিন্তু মোট কিস্তি ${totalInst}টি — সর্বোচ্চ ${totalInst}টি ধরা হবে।`,
+      );
     }
 
     // প্রথমে সম্পূর্ণ কিস্তির অঙ্ক/তারিখ বানাই। as_of_date হলো পুরনো হিসাবের
@@ -279,7 +304,11 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
     );
 
     const paidCount = installments.filter((r) => r.is_paid).length;
-    if (enteredPaidTotal > amountRequiredByCount + 0.01 && requestedPaidCount > 0 && requestedPaidCount !== paidCount) {
+    if (
+      enteredPaidTotal > amountRequiredByCount + 0.01 &&
+      requestedPaidCount > 0 &&
+      requestedPaidCount !== paidCount
+    ) {
       warnings.push(
         `আপনি ${requestedPaidCount} কিস্তি পরিশোধ লিখেছেন; পরিশোধিত টাকার অঙ্কে ${paidCount}টি কিস্তি সম্পূর্ণ হয়েছে। অতিরিক্ত টাকা পরের কিস্তিতে সমন্বয় হয়েছে।`,
       );
@@ -301,7 +330,6 @@ export function planOpening(ob: OpeningInput): OpeningPlan {
       installments,
       earned_profit: earnedProfit,
     };
-
   } else if (ob.loan_paid_total > 0 || ob.installment_amount > 0) {
     warnings.push("ঋণের আসল/মুনাফা শূন্য — কোনো ঋণ রেকর্ড তৈরি হবে না।");
   }
@@ -359,15 +387,18 @@ export async function clearMaterializedOpening(memberId: string, memberNo: strin
   // ২) মেম্বার নং ভিত্তিক মোছা (যদি আইডি ভিত্তিক মিস হয়)
   const like = `${tag(memberNo)}%`;
   const { data: loansByNo } = await supabase.from("loans").select("id").like("loan_no", like);
-  const loanIdsByNo = (loansByNo ?? []).map(l => l.id);
+  const loanIdsByNo = (loansByNo ?? []).map((l) => l.id);
   if (loanIdsByNo.length) {
     await supabase.from("loan_installments").delete().in("loan_id", loanIdsByNo);
     await supabase.from("income_entries").delete().in("loan_id", loanIdsByNo);
     await supabase.from("loans").delete().in("id", loanIdsByNo);
   }
 
-  const { data: accsByNo } = await supabase.from("savings_accounts").select("id").like("account_no", like);
-  const accIdsByNo = (accsByNo ?? []).map(a => a.id);
+  const { data: accsByNo } = await supabase
+    .from("savings_accounts")
+    .select("id")
+    .like("account_no", like);
+  const accIdsByNo = (accsByNo ?? []).map((a) => a.id);
   if (accIdsByNo.length) {
     await supabase.from("savings_transactions").delete().in("account_id", accIdsByNo);
     await supabase.from("savings_accounts").delete().in("id", accIdsByNo);
@@ -389,21 +420,23 @@ export async function materializeOpening(ob: OpeningInput): Promise<void> {
  * Historical Data Activation:
  * সব Draft ওপেনিং ব্যালেন্সকে Active করে দেয়।
  */
-export async function activateHistoricalOpening(actorId: string): Promise<{ success: boolean; count: number }> {
+export async function activateHistoricalOpening(
+  actorId: string,
+): Promise<{ success: boolean; count: number }> {
   const { data, error } = await supabase.rpc("activate_historical_opening", {
     actor_id: actorId,
   });
 
   if (error) throw error;
-  
+
   const result = data as { success: boolean; message?: string; count?: number };
-  
+
   if (!result.success) {
     throw new Error(result.message || "Activation failed");
   }
 
-  return { 
-    success: true, 
-    count: result.count ?? 0 
+  return {
+    success: true,
+    count: result.count ?? 0,
   };
 }

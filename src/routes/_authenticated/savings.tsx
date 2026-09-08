@@ -12,18 +12,39 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Tabs, TabsContent, TabsList, TabsTrigger,
-} from "@/components/ui/tabs";
-import { Plus, Search, PiggyBank, ArrowDownCircle, ArrowUpCircle, Loader2, History, Percent } from "lucide-react";
+  Plus,
+  Search,
+  PiggyBank,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Loader2,
+  History,
+  Percent,
+} from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { AdminEditButton } from "@/components/AdminEditButton";
 import { toBanglaNumber, formatBDT, formatBanglaDate } from "@/lib/bangla";
@@ -66,7 +87,9 @@ type Txn = {
 };
 
 const productLabel: Record<ProductType, string> = {
-  savings: "সঞ্চয়", dps: "ডিপিএস", fdr: "এফডিআর",
+  savings: "সঞ্চয়",
+  dps: "ডিপিএস",
+  fdr: "এফডিআর",
 };
 const productColor: Record<ProductType, string> = {
   savings: "bg-emerald-500/20 text-emerald-300",
@@ -94,7 +117,6 @@ const txnSchema = z.object({
   remarks: z.string().optional(),
 });
 
-
 /** অ্যাকাউন্টের সব লেনদেন ধারাবাহিকভাবে পুনঃগণনা করে ব্যালেন্স ঠিক করে */
 async function recalcAccountBalances(accountId: string) {
   const { data } = await supabase
@@ -118,7 +140,10 @@ function SavingsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [openDialog, setOpenDialog] = useState(false);
-  const [txnDialog, setTxnDialog] = useState<{ account: Account; type: "deposit" | "withdrawal" } | null>(null);
+  const [txnDialog, setTxnDialog] = useState<{
+    account: Account;
+    type: "deposit" | "withdrawal";
+  } | null>(null);
   const [interestDialog, setInterestDialog] = useState<Account | null>(null);
   const [historyFor, setHistoryFor] = useState<Account | null>(null);
   const [txns, setTxns] = useState<Txn[]>([]);
@@ -152,8 +177,15 @@ function SavingsPage() {
   const loadAll = async () => {
     setLoading(true);
     const [a, m, o] = await Promise.all([
-      supabase.from("savings_accounts").select("*, member:members(id, member_no, full_name)").order("created_at", { ascending: false }),
-      supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+      supabase
+        .from("savings_accounts")
+        .select("*, member:members(id, member_no, full_name)")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("members")
+        .select("id, member_no, full_name")
+        .eq("status", "active")
+        .order("member_no"),
       supabase.from("member_opening_balances").select("*").eq("status", "active"),
     ]);
     if (a.error) toast.error(a.error.message);
@@ -169,7 +201,9 @@ function SavingsPage() {
       .channel("savings-sync")
       .on("postgres_changes", { event: "*", schema: "public", table: "savings_accounts" }, loadAll)
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -179,13 +213,17 @@ function SavingsPage() {
     });
   }, [accounts, search, productFilter]);
 
-
   const totalBalance = useMemo(() => {
-    const accountTotal = accounts.filter((a) => a.is_active).reduce((s, a) => s + Number(a.balance), 0);
-    const openingTotal = openingBalances.reduce((s, o) => 
-      s + (Number(o.savings_opening || 0) - Number(o.savings_withdrawal || 0))
-        + (Number(o.dps_opening || 0) - Number(o.dps_withdrawal || 0))
-        + (Number(o.fdr_opening || 0) - Number(o.fdr_withdrawal || 0)), 0
+    const accountTotal = accounts
+      .filter((a) => a.is_active)
+      .reduce((s, a) => s + Number(a.balance), 0);
+    const openingTotal = openingBalances.reduce(
+      (s, o) =>
+        s +
+        (Number(o.savings_opening || 0) - Number(o.savings_withdrawal || 0)) +
+        (Number(o.dps_opening || 0) - Number(o.dps_withdrawal || 0)) +
+        (Number(o.fdr_opening || 0) - Number(o.fdr_withdrawal || 0)),
+      0,
     );
     return accountTotal + openingTotal;
   }, [accounts, openingBalances]);
@@ -217,16 +255,20 @@ function SavingsPage() {
 
   const handleOpen = async () => {
     const tenure = tenureMonths ? Number(tenureMonths) : null;
-    const maturity = tenure && openedDate
-      ? new Date(new Date(openedDate).setMonth(new Date(openedDate).getMonth() + tenure)).toISOString().slice(0, 10)
-      : null;
+    const maturity =
+      tenure && openedDate
+        ? new Date(new Date(openedDate).setMonth(new Date(openedDate).getMonth() + tenure))
+            .toISOString()
+            .slice(0, 10)
+        : null;
     const parsed = openSchema.safeParse({
       member_id: memberId,
       account_no: accountNo,
       interest_rate: Number(interestRate),
       opened_date: openedDate,
       product_type: productType,
-      monthly_installment: productType === "dps" && monthlyInstallment ? Number(monthlyInstallment) : null,
+      monthly_installment:
+        productType === "dps" && monthlyInstallment ? Number(monthlyInstallment) : null,
       tenure_months: productType !== "savings" ? tenure : null,
       maturity_date: productType !== "savings" ? maturity : null,
       principal: productType === "fdr" && principal ? Number(principal) : null,
@@ -236,20 +278,29 @@ function SavingsPage() {
       return;
     }
     // FDR: initial balance = principal (deposited at opening)
-    const insertData = productType === "fdr" && parsed.data.principal
-      ? { ...parsed.data, balance: parsed.data.principal }
-      : parsed.data;
+    const insertData =
+      productType === "fdr" && parsed.data.principal
+        ? { ...parsed.data, balance: parsed.data.principal }
+        : parsed.data;
     setSubmitting(true);
-    const res = await insertOrQueue("savings_accounts", insertData, { invalidate: ["savings_accounts"] });
+    const res = await insertOrQueue("savings_accounts", insertData, {
+      invalidate: ["savings_accounts"],
+    });
     setSubmitting(false);
-    if (!res.ok) { toast.error(res.error); return; }
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
 
     // Book opening deposit as savings_transactions row so cash-in flow is captured
     if (productType === "fdr" && parsed.data.principal && !res.queued) {
       const { data: userRes } = await supabase.auth.getUser();
-      const { data: newAcc } = await supabase.from("savings_accounts")
-        .select("id").eq("member_id", parsed.data.member_id)
-        .eq("account_no", parsed.data.account_no).maybeSingle();
+      const { data: newAcc } = await supabase
+        .from("savings_accounts")
+        .select("id")
+        .eq("member_id", parsed.data.member_id)
+        .eq("account_no", parsed.data.account_no)
+        .maybeSingle();
       if (newAcc?.id) {
         await supabase.from("savings_transactions").insert({
           account_id: newAcc.id,
@@ -268,7 +319,6 @@ function SavingsPage() {
     resetOpenForm();
     loadAll();
   };
-
 
   const resetTxnForm = () => {
     setTxnAmount("");
@@ -289,7 +339,10 @@ function SavingsPage() {
       reference: txnRef,
       remarks: combinedRemarks,
     });
-    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
 
     const acc = txnDialog.account;
     const amt = parsed.data.amount;
@@ -297,27 +350,42 @@ function SavingsPage() {
       toast.error("ব্যালেন্স অপর্যাপ্ত");
       return;
     }
-    const newBalance = parsed.data.txn_type === "deposit"
-      ? Number(acc.balance) + amt
-      : Number(acc.balance) - amt;
+    const newBalance =
+      parsed.data.txn_type === "deposit" ? Number(acc.balance) + amt : Number(acc.balance) - amt;
 
     setSubmitting(true);
     const { data: userRes } = await supabase.auth.getUser();
-    const txnRes = await insertOrQueue("savings_transactions", {
-      account_id: acc.id,
-      txn_type: parsed.data.txn_type,
-      amount: amt,
-      balance_after: newBalance,
-      txn_date: parsed.data.txn_date,
-      reference: parsed.data.reference || null,
-      remarks: parsed.data.remarks || null,
-      created_by: userRes.user?.id ?? null,
-    }, { invalidate: ["savings_transactions", "savings_accounts"] });
-    if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
+    const txnRes = await insertOrQueue(
+      "savings_transactions",
+      {
+        account_id: acc.id,
+        txn_type: parsed.data.txn_type,
+        amount: amt,
+        balance_after: newBalance,
+        txn_date: parsed.data.txn_date,
+        reference: parsed.data.reference || null,
+        remarks: parsed.data.remarks || null,
+        created_by: userRes.user?.id ?? null,
+      },
+      { invalidate: ["savings_transactions", "savings_accounts"] },
+    );
+    if (!txnRes.ok) {
+      setSubmitting(false);
+      toast.error(txnRes.error);
+      return;
+    }
 
-    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: newBalance }, { invalidate: ["savings_accounts"] });
+    const updRes = await updateOrQueue(
+      "savings_accounts",
+      { id: acc.id },
+      { balance: newBalance },
+      { invalidate: ["savings_accounts"] },
+    );
     setSubmitting(false);
-    if (!updRes.ok) { toast.error(updRes.error); return; }
+    if (!updRes.ok) {
+      toast.error(updRes.error);
+      return;
+    }
 
     const queued = txnRes.queued || updRes.queued;
     offlineToast(toast, parsed.data.txn_type === "deposit" ? "জমা সফল" : "উত্তোলন সফল", queued);
@@ -342,7 +410,10 @@ function SavingsPage() {
   const handleInterestPayout = async () => {
     if (!interestDialog) return;
     const amt = Number(intAmount);
-    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
+    if (!amt || amt <= 0) {
+      toast.error("সঠিক পরিমাণ দিন");
+      return;
+    }
     const acc = interestDialog;
     const isCash = intPayout === "cash";
     // Balance mode: interest credited → balance grows by amt.
@@ -356,50 +427,89 @@ function SavingsPage() {
     const uid = userRes.user?.id ?? null;
 
     // 1) Credit member's savings account with interest
-    const txnRes = await insertOrQueue("savings_transactions", {
-      account_id: acc.id,
-      txn_type: "interest" as const,
-      amount: amt,
-      balance_after: afterInterest,
-      txn_date: intDate,
-      remarks: `${intRemarks || `${productLabel[acc.product_type]} সুদ`} (${modeLabel})`,
-      created_by: uid,
-    }, { invalidate: ["savings_transactions", "savings_accounts"] });
-    if (!txnRes.ok) { setSubmitting(false); toast.error(txnRes.error); return; }
+    const txnRes = await insertOrQueue(
+      "savings_transactions",
+      {
+        account_id: acc.id,
+        txn_type: "interest" as const,
+        amount: amt,
+        balance_after: afterInterest,
+        txn_date: intDate,
+        remarks: `${intRemarks || `${productLabel[acc.product_type]} সুদ`} (${modeLabel})`,
+        created_by: uid,
+      },
+      { invalidate: ["savings_transactions", "savings_accounts"] },
+    );
+    if (!txnRes.ok) {
+      setSubmitting(false);
+      toast.error(txnRes.error);
+      return;
+    }
 
     // 1b) Cash mode → immediate withdrawal txn to zero out balance change
     if (isCash) {
-      const wRes = await insertOrQueue("savings_transactions", {
-        account_id: acc.id,
-        txn_type: "withdrawal" as const,
-        amount: amt,
-        balance_after: finalBalance,
-        txn_date: intDate,
-        remarks: `সুদ নগদ উত্তোলন${intRemarks ? ` · ${intRemarks}` : ""}`,
-        created_by: uid,
-      }, { invalidate: ["savings_transactions", "savings_accounts"] });
-      if (!wRes.ok) { setSubmitting(false); toast.error(wRes.error); return; }
+      const wRes = await insertOrQueue(
+        "savings_transactions",
+        {
+          account_id: acc.id,
+          txn_type: "withdrawal" as const,
+          amount: amt,
+          balance_after: finalBalance,
+          txn_date: intDate,
+          remarks: `সুদ নগদ উত্তোলন${intRemarks ? ` · ${intRemarks}` : ""}`,
+          created_by: uid,
+        },
+        { invalidate: ["savings_transactions", "savings_accounts"] },
+      );
+      if (!wRes.ok) {
+        setSubmitting(false);
+        toast.error(wRes.error);
+        return;
+      }
     }
 
-    const updRes = await updateOrQueue("savings_accounts", { id: acc.id }, { balance: finalBalance }, { invalidate: ["savings_accounts"] });
-    if (!updRes.ok) { setSubmitting(false); toast.error(updRes.error); return; }
+    const updRes = await updateOrQueue(
+      "savings_accounts",
+      { id: acc.id },
+      { balance: finalBalance },
+      { invalidate: ["savings_accounts"] },
+    );
+    if (!updRes.ok) {
+      setSubmitting(false);
+      toast.error(updRes.error);
+      return;
+    }
 
     // 2) Book same amount as expense (society's loss/payout — same in both modes)
-    const expType = acc.product_type === "dps" ? "dps_interest"
-                  : acc.product_type === "fdr" ? "fdr_interest"
-                  : "savings_interest";
-    const expRes = await insertOrQueue("expense_entries", {
-      expense_type: expType,
-      amount: amt,
-      entry_date: intDate,
-      paid_to: acc.member?.full_name ?? null,
-      remarks: `${productLabel[acc.product_type]} সুদ (${modeLabel}) — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
-      created_by: uid,
-    }, { invalidate: ["expense_entries"] });
+    const expType =
+      acc.product_type === "dps"
+        ? "dps_interest"
+        : acc.product_type === "fdr"
+          ? "fdr_interest"
+          : "savings_interest";
+    const expRes = await insertOrQueue(
+      "expense_entries",
+      {
+        expense_type: expType,
+        amount: amt,
+        entry_date: intDate,
+        paid_to: acc.member?.full_name ?? null,
+        remarks: `${productLabel[acc.product_type]} সুদ (${modeLabel}) — অ্যাকাউন্ট ${acc.account_no}${intRemarks ? ` · ${intRemarks}` : ""}`,
+        created_by: uid,
+      },
+      { invalidate: ["expense_entries"] },
+    );
     setSubmitting(false);
-    if (!expRes.ok) { toast.error(expRes.error); return; }
+    if (!expRes.ok) {
+      toast.error(expRes.error);
+      return;
+    }
 
-    offlineToast(toast, `সুদ প্রদান সম্পন্ন (${modeLabel}) — ${formatBDT(amt)}`, txnRes.queued || expRes.queued);
+    offlineToast(
+      toast,
+      `সুদ প্রদান সম্পন্ন (${modeLabel}) — ${formatBDT(amt)}`,
+      txnRes.queued || expRes.queued,
+    );
     setInterestDialog(null);
     resetIntForm();
     loadAll();
@@ -418,7 +528,10 @@ function SavingsPage() {
   };
 
   const txnLabel: Record<TxnType, string> = {
-    deposit: "জমা", withdrawal: "উত্তোলন", interest: "সুদ", adjustment: "সমন্বয়",
+    deposit: "জমা",
+    withdrawal: "উত্তোলন",
+    interest: "সুদ",
+    adjustment: "সমন্বয়",
   };
 
   return (
@@ -427,7 +540,13 @@ function SavingsPage() {
         title="সঞ্চয় ব্যবস্থাপনা"
         subtitle="অ্যাকাউন্ট, জমা ও উত্তোলন লেনদেন"
         action={
-          <Button onClick={() => { resetOpenForm(); generateAccountNo(); setOpenDialog(true); }}>
+          <Button
+            onClick={() => {
+              resetOpenForm();
+              generateAccountNo();
+              setOpenDialog(true);
+            }}
+          >
             <Plus className="mr-2 h-4 w-4" /> নতুন অ্যাকাউন্ট
           </Button>
         }
@@ -435,20 +554,28 @@ function SavingsPage() {
 
       {/* Summary */}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">মোট অ্যাকাউন্ট</p>
-          <p className="mt-1 font-display text-2xl font-bold">{toBanglaNumber(accounts.length)}</p>
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">সক্রিয়</p>
-          <p className="mt-1 font-display text-2xl font-bold text-sacred">
-            {toBanglaNumber(accounts.filter((a) => a.is_active).length)}
-          </p>
-        </CardContent></Card>
-        <Card><CardContent className="p-4">
-          <p className="text-xs text-muted-foreground">মোট সঞ্চয় ব্যালেন্স</p>
-          <p className="mt-1 font-display text-2xl font-bold">{formatBDT(totalBalance)}</p>
-        </CardContent></Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">মোট অ্যাকাউন্ট</p>
+            <p className="mt-1 font-display text-2xl font-bold">
+              {toBanglaNumber(accounts.length)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">সক্রিয়</p>
+            <p className="mt-1 font-display text-2xl font-bold text-sacred">
+              {toBanglaNumber(accounts.filter((a) => a.is_active).length)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">মোট সঞ্চয় ব্যালেন্স</p>
+            <p className="mt-1 font-display text-2xl font-bold">{formatBDT(totalBalance)}</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Product filter tabs */}
@@ -476,7 +603,6 @@ function SavingsPage() {
         />
       </div>
 
-
       {/* Table */}
       <Card>
         <CardContent className="p-0">
@@ -490,7 +616,9 @@ function SavingsPage() {
                 <PiggyBank className="h-6 w-6 text-sacred" />
               </div>
               <p className="mt-3 font-semibold">কোনো অ্যাকাউন্ট নেই</p>
-              <p className="mt-1 text-sm text-muted-foreground">নতুন সঞ্চয় অ্যাকাউন্ট খুলে শুরু করুন।</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                নতুন সঞ্চয় অ্যাকাউন্ট খুলে শুরু করুন।
+              </p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -513,7 +641,9 @@ function SavingsPage() {
                     <TableRow key={a.id}>
                       <TableCell className="font-mono text-xs">{a.account_no}</TableCell>
                       <TableCell>
-                        <Badge className={productColor[a.product_type]}>{productLabel[a.product_type]}</Badge>
+                        <Badge className={productColor[a.product_type]}>
+                          {productLabel[a.product_type]}
+                        </Badge>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm font-medium">{a.member?.full_name ?? "—"}</div>
@@ -522,32 +652,51 @@ function SavingsPage() {
 
                       <TableCell className="text-sm">{formatBanglaDate(a.opened_date)}</TableCell>
                       <TableCell className="text-sm">{toBanglaNumber(a.interest_rate)}%</TableCell>
-                      <TableCell className="text-right font-semibold">{formatBDT(Number(a.balance))}</TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {formatBDT(Number(a.balance))}
+                      </TableCell>
                       <TableCell>
-                        {a.is_active
-                          ? <Badge className="bg-sacred/20 text-sacred hover:bg-sacred/30">সক্রিয়</Badge>
-                          : <Badge variant="secondary">নিষ্ক্রিয়</Badge>}
+                        {a.is_active ? (
+                          <Badge className="bg-sacred/20 text-sacred hover:bg-sacred/30">
+                            সক্রিয়
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">নিষ্ক্রিয়</Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button
-                            size="sm" variant="outline"
-                            onClick={() => { resetTxnForm(); setTxnDialog({ account: a, type: "deposit" }); }}
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              resetTxnForm();
+                              setTxnDialog({ account: a, type: "deposit" });
+                            }}
                             disabled={!a.is_active}
                           >
                             <ArrowDownCircle className="mr-1 h-3.5 w-3.5" /> জমা
                           </Button>
                           <Button
-                            size="sm" variant="outline"
-                            onClick={() => { resetTxnForm(); setTxnDialog({ account: a, type: "withdrawal" }); }}
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              resetTxnForm();
+                              setTxnDialog({ account: a, type: "withdrawal" });
+                            }}
                             disabled={!a.is_active || Number(a.balance) <= 0}
                           >
                             <ArrowUpCircle className="mr-1 h-3.5 w-3.5" /> উত্তোলন
                           </Button>
                           <Button
-                            size="sm" variant="outline"
+                            size="sm"
+                            variant="outline"
                             className="border-amber-400/60 text-amber-300 hover:bg-amber-50 dark:text-amber-300"
-                            onClick={() => { resetIntForm(); setIntAmount(suggestInterest(a)); setInterestDialog(a); }}
+                            onClick={() => {
+                              resetIntForm();
+                              setIntAmount(suggestInterest(a));
+                              setInterestDialog(a);
+                            }}
                             disabled={!a.is_active}
                             title="সুদ প্রদান — সদস্যকে ক্রেডিট + সমিতির খরচ"
                           >
@@ -574,15 +723,29 @@ function SavingsPage() {
                             }}
                             fields={[
                               { name: "account_no", label: "অ্যাকাউন্ট নং" },
-                              { name: "product_type", label: "ধরন", type: "select", options: [
-                                { value: "savings", label: "সঞ্চয়" },
-                                { value: "dps", label: "ডিপিএস" },
-                                { value: "fdr", label: "এফডিআর" },
-                              ] },
+                              {
+                                name: "product_type",
+                                label: "ধরন",
+                                type: "select",
+                                options: [
+                                  { value: "savings", label: "সঞ্চয়" },
+                                  { value: "dps", label: "ডিপিএস" },
+                                  { value: "fdr", label: "এফডিআর" },
+                                ],
+                              },
                               { name: "interest_rate", label: "সুদের হার %", type: "number" },
                               { name: "opened_date", label: "খোলার তারিখ", type: "date" },
-                              { name: "monthly_installment", label: "মাসিক কিস্তি (ডিপিএস)", type: "number" },
-                              { name: "tenure_months", label: "মেয়াদ (মাস)", type: "number", step: "1" },
+                              {
+                                name: "monthly_installment",
+                                label: "মাসিক কিস্তি (ডিপিএস)",
+                                type: "number",
+                              },
+                              {
+                                name: "tenure_months",
+                                label: "মেয়াদ (মাস)",
+                                type: "number",
+                                step: "1",
+                              },
                               { name: "principal", label: "এফডিআর মূলধন", type: "number" },
                               { name: "is_active", label: "সক্রিয়?", type: "switch" },
                             ]}
@@ -603,7 +766,6 @@ function SavingsPage() {
                               if (error) throw new Error(error.message);
                             }}
                           />
-
                         </div>
                       </TableCell>
                     </TableRow>
@@ -626,7 +788,9 @@ function SavingsPage() {
             <div>
               <Label>প্রকার *</Label>
               <Select value={productType} onValueChange={(v) => setProductType(v as ProductType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="savings">সাধারণ সঞ্চয়</SelectItem>
                   <SelectItem value="dps">ডিপিএস (মাসিক কিস্তি)</SelectItem>
@@ -637,10 +801,14 @@ function SavingsPage() {
             <div>
               <Label>সদস্য *</Label>
               <Select value={memberId} onValueChange={setMemberId}>
-                <SelectTrigger><SelectValue placeholder="সদস্য নির্বাচন করুন" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="সদস্য নির্বাচন করুন" />
+                </SelectTrigger>
                 <SelectContent>
                   {members.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>{m.member_no} — {m.full_name}</SelectItem>
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.member_no} — {m.full_name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -652,7 +820,12 @@ function SavingsPage() {
               </div>
               <div>
                 <Label>সুদের হার (%)</Label>
-                <Input type="number" step="0.01" value={interestRate} onChange={(e) => setInterestRate(e.target.value)} />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={interestRate}
+                  onChange={(e) => setInterestRate(e.target.value)}
+                />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -663,26 +836,44 @@ function SavingsPage() {
               {productType !== "savings" && (
                 <div>
                   <Label>মেয়াদ (মাস)</Label>
-                  <Input type="number" value={tenureMonths} onChange={(e) => setTenureMonths(e.target.value)} placeholder="যেমন: ৩৬" />
+                  <Input
+                    type="number"
+                    value={tenureMonths}
+                    onChange={(e) => setTenureMonths(e.target.value)}
+                    placeholder="যেমন: ৩৬"
+                  />
                 </div>
               )}
             </div>
             {productType === "dps" && (
               <div>
                 <Label>মাসিক কিস্তি (৳)</Label>
-                <Input type="number" step="0.01" value={monthlyInstallment} onChange={(e) => setMonthlyInstallment(e.target.value)} />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={monthlyInstallment}
+                  onChange={(e) => setMonthlyInstallment(e.target.value)}
+                />
               </div>
             )}
             {productType === "fdr" && (
               <div>
                 <Label>আসল টাকা (৳) *</Label>
-                <Input type="number" step="0.01" value={principal} onChange={(e) => setPrincipal(e.target.value)} placeholder="একবারে জমাকৃত টাকা" />
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={principal}
+                  onChange={(e) => setPrincipal(e.target.value)}
+                  placeholder="একবারে জমাকৃত টাকা"
+                />
               </div>
             )}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDialog(false)}>বাতিল</Button>
+            <Button variant="outline" onClick={() => setOpenDialog(false)}>
+              বাতিল
+            </Button>
             <Button onClick={handleOpen} disabled={submitting}>
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} অ্যাকাউন্ট খুলুন
             </Button>
@@ -698,13 +889,22 @@ function SavingsPage() {
               {txnDialog?.type === "deposit" ? "জমা" : "উত্তোলন"} — {txnDialog?.account.account_no}
             </DialogTitle>
             <DialogDescription>
-              বর্তমান ব্যালেন্স: <span className="font-semibold">{txnDialog && formatBDT(Number(txnDialog.account.balance))}</span>
+              বর্তমান ব্যালেন্স:{" "}
+              <span className="font-semibold">
+                {txnDialog && formatBDT(Number(txnDialog.account.balance))}
+              </span>
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div>
               <Label>পরিমাণ (৳) *</Label>
-              <Input type="number" step="0.01" value={txnAmount} onChange={(e) => setTxnAmount(e.target.value)} autoFocus />
+              <Input
+                type="number"
+                step="0.01"
+                value={txnAmount}
+                onChange={(e) => setTxnAmount(e.target.value)}
+                autoFocus
+              />
             </div>
             {txnDialog?.type === "deposit" && (
               <label className="flex items-center gap-2 rounded-md border border-amber-400/50 bg-amber-50/50 px-3 py-2 text-sm dark:bg-amber-950/20">
@@ -714,7 +914,9 @@ function SavingsPage() {
                   onChange={(e) => setIsAdvance(e.target.checked)}
                   className="h-4 w-4"
                 />
-                <span>এটি <b>অগ্রিম সঞ্চয় জমা</b> হিসেবে চিহ্নিত করুন</span>
+                <span>
+                  এটি <b>অগ্রিম সঞ্চয় জমা</b> হিসেবে চিহ্নিত করুন
+                </span>
               </label>
             )}
             <div>
@@ -723,15 +925,25 @@ function SavingsPage() {
             </div>
             <div>
               <Label>রেফারেন্স</Label>
-              <Input value={txnRef} onChange={(e) => setTxnRef(e.target.value)} placeholder="রশিদ/চেক নং" />
+              <Input
+                value={txnRef}
+                onChange={(e) => setTxnRef(e.target.value)}
+                placeholder="রশিদ/চেক নং"
+              />
             </div>
             <div>
               <Label>মন্তব্য</Label>
-              <Textarea rows={2} value={txnRemarks} onChange={(e) => setTxnRemarks(e.target.value)} />
+              <Textarea
+                rows={2}
+                value={txnRemarks}
+                onChange={(e) => setTxnRemarks(e.target.value)}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setTxnDialog(null)}>বাতিল</Button>
+            <Button variant="outline" onClick={() => setTxnDialog(null)}>
+              বাতিল
+            </Button>
             <Button onClick={handleTxn} disabled={submitting}>
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} নিশ্চিত করুন
             </Button>
@@ -750,16 +962,27 @@ function SavingsPage() {
             <DialogDescription>
               এই সুদ সদস্যের হিসাবে জমা হবে <b>এবং</b> সমিতির খরচ হিসেবে বসবে (সমিতির লস)।
               <br />
-              বর্তমান ব্যালেন্স: <span className="font-semibold">{interestDialog && formatBDT(Number(interestDialog.balance))}</span>
+              বর্তমান ব্যালেন্স:{" "}
+              <span className="font-semibold">
+                {interestDialog && formatBDT(Number(interestDialog.balance))}
+              </span>
               {" · "}হার: {interestDialog && toBanglaNumber(interestDialog.interest_rate)}%
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
             <div>
               <Label>সুদের পরিমাণ (৳) *</Label>
-              <Input type="number" step="0.01" value={intAmount} onChange={(e) => setIntAmount(e.target.value)} autoFocus />
+              <Input
+                type="number"
+                step="0.01"
+                value={intAmount}
+                onChange={(e) => setIntAmount(e.target.value)}
+                autoFocus
+              />
               <p className="mt-1 text-[11px] text-muted-foreground">
-                প্রস্তাবিত (মাসিক): {interestDialog && toBanglaNumber(suggestInterest(interestDialog) || "০")} ৳ — চাইলে বদলাতে পারেন।
+                প্রস্তাবিত (মাসিক):{" "}
+                {interestDialog && toBanglaNumber(suggestInterest(interestDialog) || "০")} ৳ — চাইলে
+                বদলাতে পারেন।
               </p>
             </div>
             <div>
@@ -792,18 +1015,24 @@ function SavingsPage() {
             </div>
             <div>
               <Label>মন্তব্য</Label>
-              <Textarea rows={2} value={intRemarks} onChange={(e) => setIntRemarks(e.target.value)} placeholder="যেমন: জানুয়ারি মাসের সুদ" />
+              <Textarea
+                rows={2}
+                value={intRemarks}
+                onChange={(e) => setIntRemarks(e.target.value)}
+                placeholder="যেমন: জানুয়ারি মাসের সুদ"
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setInterestDialog(null)}>বাতিল</Button>
+            <Button variant="outline" onClick={() => setInterestDialog(null)}>
+              বাতিল
+            </Button>
             <Button onClick={handleInterestPayout} disabled={submitting}>
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} সুদ প্রদান
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
 
       {/* History Dialog */}
       <Dialog open={!!historyFor} onOpenChange={(v) => !v && setHistoryFor(null)}>
@@ -832,79 +1061,102 @@ function SavingsPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {txns.filter((t) => tab === "all" || t.txn_type === tab).map((t) => (
-                      <TableRow key={t.id}>
-                        <TableCell className="text-sm">{formatBanglaDate(t.txn_date)}</TableCell>
-                        <TableCell>
-                          <Badge variant={t.txn_type === "deposit" ? "default" : "secondary"}>
-                            {txnLabel[t.txn_type]}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right font-semibold">
-                          {t.txn_type === "withdrawal" ? "- " : "+ "}{formatBDT(Number(t.amount))}
-                        </TableCell>
-                        <TableCell className="text-right">{formatBDT(Number(t.balance_after))}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{t.reference ?? "—"}</TableCell>
-                        <TableCell className="p-1">
-                          <div className="flex justify-end gap-0.5">
-                          <AdminEditButton
-                            table="savings_transactions"
-                            match={{ id: t.id }}
-                            invalidate={["savings_transactions", "savings_accounts"]}
-                            title="লেনদেন সংশোধন"
-                            description="সংশোধনের পর অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
-                            values={{
-                              txn_type: t.txn_type,
-                              amount: Number(t.amount),
-                              txn_date: t.txn_date,
-                              reference: t.reference ?? "",
-                              remarks: t.remarks ?? "",
-                            }}
-                            fields={[
-                              { name: "txn_type", label: "ধরন", type: "select", options: [
-                                { value: "deposit", label: "জমা" },
-                                { value: "withdrawal", label: "উত্তোলন" },
-                                { value: "interest", label: "সুদ" },
-                                { value: "adjustment", label: "সমন্বয়" },
-                              ] },
-                              { name: "amount", label: "পরিমাণ (৳)", type: "number" },
-                              { name: "txn_date", label: "তারিখ", type: "date" },
-                              { name: "reference", label: "রেফারেন্স" },
-                              { name: "remarks", label: "মন্তব্য", type: "textarea", full: true },
-                            ]}
-                            onSaved={async () => {
-                              if (historyFor) {
-                                await recalcAccountBalances(historyFor.id);
-                                await openHistory(historyFor);
-                                loadAll();
-                              }
-                            }}
-                          />
-                          <AdminDeleteButton
-                            table="savings_transactions"
-                            match={{ id: t.id }}
-                            invalidate={["savings_transactions", "savings_accounts"]}
-                            label={`${txnLabel[t.txn_type]} — ${formatBDT(Number(t.amount))} (${formatBanglaDate(t.txn_date)})`}
-                            description="এই লেনদেন মুছে অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
-                            onDeleted={async () => {
-                              if (historyFor) {
-                                await recalcAccountBalances(historyFor.id);
-                                await openHistory(historyFor);
-                                loadAll();
-                              }
-                            }}
-                            successMessage="লেনদেন ডিলিট হয়েছে ও ব্যালেন্স হালনাগাদ হয়েছে"
-                          />
-                          </div>
+                    {txns
+                      .filter((t) => tab === "all" || t.txn_type === tab)
+                      .map((t) => (
+                        <TableRow key={t.id}>
+                          <TableCell className="text-sm">{formatBanglaDate(t.txn_date)}</TableCell>
+                          <TableCell>
+                            <Badge variant={t.txn_type === "deposit" ? "default" : "secondary"}>
+                              {txnLabel[t.txn_type]}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            {t.txn_type === "withdrawal" ? "- " : "+ "}
+                            {formatBDT(Number(t.amount))}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatBDT(Number(t.balance_after))}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {t.reference ?? "—"}
+                          </TableCell>
+                          <TableCell className="p-1">
+                            <div className="flex justify-end gap-0.5">
+                              <AdminEditButton
+                                table="savings_transactions"
+                                match={{ id: t.id }}
+                                invalidate={["savings_transactions", "savings_accounts"]}
+                                title="লেনদেন সংশোধন"
+                                description="সংশোধনের পর অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
+                                values={{
+                                  txn_type: t.txn_type,
+                                  amount: Number(t.amount),
+                                  txn_date: t.txn_date,
+                                  reference: t.reference ?? "",
+                                  remarks: t.remarks ?? "",
+                                }}
+                                fields={[
+                                  {
+                                    name: "txn_type",
+                                    label: "ধরন",
+                                    type: "select",
+                                    options: [
+                                      { value: "deposit", label: "জমা" },
+                                      { value: "withdrawal", label: "উত্তোলন" },
+                                      { value: "interest", label: "সুদ" },
+                                      { value: "adjustment", label: "সমন্বয়" },
+                                    ],
+                                  },
+                                  { name: "amount", label: "পরিমাণ (৳)", type: "number" },
+                                  { name: "txn_date", label: "তারিখ", type: "date" },
+                                  { name: "reference", label: "রেফারেন্স" },
+                                  {
+                                    name: "remarks",
+                                    label: "মন্তব্য",
+                                    type: "textarea",
+                                    full: true,
+                                  },
+                                ]}
+                                onSaved={async () => {
+                                  if (historyFor) {
+                                    await recalcAccountBalances(historyFor.id);
+                                    await openHistory(historyFor);
+                                    loadAll();
+                                  }
+                                }}
+                              />
+                              <AdminDeleteButton
+                                table="savings_transactions"
+                                match={{ id: t.id }}
+                                invalidate={["savings_transactions", "savings_accounts"]}
+                                label={`${txnLabel[t.txn_type]} — ${formatBDT(Number(t.amount))} (${formatBanglaDate(t.txn_date)})`}
+                                description="এই লেনদেন মুছে অ্যাকাউন্টের ব্যালেন্স স্বয়ংক্রিয়ভাবে পুনঃগণনা হবে।"
+                                onDeleted={async () => {
+                                  if (historyFor) {
+                                    await recalcAccountBalances(historyFor.id);
+                                    await openHistory(historyFor);
+                                    loadAll();
+                                  }
+                                }}
+                                successMessage="লেনদেন ডিলিট হয়েছে ও ব্যালেন্স হালনাগাদ হয়েছে"
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    {txns.filter((t) => tab === "all" || t.txn_type === tab).length === 0 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="py-8 text-center text-sm text-muted-foreground"
+                        >
+                          কোনো লেনদেন নেই
                         </TableCell>
                       </TableRow>
-                    ))}
-                    {txns.filter((t) => tab === "all" || t.txn_type === tab).length === 0 && (
-                      <TableRow><TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">কোনো লেনদেন নেই</TableCell></TableRow>
                     )}
                   </TableBody>
                 </Table>
-
               </TabsContent>
             ))}
           </Tabs>

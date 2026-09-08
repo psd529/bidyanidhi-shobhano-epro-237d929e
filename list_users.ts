@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -15,7 +15,7 @@ async function run() {
     return;
   }
   console.log("Found users in currently connected project:");
-  users.users.forEach(u => console.log(`- ${u.email} (${u.id})`));
+  users.users.forEach((u) => console.log(`- ${u.email} (${u.id})`));
 }
 
 run().catch(console.error);

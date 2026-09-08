@@ -15,7 +15,8 @@ import { wireQueueAutoFlush } from "@/lib/offline-queue";
 import { persistQueryClient } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { wireRealtimeSync } from "@/lib/realtime-sync";
-import { SpeedInsights } from "@vercel/speed-insights/react";
+// Stripped @vercel/speed-insights for AI Studio migration
+const SpeedInsights = () => null;
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -52,9 +53,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          পৃষ্ঠাটি লোড হয়নি
-        </h1>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">পৃষ্ঠাটি লোড হয়নি</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন বা মূল পাতায় ফিরে যান।
         </p>
@@ -99,14 +98,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "বিদ্যানিধি ERP — ঋণদান ও সমবায় সমিতি ব্যবস্থাপনা" },
       {
         property: "og:description",
-        content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।",
+        content:
+          "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "বিদ্যানিধি ERP — ঋণদান ও সমবায় সমিতি ব্যবস্থাপনা" },
-      { name: "twitter:description", content: "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।" },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386" },
+      {
+        name: "twitter:description",
+        content:
+          "বিদ্যানিধি ঋণদান ও সমবায় সমিতির জন্য সম্পূর্ণ বাংলা ERP — সদস্য, ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট।",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/717ad77f-ecd8-4455-b47d-887339507386",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

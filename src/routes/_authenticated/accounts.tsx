@@ -11,13 +11,27 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Plus, Search, Pencil, BookOpen, Loader2 } from "lucide-react";
@@ -48,7 +62,11 @@ const schema = z.object({
 });
 
 const typeLabel: Record<AccountType, string> = {
-  asset: "সম্পদ", liability: "দায়", equity: "মূলধন", income: "আয়", expense: "ব্যয়",
+  asset: "সম্পদ",
+  liability: "দায়",
+  equity: "মূলধন",
+  income: "আয়",
+  expense: "ব্যয়",
 };
 const typeColor: Record<AccountType, string> = {
   asset: "bg-blue-500/20 text-blue-300",
@@ -89,7 +107,9 @@ function AccountsPage() {
       .channel("accounts-sync")
       .on("postgres_changes", { event: "*", schema: "public", table: "chart_of_accounts" }, load)
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -100,30 +120,53 @@ function AccountsPage() {
   }, [accounts, search, typeFilter]);
 
   const resetForm = () => {
-    setCode(""); setName(""); setAccType("asset"); setParentId(""); setIsActive(true);
+    setCode("");
+    setName("");
+    setAccType("asset");
+    setParentId("");
+    setIsActive(true);
     setEditing(null);
   };
 
-  const openNew = () => { resetForm(); setDialog(true); };
+  const openNew = () => {
+    resetForm();
+    setDialog(true);
+  };
   const openEdit = (a: Account) => {
     setEditing(a);
-    setCode(a.code); setName(a.name); setAccType(a.account_type);
-    setParentId(a.parent_id ?? ""); setIsActive(a.is_active);
+    setCode(a.code);
+    setName(a.name);
+    setAccType(a.account_type);
+    setParentId(a.parent_id ?? "");
+    setIsActive(a.is_active);
     setDialog(true);
   };
 
   const handleSave = async () => {
     const parsed = schema.safeParse({
-      code, name, account_type: accType,
-      parent_id: parentId || null, is_active: isActive,
+      code,
+      name,
+      account_type: accType,
+      parent_id: parentId || null,
+      is_active: isActive,
     });
-    if (!parsed.success) { toast.error(parsed.error.issues[0].message); return; }
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0].message);
+      return;
+    }
     setSubmitting(true);
     const res = editing
-      ? await updateOrQueue("chart_of_accounts", { id: editing.id }, parsed.data, { invalidate: ["chart_of_accounts"] })
-      : await insertOrQueue("chart_of_accounts", parsed.data, { invalidate: ["chart_of_accounts"] });
+      ? await updateOrQueue("chart_of_accounts", { id: editing.id }, parsed.data, {
+          invalidate: ["chart_of_accounts"],
+        })
+      : await insertOrQueue("chart_of_accounts", parsed.data, {
+          invalidate: ["chart_of_accounts"],
+        });
     setSubmitting(false);
-    if (!res.ok) { toast.error(res.error); return; }
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
     offlineToast(toast, editing ? "খাত আপডেট" : "খাত যোগ হয়েছে", res.queued);
     setDialog(false);
     resetForm();
@@ -131,8 +174,16 @@ function AccountsPage() {
   };
 
   const counts = useMemo(() => {
-    const c: Record<AccountType, number> = { asset: 0, liability: 0, equity: 0, income: 0, expense: 0 };
-    accounts.forEach((a) => { c[a.account_type]++; });
+    const c: Record<AccountType, number> = {
+      asset: 0,
+      liability: 0,
+      equity: 0,
+      income: 0,
+      expense: 0,
+    };
+    accounts.forEach((a) => {
+      c[a.account_type]++;
+    });
     return c;
   }, [accounts]);
 
@@ -141,16 +192,26 @@ function AccountsPage() {
       <PageHeader
         title="হিসাব খাত (Chart of Accounts)"
         subtitle="ডাবল-এন্ট্রি সিস্টেমের ভিত্তি"
-        action={isAdmin && (
-          <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" /> নতুন খাত</Button>
-        )}
+        action={
+          isAdmin && (
+            <Button onClick={openNew}>
+              <Plus className="mr-2 h-4 w-4" /> নতুন খাত
+            </Button>
+          )
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {(Object.keys(typeLabel) as AccountType[]).map((t) => (
-          <Card key={t} className="cursor-pointer" onClick={() => setTypeFilter(typeFilter === t ? "all" : t)}>
+          <Card
+            key={t}
+            className="cursor-pointer"
+            onClick={() => setTypeFilter(typeFilter === t ? "all" : t)}
+          >
             <CardContent className="p-3">
-              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{typeLabel[t]}</p>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                {typeLabel[t]}
+              </p>
               <p className="mt-0.5 font-display text-xl font-bold">{toBanglaNumber(counts[t])}</p>
             </CardContent>
           </Card>
@@ -160,15 +221,23 @@ function AccountsPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="কোড বা নাম দিয়ে খুঁজুন..." className="pl-9"
-            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input
+            placeholder="কোড বা নাম দিয়ে খুঁজুন..."
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as AccountType | "all")}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">সব ধরন</SelectItem>
             {(Object.keys(typeLabel) as AccountType[]).map((t) => (
-              <SelectItem key={t} value={t}>{typeLabel[t]}</SelectItem>
+              <SelectItem key={t} value={t}>
+                {typeLabel[t]}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -209,7 +278,9 @@ function AccountsPage() {
                         <TableCell className="font-mono text-xs">{a.code}</TableCell>
                         <TableCell className="font-medium">{a.name}</TableCell>
                         <TableCell>
-                          <Badge className={`${typeColor[a.account_type]} hover:${typeColor[a.account_type]}`}>
+                          <Badge
+                            className={`${typeColor[a.account_type]} hover:${typeColor[a.account_type]}`}
+                          >
                             {typeLabel[a.account_type]}
                           </Badge>
                         </TableCell>
@@ -217,9 +288,13 @@ function AccountsPage() {
                           {parent ? `${parent.code} — ${parent.name}` : "—"}
                         </TableCell>
                         <TableCell>
-                          {a.is_active
-                            ? <Badge className="bg-sacred/20 text-sacred hover:bg-sacred/30">সক্রিয়</Badge>
-                            : <Badge variant="secondary">নিষ্ক্রিয়</Badge>}
+                          {a.is_active ? (
+                            <Badge className="bg-sacred/20 text-sacred hover:bg-sacred/30">
+                              সক্রিয়
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">নিষ্ক্রিয়</Badge>
+                          )}
                         </TableCell>
                         {isAdmin && (
                           <TableCell className="text-right">
@@ -238,7 +313,13 @@ function AccountsPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={dialog} onOpenChange={(v) => { setDialog(v); if (!v) resetForm(); }}>
+      <Dialog
+        open={dialog}
+        onOpenChange={(v) => {
+          setDialog(v);
+          if (!v) resetForm();
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editing ? "খাত সম্পাদনা" : "নতুন হিসাব খাত"}</DialogTitle>
@@ -248,15 +329,23 @@ function AccountsPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>কোড *</Label>
-                <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="যেমন: 1001" />
+                <Input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="যেমন: 1001"
+                />
               </div>
               <div>
                 <Label>ধরন *</Label>
                 <Select value={accType} onValueChange={(v) => setAccType(v as AccountType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {(Object.keys(typeLabel) as AccountType[]).map((t) => (
-                      <SelectItem key={t} value={t}>{typeLabel[t]}</SelectItem>
+                      <SelectItem key={t} value={t}>
+                        {typeLabel[t]}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -264,17 +353,30 @@ function AccountsPage() {
             </div>
             <div>
               <Label>নাম *</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: নগদ" />
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="যেমন: নগদ"
+              />
             </div>
             <div>
               <Label>অভিভাবক খাত (ঐচ্ছিক)</Label>
-              <Select value={parentId || "none"} onValueChange={(v) => setParentId(v === "none" ? "" : v)}>
-                <SelectTrigger><SelectValue placeholder="নেই" /></SelectTrigger>
+              <Select
+                value={parentId || "none"}
+                onValueChange={(v) => setParentId(v === "none" ? "" : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="নেই" />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">— নেই —</SelectItem>
-                  {accounts.filter((a) => a.id !== editing?.id && a.account_type === accType).map((a) => (
-                    <SelectItem key={a.id} value={a.id}>{a.code} — {a.name}</SelectItem>
-                  ))}
+                  {accounts
+                    .filter((a) => a.id !== editing?.id && a.account_type === accType)
+                    .map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.code} — {a.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
@@ -287,7 +389,9 @@ function AccountsPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(false)}>বাতিল</Button>
+            <Button variant="outline" onClick={() => setDialog(false)}>
+              বাতিল
+            </Button>
             <Button onClick={handleSave} disabled={submitting}>
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} সংরক্ষণ
             </Button>

@@ -11,19 +11,53 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { Plus, Search, Pencil, Users as UsersIcon, Loader2, Camera, X as XIcon, ScrollText, Eye, GripVertical, LayoutGrid, List, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Pencil,
+  Users as UsersIcon,
+  Loader2,
+  Camera,
+  X as XIcon,
+  ScrollText,
+  Eye,
+  GripVertical,
+  LayoutGrid,
+  List,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import { toBanglaNumber, formatBanglaDate } from "@/lib/bangla";
 import { toast } from "sonner";
 import {
-  saveMemberPhoto, getMemberPhoto, deleteMemberPhoto, loadMemberPhotos, subscribePhotos,
+  saveMemberPhoto,
+  getMemberPhoto,
+  deleteMemberPhoto,
+  loadMemberPhotos,
+  subscribePhotos,
 } from "@/lib/member-photos";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
 import { MemberLedgerDialog } from "@/components/MemberLedgerDialog";
@@ -80,7 +114,10 @@ const memberSchema = z.object({
 });
 
 const statusLabel: Record<MemberStatus, string> = {
-  active: "সক্রিয়", inactive: "নিষ্ক্রিয়", suspended: "স্থগিত", closed: "বন্ধ",
+  active: "সক্রিয়",
+  inactive: "নিষ্ক্রিয়",
+  suspended: "স্থগিত",
+  closed: "বন্ধ",
 };
 const statusColor: Record<MemberStatus, string> = {
   active: "bg-success/15 text-success hover:bg-success/25",
@@ -91,8 +128,15 @@ const statusColor: Record<MemberStatus, string> = {
 
 /** নাম থেকে স্থিতিশীল রঙিন অ্যাভেটার */
 const AVATAR_COLORS = [
-  "bg-rose-500", "bg-orange-500", "bg-amber-500", "bg-emerald-500",
-  "bg-teal-500", "bg-sky-500", "bg-indigo-500", "bg-violet-500", "bg-fuchsia-500",
+  "bg-rose-500",
+  "bg-orange-500",
+  "bg-amber-500",
+  "bg-emerald-500",
+  "bg-teal-500",
+  "bg-sky-500",
+  "bg-indigo-500",
+  "bg-violet-500",
+  "bg-fuchsia-500",
 ];
 function avatarColor(seed: string) {
   let h = 0;
@@ -102,7 +146,14 @@ function avatarColor(seed: string) {
 function Avatar({ src, name, size = 36 }: { src?: string; name: string; size?: number }) {
   const style = { width: size, height: size };
   if (src) {
-    return <img src={src} alt={name} style={style} className="rounded-full object-cover ring-1 ring-primary/20" />;
+    return (
+      <img
+        src={src}
+        alt={name}
+        style={style}
+        className="rounded-full object-cover ring-1 ring-primary/20"
+      />
+    );
   }
   return (
     <div
@@ -159,7 +210,9 @@ function MembersPage() {
       const savedView = localStorage.getItem("members-view");
       if (savedView === "card" || savedView === "table") setView(savedView);
       if (localStorage.getItem("members-manual-mode") === "1") setManualMode(true);
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     const channel = supabase
       .channel("members-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "members" }, () => load())
@@ -170,19 +223,23 @@ function MembersPage() {
         return cur;
       });
     });
-    return () => { supabase.removeChannel(channel); unsubPhotos(); };
+    return () => {
+      supabase.removeChannel(channel);
+      unsubPhotos();
+    };
   }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim();
-    const base = !q ? members : members.filter(
-      (m) => matchesSearch(q, m.full_name, m.member_no, m.phone, m.nid),
-    );
+    const base = !q
+      ? members
+      : members.filter((m) => matchesSearch(q, m.full_name, m.member_no, m.phone, m.nid));
 
     if (manualMode) {
       const idx = new Map(manualOrder.map((id, i) => [id, i]));
       return [...base].sort(
-        (a, b) => (idx.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (idx.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+        (a, b) =>
+          (idx.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (idx.get(b.id) ?? Number.MAX_SAFE_INTEGER),
       );
     }
 
@@ -197,7 +254,10 @@ function MembersPage() {
   const toggleSort = (key: SortKey) => {
     if (manualMode) return;
     if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
-    else { setSortKey(key); setSortDir("asc"); }
+    else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
   };
 
   const persistOrder = (ids: string[]) => {
@@ -235,12 +295,15 @@ function MembersPage() {
       disabled={manualMode}
     >
       {label}
-      {manualMode || sortKey !== k
-        ? <ArrowUpDown className="h-3 w-3 opacity-40" />
-        : sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+      {manualMode || sortKey !== k ? (
+        <ArrowUpDown className="h-3 w-3 opacity-40" />
+      ) : sortDir === "asc" ? (
+        <ArrowUp className="h-3 w-3" />
+      ) : (
+        <ArrowDown className="h-3 w-3" />
+      )}
     </button>
   );
-
 
   const openNew = () => {
     setEditing(null);
@@ -290,7 +353,9 @@ function MembersPage() {
     }
 
     if (editing) {
-      const res = await updateOrQueue("members", { id: editing.id }, payload, { invalidate: ["members"] });
+      const res = await updateOrQueue("members", { id: editing.id }, payload, {
+        invalidate: ["members"],
+      });
       setSaving(false);
       if (!res.ok) return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
       // Save/remove photo locally (IndexedDB only)
@@ -303,16 +368,16 @@ function MembersPage() {
     } else {
       const { data: u } = await supabase.auth.getUser();
       // Generate client-side id so we can key the local photo before server round-trip.
-      const newId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const newId =
+        typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       payload.id = newId;
       payload.created_by = u.user?.id;
       const res = await insertOrQueue("members", payload, { invalidate: ["members"] });
       setSaving(false);
       if (!res.ok) {
-        if (res.error.includes("23505"))
-          return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
+        if (res.error.includes("23505")) return toast.error("এই সদস্য নং ইতোমধ্যে ব্যবহৃত হয়েছে");
         return toast.error("সংরক্ষণ ব্যর্থ: " + res.error);
       }
       if (photoDraft) {
@@ -321,26 +386,30 @@ function MembersPage() {
       // Auto-post admission fee as income if provided
       const fee = Number(admissionFee);
       if (fee > 0) {
-        const feeRes = await insertOrQueue("income_entries", {
-          income_type: "admission_fee",
-          member_id: newId,
-          amount: fee,
-          entry_date: (payload.join_date as string) ?? new Date().toISOString().slice(0, 10),
-          remarks: `সদস্য ${payload.member_no} ভর্তি ফি`,
-          created_by: u.user?.id ?? null,
-        }, { invalidate: ["income_entries"] });
+        const feeRes = await insertOrQueue(
+          "income_entries",
+          {
+            income_type: "admission_fee",
+            member_id: newId,
+            amount: fee,
+            entry_date: (payload.join_date as string) ?? new Date().toISOString().slice(0, 10),
+            remarks: `সদস্য ${payload.member_no} ভর্তি ফি`,
+            created_by: u.user?.id ?? null,
+          },
+          { invalidate: ["income_entries"] },
+        );
         if (!feeRes.ok) toast.error("ভর্তি ফি সংরক্ষণ ব্যর্থ: " + feeRes.error);
       }
-      offlineToast(toast, fee > 0 ? `নতুন সদস্য + ভর্তি ফি ৳${fee} যুক্ত` : "নতুন সদস্য যুক্ত হয়েছে", res.queued);
+      offlineToast(
+        toast,
+        fee > 0 ? `নতুন সদস্য + ভর্তি ফি ৳${fee} যুক্ত` : "নতুন সদস্য যুক্ত হয়েছে",
+        res.queued,
+      );
     }
     setPhotoDraft(null);
     setAdmissionFee("");
     setDialogOpen(false);
   };
-
-
-
-
 
   return (
     <AppShell title="সদস্য">
@@ -404,7 +473,13 @@ function MembersPage() {
         </p>
       )}
 
-      <div className={view === "table" ? "overflow-hidden rounded-xl border border-border/60 bg-card shadow-card" : ""}>
+      <div
+        className={
+          view === "table"
+            ? "overflow-hidden rounded-xl border border-border/60 bg-card shadow-card"
+            : ""
+        }
+      >
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-sacred" />
@@ -418,7 +493,9 @@ function MembersPage() {
               {search ? "কোনো সদস্য পাওয়া যায়নি" : "এখনও কোনো সদস্য নেই"}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {search ? "অন্য শব্দ দিয়ে চেষ্টা করুন" : 'উপরের "নতুন সদস্য" বাটনে ক্লিক করে শুরু করুন'}
+              {search
+                ? "অন্য শব্দ দিয়ে চেষ্টা করুন"
+                : 'উপরের "নতুন সদস্য" বাটনে ক্লিক করে শুরু করুন'}
             </p>
           </div>
         ) : view === "card" ? (
@@ -439,7 +516,9 @@ function MembersPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{m.full_name}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">{m.member_no}</p>
-                    <Badge className={`mt-1.5 ${statusColor[m.status]}`}>{statusLabel[m.status]}</Badge>
+                    <Badge className={`mt-1.5 ${statusColor[m.status]}`}>
+                      {statusLabel[m.status]}
+                    </Badge>
                   </div>
                 </div>
                 <div className="mt-3 space-y-1 text-xs text-muted-foreground">
@@ -465,12 +544,20 @@ function MembersPage() {
                 <TableRow>
                   {manualMode && <TableHead className="w-8" />}
                   <TableHead className="w-12">ছবি</TableHead>
-                  <TableHead><SortHead label="সদস্য নং" k="member_no" /></TableHead>
-                  <TableHead><SortHead label="নাম" k="full_name" /></TableHead>
+                  <TableHead>
+                    <SortHead label="সদস্য নং" k="member_no" />
+                  </TableHead>
+                  <TableHead>
+                    <SortHead label="নাম" k="full_name" />
+                  </TableHead>
                   <TableHead>পিতা/স্বামী</TableHead>
                   <TableHead>ফোন</TableHead>
-                  <TableHead><SortHead label="যোগদান" k="join_date" /></TableHead>
-                  <TableHead><SortHead label="অবস্থা" k="status" /></TableHead>
+                  <TableHead>
+                    <SortHead label="যোগদান" k="join_date" />
+                  </TableHead>
+                  <TableHead>
+                    <SortHead label="অবস্থা" k="status" />
+                  </TableHead>
                   <TableHead className="text-right">ক্রিয়া</TableHead>
                 </TableRow>
               </TableHeader>
@@ -522,7 +609,6 @@ function MembersPage() {
         )}
       </div>
 
-
       {/* Add/Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
@@ -530,9 +616,7 @@ function MembersPage() {
             <DialogTitle className="font-display">
               {editing ? "সদস্য সম্পাদনা" : "নতুন সদস্য যুক্ত করুন"}
             </DialogTitle>
-            <DialogDescription>
-              সদস্যের তথ্য পূরণ করুন। * চিহ্নিত ঘরগুলো আবশ্যক।
-            </DialogDescription>
+            <DialogDescription>সদস্যের তথ্য পূরণ করুন। * চিহ্নিত ঘরগুলো আবশ্যক।</DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4">
@@ -563,9 +647,11 @@ function MembersPage() {
                     onClick={() => fileInputRef.current?.click()}
                     className="gap-1.5"
                   >
-                    {photoBusy
-                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      : <Camera className="h-3.5 w-3.5" />}
+                    {photoBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="h-3.5 w-3.5" />
+                    )}
                     {photoDraft ? "ছবি পরিবর্তন" : "ছবি যোগ করুন"}
                   </Button>
                   {photoDraft && (
@@ -592,15 +678,39 @@ function MembersPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="সদস্য নং *" name="member_no" defaultValue={editing?.member_no} required />
-              <Field label="পূর্ণ নাম *" name="full_name" defaultValue={editing?.full_name} required />
-              <Field label="পিতার নাম" name="father_name" defaultValue={editing?.father_name ?? ""} />
-              <Field label="মাতার নাম" name="mother_name" defaultValue={editing?.mother_name ?? ""} />
-              <Field label="স্বামী/স্ত্রীর নাম" name="spouse_name" defaultValue={editing?.spouse_name ?? ""} />
+              <Field
+                label="সদস্য নং *"
+                name="member_no"
+                defaultValue={editing?.member_no}
+                required
+              />
+              <Field
+                label="পূর্ণ নাম *"
+                name="full_name"
+                defaultValue={editing?.full_name}
+                required
+              />
+              <Field
+                label="পিতার নাম"
+                name="father_name"
+                defaultValue={editing?.father_name ?? ""}
+              />
+              <Field
+                label="মাতার নাম"
+                name="mother_name"
+                defaultValue={editing?.mother_name ?? ""}
+              />
+              <Field
+                label="স্বামী/স্ত্রীর নাম"
+                name="spouse_name"
+                defaultValue={editing?.spouse_name ?? ""}
+              />
               <div className="space-y-1.5">
                 <Label>লিঙ্গ</Label>
                 <Select name="gender" defaultValue={editing?.gender ?? ""}>
-                  <SelectTrigger><SelectValue placeholder="নির্বাচন করুন" /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue placeholder="নির্বাচন করুন" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="male">পুরুষ</SelectItem>
                     <SelectItem value="female">মহিলা</SelectItem>
@@ -608,18 +718,31 @@ function MembersPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <Field label="জন্ম তারিখ" name="date_of_birth" type="date" defaultValue={editing?.date_of_birth ?? ""} />
+              <Field
+                label="জন্ম তারিখ"
+                name="date_of_birth"
+                type="date"
+                defaultValue={editing?.date_of_birth ?? ""}
+              />
               <Field label="NID" name="nid" defaultValue={editing?.nid ?? ""} />
               <Field label="ফোন" name="phone" type="tel" defaultValue={editing?.phone ?? ""} />
               <Field label="ইমেইল" name="email" type="email" defaultValue={editing?.email ?? ""} />
               <Field label="পেশা" name="occupation" defaultValue={editing?.occupation ?? ""} />
-              <Field label="যোগদান তারিখ *" name="join_date" type="date" min="1900-01-01"
-                defaultValue={editing?.join_date ?? new Date().toISOString().slice(0, 10)} required />
+              <Field
+                label="যোগদান তারিখ *"
+                name="join_date"
+                type="date"
+                min="1900-01-01"
+                defaultValue={editing?.join_date ?? new Date().toISOString().slice(0, 10)}
+                required
+              />
 
               <div className="space-y-1.5">
                 <Label>অবস্থা</Label>
                 <Select name="status" defaultValue={editing?.status ?? "active"}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="active">সক্রিয়</SelectItem>
                     <SelectItem value="inactive">নিষ্ক্রিয়</SelectItem>
@@ -638,9 +761,21 @@ function MembersPage() {
             <div className="border-t border-border/60 pt-4">
               <p className="mb-3 text-sm font-medium text-foreground">নমিনি তথ্য</p>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="নমিনির নাম" name="nominee_name" defaultValue={editing?.nominee_name ?? ""} />
-                <Field label="সম্পর্ক" name="nominee_relation" defaultValue={editing?.nominee_relation ?? ""} />
-                <Field label="নমিনির ফোন" name="nominee_phone" defaultValue={editing?.nominee_phone ?? ""} />
+                <Field
+                  label="নমিনির নাম"
+                  name="nominee_name"
+                  defaultValue={editing?.nominee_name ?? ""}
+                />
+                <Field
+                  label="সম্পর্ক"
+                  name="nominee_relation"
+                  defaultValue={editing?.nominee_relation ?? ""}
+                />
+                <Field
+                  label="নমিনির ফোন"
+                  name="nominee_phone"
+                  defaultValue={editing?.nominee_phone ?? ""}
+                />
               </div>
             </div>
 
@@ -706,14 +841,21 @@ function MembersPage() {
                 <Avatar src={photos[detailsFor.id]} name={detailsFor.full_name} size={64} />
                 <div>
                   <p className="font-display text-lg font-bold">{detailsFor.full_name}</p>
-                  <Badge className={statusColor[detailsFor.status]}>{statusLabel[detailsFor.status]}</Badge>
+                  <Badge className={statusColor[detailsFor.status]}>
+                    {statusLabel[detailsFor.status]}
+                  </Badge>
                 </div>
               </div>
               <div className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                 <Info label="পিতার নাম" value={detailsFor.father_name} />
                 <Info label="মাতার নাম" value={detailsFor.mother_name} />
                 <Info label="স্বামী/স্ত্রী" value={detailsFor.spouse_name} />
-                <Info label="জন্ম তারিখ" value={detailsFor.date_of_birth ? formatBanglaDate(detailsFor.date_of_birth) : null} />
+                <Info
+                  label="জন্ম তারিখ"
+                  value={
+                    detailsFor.date_of_birth ? formatBanglaDate(detailsFor.date_of_birth) : null
+                  }
+                />
                 <Info label="NID" value={detailsFor.nid} />
                 <Info label="ফোন" value={detailsFor.phone} />
                 <Info label="ইমেইল" value={detailsFor.email} />
@@ -726,10 +868,23 @@ function MembersPage() {
                 <Info label="মন্তব্য" value={detailsFor.notes} />
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => { const m = detailsFor; setDetailsFor(null); setLedgerFor(m); }}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    const m = detailsFor;
+                    setDetailsFor(null);
+                    setLedgerFor(m);
+                  }}
+                >
                   <ScrollText className="mr-1.5 h-4 w-4" /> লেজার
                 </Button>
-                <Button onClick={() => { const m = detailsFor; setDetailsFor(null); openEdit(m); }}>
+                <Button
+                  onClick={() => {
+                    const m = detailsFor;
+                    setDetailsFor(null);
+                    openEdit(m);
+                  }}
+                >
                   <Pencil className="mr-1.5 h-4 w-4" /> সম্পাদনা
                 </Button>
               </DialogFooter>
@@ -741,8 +896,16 @@ function MembersPage() {
   );
 
   function RowActions({
-    m, onDetails, onLedger, onEdit,
-  }: { m: Member; onDetails: () => void; onLedger: () => void; onEdit: () => void }) {
+    m,
+    onDetails,
+    onLedger,
+    onEdit,
+  }: {
+    m: Member;
+    onDetails: () => void;
+    onLedger: () => void;
+    onEdit: () => void;
+  }) {
     return (
       <>
         <Button size="sm" variant="ghost" onClick={onDetails} title="বিস্তারিত">
@@ -760,7 +923,9 @@ function MembersPage() {
           invalidate={["members"]}
           label={`সদস্য ${m.full_name} (${m.member_no})`}
           description="সদস্যের সাথে যুক্ত ঋণ/সঞ্চয় থাকলে ডিলিট ব্যর্থ হবে।"
-          onDeleted={() => { deleteMemberPhoto(m.id); }}
+          onDeleted={() => {
+            deleteMemberPhoto(m.id);
+          }}
           successMessage="সদস্য ডিলিট হয়েছে"
         />
       </>
@@ -778,10 +943,21 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 }
 
 function Field({
-  label, name, defaultValue, type, required, min, max,
+  label,
+  name,
+  defaultValue,
+  type,
+  required,
+  min,
+  max,
 }: {
-  label: string; name: string; defaultValue?: string | null; type?: string;
-  required?: boolean; min?: string; max?: string;
+  label: string;
+  name: string;
+  defaultValue?: string | null;
+  type?: string;
+  required?: boolean;
+  min?: string;
+  max?: string;
 }) {
   return (
     <div className="space-y-1.5">
@@ -809,4 +985,3 @@ function Field({
     </div>
   );
 }
-

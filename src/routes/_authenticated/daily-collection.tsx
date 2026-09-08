@@ -7,7 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, Info } from "lucide-react";
@@ -70,22 +74,41 @@ function DailyCollectionPage() {
   });
 
   useEffect(() => {
-    supabase.from("members").select("id, member_no, full_name")
-      .eq("status", "active").order("member_no")
+    supabase
+      .from("members")
+      .select("id, member_no, full_name")
+      .eq("status", "active")
+      .order("member_no")
       .then(({ data }) => setMembers((data ?? []) as Member[]));
   }, []);
 
   const loadDailySummary = async () => {
     const [inst, inc] = await Promise.all([
-      supabase.from("loan_installments").select("paid_amount").eq("paid_date", date).or("is_historical.is.null,is_historical.eq.false"),
-      supabase.from("income_entries").select("amount, income_type").eq("entry_date", date).or("is_historical.is.null,is_historical.eq.false"),
+      supabase
+        .from("loan_installments")
+        .select("paid_amount")
+        .eq("paid_date", date)
+        .or("is_historical.is.null,is_historical.eq.false"),
+      supabase
+        .from("income_entries")
+        .select("amount, income_type")
+        .eq("entry_date", date)
+        .or("is_historical.is.null,is_historical.eq.false"),
     ]);
     const incomeRows = inc.data ?? [];
     const installments = (inst.data ?? []).reduce((s, r) => s + Number(r.paid_amount ?? 0), 0);
-    const insurance = incomeRows.filter((r) => r.income_type === "insurance").reduce((s, r) => s + Number(r.amount), 0);
-    const admissionFee = incomeRows.filter((r) => r.income_type === "admission_fee").reduce((s, r) => s + Number(r.amount), 0);
-    const lateFee = incomeRows.filter((r) => r.income_type === "late_fee").reduce((s, r) => s + Number(r.amount), 0);
-    const loanProfit = incomeRows.filter((r) => r.income_type === "loan_profit").reduce((s, r) => s + Number(r.amount), 0);
+    const insurance = incomeRows
+      .filter((r) => r.income_type === "insurance")
+      .reduce((s, r) => s + Number(r.amount), 0);
+    const admissionFee = incomeRows
+      .filter((r) => r.income_type === "admission_fee")
+      .reduce((s, r) => s + Number(r.amount), 0);
+    const lateFee = incomeRows
+      .filter((r) => r.income_type === "late_fee")
+      .reduce((s, r) => s + Number(r.amount), 0);
+    const loanProfit = incomeRows
+      .filter((r) => r.income_type === "loan_profit")
+      .reduce((s, r) => s + Number(r.amount), 0);
     setSummary({
       installments,
       lateFee,
@@ -96,23 +119,38 @@ function DailyCollectionPage() {
     });
   };
 
-  useEffect(() => { loadDailySummary(); }, [date]);
+  useEffect(() => {
+    loadDailySummary();
+  }, [date]);
 
   useEffect(() => {
-    if (!memberId) { setLoan(null); setNextInst(null); return; }
+    if (!memberId) {
+      setLoan(null);
+      setNextInst(null);
+      return;
+    }
     (async () => {
       setLoadingMember(true);
-      const { data: l } = await supabase.from("loans")
+      const { data: l } = await supabase
+        .from("loans")
         .select("id, loan_no, total_installments, loan_sequence")
-        .eq("member_id", memberId).eq("status", "active")
+        .eq("member_id", memberId)
+        .eq("status", "active")
         .or("is_historical.is.null,is_historical.eq.false")
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
       setLoan(l as Loan | null);
       if (l) {
-        const { data: inst } = await supabase.from("loan_installments")
-          .select("*").eq("loan_id", l.id).eq("is_paid", false)
+        const { data: inst } = await supabase
+          .from("loan_installments")
+          .select("*")
+          .eq("loan_id", l.id)
+          .eq("is_paid", false)
           .or("is_historical.is.null,is_historical.eq.false")
-          .order("installment_no").limit(1).maybeSingle();
+          .order("installment_no")
+          .limit(1)
+          .maybeSingle();
         setNextInst(inst as Installment | null);
       } else {
         setNextInst(null);
@@ -144,20 +182,26 @@ function DailyCollectionPage() {
         if (!nextInst) throw new Error("বকেয়া কিস্তি নেই");
         const newPaid = Number(nextInst.paid_amount) + instPay;
         const fullyPaid = newPaid >= Number(nextInst.total_due);
-        const { error: e2 } = await supabase.from("loan_installments").update({
-          paid_amount: newPaid, is_paid: fullyPaid,
-          // আংশিক আদায়ও নগদ — তাই সবসময় তারিখ বসে (নাহলে হিসাবে নগদ বাদ পড়ত)
-          paid_date: date,
-        }).eq("id", nextInst.id);
+        const { error: e2 } = await supabase
+          .from("loan_installments")
+          .update({
+            paid_amount: newPaid,
+            is_paid: fullyPaid,
+            // আংশিক আদায়ও নগদ — তাই সবসময় তারিখ বসে (নাহলে হিসাবে নগদ বাদ পড়ত)
+            paid_date: date,
+          })
+          .eq("id", nextInst.id);
 
         if (e2) throw e2;
         // Book profit when transitioning to fully paid
         if (!nextInst.is_paid && fullyPaid && Number(nextInst.profit_due) > 0 && loan) {
           await supabase.from("income_entries").insert({
             income_type: "loan_profit",
-            loan_id: loan.id, member_id: memberId,
+            loan_id: loan.id,
+            member_id: memberId,
             amount: Number(nextInst.profit_due),
-            entry_date: date, created_by: uid,
+            entry_date: date,
+            created_by: uid,
             remarks: `কিস্তি ${nextInst.installment_no} — ঋণের লাভ`,
           });
         }
@@ -167,9 +211,12 @@ function DailyCollectionPage() {
       const lateFee = n(form.late_fee);
       if (lateFee > 0) {
         const { error: eI } = await supabase.from("income_entries").insert({
-          income_type: "late_fee", member_id: memberId,
+          income_type: "late_fee",
+          member_id: memberId,
           loan_id: loan?.id ?? null,
-          amount: lateFee, entry_date: date, created_by: uid,
+          amount: lateFee,
+          entry_date: date,
+          created_by: uid,
           remarks: form.remarks || null,
         });
         if (eI) throw eI;
@@ -192,10 +239,7 @@ function DailyCollectionPage() {
 
   return (
     <AppShell title="দৈনিক আদায়">
-      <PageHeader
-        title="দৈনিক আদায়"
-        subtitle="ঋণ কিস্তি ও বিলম্ব ফি আদায়"
-      />
+      <PageHeader title="দৈনিক আদায়" subtitle="ঋণ কিস্তি ও বিলম্ব ফি আদায়" />
 
       {/* Info banner */}
       <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-blue-300 dark:text-blue-200">
@@ -204,9 +248,15 @@ function DailyCollectionPage() {
           <div>
             <div className="font-semibold mb-1">অন্যান্য আদায় কোথায়?</div>
             <ul className="list-disc pl-4 space-y-0.5">
-              <li>সঞ্চয় জমা / উত্তোলন / অগ্রিম সঞ্চয় / সুদ প্রদান → <b>সঞ্চয় ব্যবস্থাপনা</b> পেজ</li>
-              <li>অগ্রিম কিস্তি জমা → <b>ঋণ ব্যবস্থাপনা</b> → ঋণ ডিটেইল</li>
-              <li>ভর্তি ফি → <b>সদস্য যুক্ত করার সময়</b> অটো এন্ট্রি</li>
+              <li>
+                সঞ্চয় জমা / উত্তোলন / অগ্রিম সঞ্চয় / সুদ প্রদান → <b>সঞ্চয় ব্যবস্থাপনা</b> পেজ
+              </li>
+              <li>
+                অগ্রিম কিস্তি জমা → <b>ঋণ ব্যবস্থাপনা</b> → ঋণ ডিটেইল
+              </li>
+              <li>
+                ভর্তি ফি → <b>সদস্য যুক্ত করার সময়</b> অটো এন্ট্রি
+              </li>
               <li>বীমা আয় → ঋণ বিতরণের সময় অটো এন্ট্রি</li>
             </ul>
           </div>
@@ -214,7 +264,9 @@ function DailyCollectionPage() {
       </div>
 
       <Card className="mb-4">
-        <CardHeader><CardTitle className="text-base">আজকের নগদ আদায় সারাংশ</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-base">আজকের নগদ আদায় সারাংশ</CardTitle>
+        </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-6">
             <SummaryCell label="কিস্তি" value={summary.installments} />
@@ -230,7 +282,9 @@ function DailyCollectionPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Selection */}
         <Card className="lg:col-span-1">
-          <CardHeader><CardTitle className="text-base">সদস্য নির্বাচন</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">সদস্য নির্বাচন</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <div className="space-y-1.5">
               <Label>তারিখ</Label>
@@ -239,7 +293,9 @@ function DailyCollectionPage() {
             <div className="space-y-1.5">
               <Label>সদস্য</Label>
               <Select value={memberId} onValueChange={setMemberId}>
-                <SelectTrigger><SelectValue placeholder="সদস্য খুঁজুন / নির্বাচন করুন" /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue placeholder="সদস্য খুঁজুন / নির্বাচন করুন" />
+                </SelectTrigger>
                 <SelectContent className="max-h-72">
                   {members.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
@@ -269,7 +325,8 @@ function DailyCollectionPage() {
                     {nextInst && (
                       <div className="rounded border bg-background p-2">
                         <div className="mb-1 text-xs text-muted-foreground">
-                          কিস্তি নং {toBanglaNumber(nextInst.installment_no)}/{toBanglaNumber(loan.total_installments)}
+                          কিস্তি নং {toBanglaNumber(nextInst.installment_no)}/
+                          {toBanglaNumber(loan.total_installments)}
                         </div>
                         <div className="flex justify-between text-xs">
                           <span>মূল: {formatBDT(Number(nextInst.principal_due))}</span>
@@ -277,7 +334,9 @@ function DailyCollectionPage() {
                         </div>
                         <div className="mt-1 flex justify-between font-semibold">
                           <span>মোট বকেয়া</span>
-                          <span>{formatBDT(Number(nextInst.total_due) - Number(nextInst.paid_amount))}</span>
+                          <span>
+                            {formatBDT(Number(nextInst.total_due) - Number(nextInst.paid_amount))}
+                          </span>
                         </div>
                       </div>
                     )}
@@ -292,26 +351,49 @@ function DailyCollectionPage() {
 
         {/* Entry form */}
         <Card className="lg:col-span-2">
-          <CardHeader><CardTitle className="text-base">আদায় এন্ট্রি</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-base">আদায় এন্ট্রি</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={`কিস্তি${nextInst ? ` (বকেয়া ${formatBDT(Number(nextInst.total_due) - Number(nextInst.paid_amount))})` : ""}`}
-                value={form.installment_payment} onChange={(v) => setForm({ ...form, installment_payment: v })}
-                disabled={!nextInst} />
-              <Field label="বিলম্ব ফি" value={form.late_fee} onChange={(v) => setForm({ ...form, late_fee: v })} />
+              <Field
+                label={`কিস্তি${nextInst ? ` (বকেয়া ${formatBDT(Number(nextInst.total_due) - Number(nextInst.paid_amount))})` : ""}`}
+                value={form.installment_payment}
+                onChange={(v) => setForm({ ...form, installment_payment: v })}
+                disabled={!nextInst}
+              />
+              <Field
+                label="বিলম্ব ফি"
+                value={form.late_fee}
+                onChange={(v) => setForm({ ...form, late_fee: v })}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>মন্তব্য</Label>
-              <Input value={form.remarks} onChange={(e) => setForm({ ...form, remarks: e.target.value })} />
+              <Input
+                value={form.remarks}
+                onChange={(e) => setForm({ ...form, remarks: e.target.value })}
+              />
             </div>
 
             <div className="flex items-center justify-between rounded-lg border bg-gradient-hero p-3">
               <div>
                 <div className="text-xs text-muted-foreground">মোট নগদ আদায়</div>
-                <div className="font-display text-2xl font-bold text-sacred">{formatBDT(totals.cash)}</div>
+                <div className="font-display text-2xl font-bold text-sacred">
+                  {formatBDT(totals.cash)}
+                </div>
               </div>
-              <Button onClick={submit} disabled={submitting || !memberId || totals.cash <= 0} size="lg" className="gap-1.5">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+              <Button
+                onClick={submit}
+                disabled={submitting || !memberId || totals.cash <= 0}
+                size="lg"
+                className="gap-1.5"
+              >
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
                 সংরক্ষণ
               </Button>
             </div>
@@ -322,21 +404,41 @@ function DailyCollectionPage() {
   );
 }
 
-function SummaryCell({ label, value, highlight, muted }: {
-  label: string; value: number; highlight?: boolean; muted?: boolean;
+function SummaryCell({
+  label,
+  value,
+  highlight,
+  muted,
+}: {
+  label: string;
+  value: number;
+  highlight?: boolean;
+  muted?: boolean;
 }) {
   return (
-    <div className={`rounded-lg border p-2 ${highlight ? "border-sacred bg-sacred/10" : "bg-card"}`}>
+    <div
+      className={`rounded-lg border p-2 ${highlight ? "border-sacred bg-sacred/10" : "bg-card"}`}
+    >
       <p className="text-[10px] text-muted-foreground">{label}</p>
-      <p className={`font-mono text-sm font-bold ${muted ? "text-muted-foreground" : highlight ? "text-sacred" : "text-foreground"}`}>
+      <p
+        className={`font-mono text-sm font-bold ${muted ? "text-muted-foreground" : highlight ? "text-sacred" : "text-foreground"}`}
+      >
         {formatBDT(value, { decimals: 0 })}
       </p>
     </div>
   );
 }
 
-function Field({ label, value, onChange, disabled }: {
-  label: string; value: string; onChange: (v: string) => void; disabled?: boolean;
+function Field({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="space-y-1.5">

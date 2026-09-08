@@ -3,10 +3,28 @@ import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import {
-  LayoutDashboard, Users, Wallet, PiggyBank, Receipt, BookOpen,
-  FileText, Shield, LogOut, Menu, X, Lock,
-  Landmark, Building2, UserCog, FileClock, HandCoins, ArrowUpDown,
-  FileCheck2, Trash2, PanelLeftClose, UserSearch,
+  LayoutDashboard,
+  Users,
+  Wallet,
+  PiggyBank,
+  Receipt,
+  BookOpen,
+  FileText,
+  Shield,
+  LogOut,
+  Menu,
+  X,
+  Lock,
+  Landmark,
+  Building2,
+  UserCog,
+  FileClock,
+  HandCoins,
+  ArrowUpDown,
+  FileCheck2,
+  Trash2,
+  PanelLeftClose,
+  UserSearch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,12 +43,12 @@ const nav = [
   { to: "/income-expense", label: "আয়/ব্যয়", icon: ArrowUpDown, adminOnly: false },
   { to: "/loans", label: "ঋণ", icon: Wallet, adminOnly: false },
   { to: "/savings", label: "সঞ্চয় / DPS / FDR", icon: PiggyBank, adminOnly: false },
-  
+
   { to: "/vouchers", label: "ভাউচার", icon: Receipt, adminOnly: false },
   { to: "/accounts", label: "হিসাব খাত", icon: BookOpen, adminOnly: false },
   { to: "/capital", label: "মূলধন", icon: Landmark, adminOnly: true },
   { to: "/external-loans", label: "বাহ্যিক ঋণ", icon: Building2, adminOnly: true },
-  
+
   { to: "/reports", label: "রিপোর্ট", icon: FileText, adminOnly: false },
   { to: "/audit-report", label: "অডিট রিপোর্ট", icon: FileCheck2, adminOnly: false },
   { to: "/closing", label: "হিসাব ক্লোজিং", icon: Lock, adminOnly: false },
@@ -39,7 +57,6 @@ const nav = [
   { to: "/audit-logs", label: "অডিট লগ", icon: FileClock, adminOnly: true },
   { to: "/factory-reset", label: "ফ্যাক্টরি রিসেট", icon: Trash2, adminOnly: true },
 ] as const;
-
 
 type Profile = { full_name: string | null };
 type Role = "admin" | "manager" | "cashier";
@@ -59,14 +76,16 @@ async function loadIdentity() {
         supabase.from("profiles").select("full_name").eq("id", userRes.user.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", userRes.user.id),
       ]);
-      const result = { profile: p.data as Profile | null, roles: (r.data ?? []).map((x) => x.role as Role) };
+      const result = {
+        profile: p.data as Profile | null,
+        roles: (r.data ?? []).map((x) => x.role as Role),
+      };
       identityCache = result;
       return result;
     })();
   }
   return identityPromise;
 }
-
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const navigate = useNavigate();
@@ -97,12 +116,15 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       setProfile(res.profile);
       setRoles(res.roles);
     });
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // Close the mobile drawer whenever the route changes
-  useEffect(() => { setOpen(false); }, [location.pathname]);
-
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
 
   const handleSignOut = async () => {
     identityCache = null;
@@ -113,7 +135,9 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
   };
 
   const roleLabel: Record<Role, string> = {
-    admin: "অ্যাডমিন", manager: "ম্যানেজার", cashier: "ক্যাশিয়ার",
+    admin: "অ্যাডমিন",
+    manager: "ম্যানেজার",
+    cashier: "ক্যাশিয়ার",
   };
 
   return (
@@ -127,7 +151,9 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         >
           <Menu className="h-5 w-5" />
         </button>
-        <p className="truncate text-center font-display text-sm font-bold">{title ?? "বিদ্যানিধি"}</p>
+        <p className="truncate text-center font-display text-sm font-bold">
+          {title ?? "বিদ্যানিধি"}
+        </p>
         <div className="flex shrink-0 items-center gap-1.5">
           <OnlineStatus compact />
           <PendingSyncBadge />
@@ -143,8 +169,6 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             collapsed && "lg:hidden",
           )}
         >
-
-
           <div className="flex h-full flex-col">
             {/* Header */}
             <div className="border-b border-sidebar-border p-4">
@@ -173,28 +197,29 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
             {/* Nav */}
             <nav className="flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3 [-webkit-overflow-scrolling:touch]">
-              {nav.filter((i) => !i.adminOnly || roles.includes("admin")).map((item) => {
-                const active = location.pathname.startsWith(item.to);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    preload="intent"
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98] lg:py-2.5",
-                      active
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-card"
-                        : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-                    )}
-                  >
-                    <item.icon className={cn("h-4 w-4 shrink-0", active && "text-sacred")} />
-                    <span className="truncate">{item.label}</span>
-                  </Link>
-                );
-              })}
+              {nav
+                .filter((i) => !i.adminOnly || roles.includes("admin"))
+                .map((item) => {
+                  const active = location.pathname.startsWith(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      preload="intent"
+                      onClick={() => setOpen(false)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-all duration-200 active:scale-[0.98] lg:py-2.5",
+                        active
+                          ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-card"
+                          : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                      )}
+                    >
+                      <item.icon className={cn("h-4 w-4 shrink-0", active && "text-sacred")} />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
             </nav>
-
 
             {/* User */}
             <div className="border-t border-sidebar-border p-3">
@@ -214,7 +239,10 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                     </p>
                     <div className="mt-0.5 flex flex-wrap gap-1">
                       {roles.map((r) => (
-                        <Badge key={r} className="h-4 bg-sacred/20 px-1.5 text-[9px] text-sacred hover:bg-sacred/30">
+                        <Badge
+                          key={r}
+                          className="h-4 bg-sacred/20 px-1.5 text-[9px] text-sacred hover:bg-sacred/30"
+                        >
                           {roleLabel[r]}
                         </Badge>
                       ))}
@@ -243,7 +271,12 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 
         {/* Main */}
         <main className="min-w-0 flex-1">
-          <div className={cn("mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8", collapsed ? "max-w-none" : "max-w-7xl")}>
+          <div
+            className={cn(
+              "mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+              collapsed ? "max-w-none" : "max-w-7xl",
+            )}
+          >
             <div className="mb-3 hidden items-center gap-2 lg:flex">
               <button
                 onClick={toggleCollapsed}
@@ -261,13 +294,17 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
               <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
                 <AlertTriangle className="h-5 w-5 shrink-0 text-amber-300" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-amber-300">Historical Data Entry Mode Active</p>
+                  <p className="text-sm font-bold text-amber-300">
+                    Historical Data Entry Mode Active
+                  </p>
                   <p className="text-xs text-amber-300/80">
                     পুরনো তথ্য এন্ট্রি মোড চালু — সাধারণ লেনদেন ও অটো ক্যালকুলেশন বন্ধ আছে।
                   </p>
                 </div>
                 <Link to="/historical">
-                  <Button size="sm" variant="outline">হিস্টোরিক্যাল এন্ট্রি</Button>
+                  <Button size="sm" variant="outline">
+                    হিস্টোরিক্যাল এন্ট্রি
+                  </Button>
                 </Link>
               </div>
             )}
@@ -295,8 +332,14 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
 }
 
 export function PageHeader({
-  title, subtitle, action,
-}: { title: string; subtitle?: string; action?: ReactNode }) {
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-border/60 pb-4">
       <div>
@@ -313,8 +356,12 @@ export function useUserRoles(): { roles: Role[]; isAdmin: boolean; isManager: bo
   useEffect(() => {
     if (identityCache) return;
     let alive = true;
-    loadIdentity().then((res) => { if (alive) setRoles(res.roles); });
-    return () => { alive = false; };
+    loadIdentity().then((res) => {
+      if (alive) setRoles(res.roles);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   return {

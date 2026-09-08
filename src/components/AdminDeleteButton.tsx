@@ -1,8 +1,14 @@
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Trash2, Loader2, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
@@ -55,7 +61,11 @@ export function AdminDeleteButton({
     try {
       if (preDelete) {
         const ok = await preDelete();
-        if (ok === false) { setBusy(false); setStep(0); return; }
+        if (ok === false) {
+          setBusy(false);
+          setStep(0);
+          return;
+        }
       }
     } catch (e) {
       setBusy(false);
@@ -75,7 +85,6 @@ export function AdminDeleteButton({
     onDeleted?.();
   };
 
-
   return (
     <>
       <Button
@@ -83,7 +92,10 @@ export function AdminDeleteButton({
         variant={variant}
         className={className}
         disabled={disabled}
-        onClick={(e) => { e.stopPropagation(); setStep(1); }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setStep(1);
+        }}
         title="ডিলিট (শুধু অ্যাডমিন)"
       >
         <Trash2 className={iconOnly ? "h-3.5 w-3.5" : "mr-1 h-3.5 w-3.5"} />
@@ -99,18 +111,21 @@ export function AdminDeleteButton({
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
-                <p><b>{label}</b> ডিলিট করা হবে।</p>
-                {description && <div className="text-muted-foreground">{description}</div>}
-                <p className="text-muted-foreground">
-                  এই কাজটি ফিরিয়ে আনা যাবে না।
+                <p>
+                  <b>{label}</b> ডিলিট করা হবে।
                 </p>
+                {description && <div className="text-muted-foreground">{description}</div>}
+                <p className="text-muted-foreground">এই কাজটি ফিরিয়ে আনা যাবে না।</p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>বাতিল</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); setStep(2); }}
+              onClick={(e) => {
+                e.preventDefault();
+                setStep(2);
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               হ্যাঁ, এগিয়ে যান
@@ -129,23 +144,28 @@ export function AdminDeleteButton({
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm">
                 <p>
-                  <b>{label}</b> এবং এর সাথে সংযুক্ত ডেটা মুছে যাবে। এটি সমস্ত ডিভাইসে
-                  একইসাথে প্রভাবিত হবে এবং <b>পুনরুদ্ধার সম্ভব নয়</b>।
+                  <b>{label}</b> এবং এর সাথে সংযুক্ত ডেটা মুছে যাবে। এটি সমস্ত ডিভাইসে একইসাথে
+                  প্রভাবিত হবে এবং <b>পুনরুদ্ধার সম্ভব নয়</b>।
                 </p>
-                <p className="text-muted-foreground">
-                  আপনি কি নিশ্চিত?
-                </p>
+                <p className="text-muted-foreground">আপনি কি নিশ্চিত?</p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>না, ফেরত যান</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); doDelete(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                doDelete();
+              }}
               disabled={busy}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
               হ্যাঁ, চূড়ান্ত ডিলিট
             </AlertDialogAction>
           </AlertDialogFooter>

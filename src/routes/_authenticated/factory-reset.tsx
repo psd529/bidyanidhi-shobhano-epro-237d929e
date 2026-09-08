@@ -8,8 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AlertTriangle, Loader2, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -51,9 +57,11 @@ function FactoryResetPage() {
   if (!isAdmin) {
     return (
       <AppShell title="ফ্যাক্টরি রিসেট">
-        <Card><CardContent className="py-12 text-center text-muted-foreground">
-          শুধু অ্যাডমিন এই পেজ ব্যবহার করতে পারবেন।
-        </CardContent></Card>
+        <Card>
+          <CardContent className="py-12 text-center text-muted-foreground">
+            শুধু অ্যাডমিন এই পেজ ব্যবহার করতে পারবেন।
+          </CardContent>
+        </Card>
       </AppShell>
     );
   }
@@ -69,12 +77,13 @@ function FactoryResetPage() {
 
     let errors = 0;
     for (const { table, label } of CASCADE) {
-      if (skip.has(table)) { setProgress(`⏭ ${label} — বাদ`); continue; }
+      if (skip.has(table)) {
+        setProgress(`⏭ ${label} — বাদ`);
+        continue;
+      }
       setProgress(`মুছছি: ${label} …`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase.from(table as any) as any)
-        .delete()
-        .not("id", "is", null);
+      const { error } = await (supabase.from(table as any) as any).delete().not("id", "is", null);
       if (error) {
         errors += 1;
         toast.error(`${label}: ${error.message}`);
@@ -106,8 +115,8 @@ function FactoryResetPage() {
             <div className="space-y-2 text-sm">
               <p className="font-semibold text-destructive">অত্যন্ত সতর্কতার সাথে ব্যবহার করুন</p>
               <p className="text-muted-foreground">
-                এই কাজটি সব সঞ্চয়, ঋণ, ভাউচার, আয়/ব্যয়, মূলধন ইত্যাদি ডেটা <b>স্থায়ীভাবে</b> মুছে দেবে।
-                এটি সমস্ত ডিভাইসে একইসাথে প্রভাবিত হবে। <b>পুনরুদ্ধার সম্ভব নয়।</b>
+                এই কাজটি সব সঞ্চয়, ঋণ, ভাউচার, আয়/ব্যয়, মূলধন ইত্যাদি ডেটা <b>স্থায়ীভাবে</b>{" "}
+                মুছে দেবে। এটি সমস্ত ডিভাইসে একইসাথে প্রভাবিত হবে। <b>পুনরুদ্ধার সম্ভব নয়।</b>
               </p>
               <p className="text-muted-foreground">
                 ইউজার অ্যাকাউন্ট, রোল, পারমিশন ও হিসাব-খাত (chart of accounts) অটুট থাকবে।
@@ -119,7 +128,9 @@ function FactoryResetPage() {
             <p className="text-sm font-semibold">যে টেবিলগুলো মুছবে:</p>
             <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-3 text-xs md:grid-cols-3">
               {CASCADE.map((c) => (
-                <div key={c.table} className="text-muted-foreground">• {c.label}</div>
+                <div key={c.table} className="text-muted-foreground">
+                  • {c.label}
+                </div>
               ))}
             </div>
           </div>
@@ -138,7 +149,8 @@ function FactoryResetPage() {
 
           <div className="space-y-2">
             <Label htmlFor="confirm">
-              নিশ্চিতকরণ — নিচের ঘরে <code className="rounded bg-muted px-1 py-0.5 font-mono">RESET</code> টাইপ করুন
+              নিশ্চিতকরণ — নিচের ঘরে{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono">RESET</code> টাইপ করুন
             </Label>
             <Input
               id="confirm"
@@ -174,7 +186,10 @@ function FactoryResetPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>বাতিল</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); setStep(2); }}
+              onClick={(e) => {
+                e.preventDefault();
+                setStep(2);
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               হ্যাঁ, এগিয়ে যান
@@ -192,17 +207,26 @@ function FactoryResetPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               সব ডিভাইসে ডেটা মুছে যাবে এবং পুনরুদ্ধার সম্ভব নয়। আপনি কি নিশ্চিত?
-              {progress && <div className="mt-2 rounded bg-muted p-2 font-mono text-xs">{progress}</div>}
+              {progress && (
+                <div className="mt-2 rounded bg-muted p-2 font-mono text-xs">{progress}</div>
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>না, ফেরত যান</AlertDialogCancel>
             <AlertDialogAction
-              onClick={(e) => { e.preventDefault(); runReset(); }}
+              onClick={(e) => {
+                e.preventDefault();
+                runReset();
+              }}
               disabled={busy}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
               হ্যাঁ, চূড়ান্ত রিসেট
             </AlertDialogAction>
           </AlertDialogFooter>

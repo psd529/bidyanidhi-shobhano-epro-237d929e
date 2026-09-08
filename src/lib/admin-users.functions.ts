@@ -53,11 +53,14 @@ export const adminCreateUser = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const uid = created.user!.id;
     // profile is auto-created by handle_new_user trigger; ensure designation and phone
-    await supabaseAdmin.from("profiles").update({
-      full_name: data.full_name,
-      phone: data.phone ?? null,
-      designation: data.designation ?? null,
-    }).eq("id", uid);
+    await supabaseAdmin
+      .from("profiles")
+      .update({
+        full_name: data.full_name,
+        phone: data.phone ?? null,
+        designation: data.designation ?? null,
+      })
+      .eq("id", uid);
     // remove default role if any then set
     await supabaseAdmin.from("user_roles").delete().eq("user_id", uid);
     const { error: rErr } = await supabaseAdmin
@@ -89,7 +92,8 @@ export const adminUpdateUser = createServerFn({ method: "POST" })
       const { error } = await supabaseAdmin.auth.admin.updateUserById(data.user_id, authPatch);
       if (error) throw new Error(error.message);
     }
-    const profilePatch: { full_name?: string; phone?: string | null; designation?: string | null } = {};
+    const profilePatch: { full_name?: string; phone?: string | null; designation?: string | null } =
+      {};
     if (data.full_name !== undefined) profilePatch.full_name = data.full_name;
     if (data.phone !== undefined) profilePatch.phone = data.phone;
     if (data.designation !== undefined) profilePatch.designation = data.designation;

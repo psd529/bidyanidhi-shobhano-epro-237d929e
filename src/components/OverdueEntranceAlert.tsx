@@ -21,7 +21,9 @@ export async function fetchOverdueMembers(minDays = 3): Promise<OverdueMember[]>
 
   const { data } = await supabase
     .from("loan_installments")
-    .select("id, due_date, total_due, paid_amount, loans!inner(member_id, members!inner(member_no, full_name))")
+    .select(
+      "id, due_date, total_due, paid_amount, loans!inner(member_id, members!inner(member_no, full_name))",
+    )
     .eq("is_paid", false)
     .lte("due_date", cutoffStr);
 
@@ -71,7 +73,9 @@ export function OverdueEntranceAlert({ onAction }: { onAction: () => void }) {
       sessionStorage.setItem(SESSION_KEY, "1");
       requestAnimationFrame(() => setVisible(true));
     })();
-    return () => { alive = false; };
+    return () => {
+      alive = false;
+    };
   }, []);
 
   if (!open) return null;
@@ -113,8 +117,8 @@ export function OverdueEntranceAlert({ onAction }: { onAction: () => void }) {
                 কিস্তি বকেয়া সতর্কতা
               </h2>
               <p className="mt-1 text-xs text-slate-400">
-                {toBanglaNumber(members.length)} জন সদস্যের ৩ দিনের বেশি কিস্তি বকেয়া —
-                মোট {formatBDT(totalAmount, { decimals: 0 })} আদায় বাকি।
+                {toBanglaNumber(members.length)} জন সদস্যের ৩ দিনের বেশি কিস্তি বকেয়া — মোট{" "}
+                {formatBDT(totalAmount, { decimals: 0 })} আদায় বাকি।
               </p>
             </div>
           </div>
@@ -131,7 +135,8 @@ export function OverdueEntranceAlert({ onAction }: { onAction: () => void }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-100">{m.name}</p>
                   <p className="truncate font-mono text-[11px] text-slate-400">
-                    আইডি: {m.memberNo} • {formatBanglaDate(m.oldestDue)} থেকে ({toBanglaNumber(m.maxDays)} দিন)
+                    আইডি: {m.memberNo} • {formatBanglaDate(m.oldestDue)} থেকে (
+                    {toBanglaNumber(m.maxDays)} দিন)
                   </p>
                 </div>
                 <span className="shrink-0 text-sm font-bold text-rose-300">
@@ -143,7 +148,10 @@ export function OverdueEntranceAlert({ onAction }: { onAction: () => void }) {
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
             <button
-              onClick={() => { close(); onAction(); }}
+              onClick={() => {
+                close();
+                onAction();
+              }}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 via-pink-500 to-purple-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition-all duration-300 ease-in-out hover:brightness-110 active:scale-[0.98]"
             >
               আদায় পেজে যান <ArrowRight className="h-4 w-4" />

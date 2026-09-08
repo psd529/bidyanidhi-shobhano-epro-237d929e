@@ -15,7 +15,9 @@ export function isoToDisplay(iso: string): string {
 export function displayToIso(text: string): string {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
   if (!m) return "";
-  const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+  const d = Number(m[1]),
+    mo = Number(m[2]),
+    y = Number(m[3]);
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 1900 || y > 2999) return "";
   const dt = new Date(Date.UTC(y, mo - 1, d));
   if (dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
@@ -49,7 +51,16 @@ export type DateFieldProps = {
  * ভ্যালু সব সময় ISO (yyyy-mm-dd) হিসেবে দেওয়া/নেওয়া হয় — ডাটাবেজ লজিক অপরিবর্তিত।
  */
 export function DateField({
-  value, onChange, defaultValue, name, id, min, max, required, disabled, className,
+  value,
+  onChange,
+  defaultValue,
+  name,
+  id,
+  min,
+  max,
+  required,
+  disabled,
+  className,
   placeholder = "দিন/মাস/বছর",
 }: DateFieldProps) {
   const controlled = value !== undefined;

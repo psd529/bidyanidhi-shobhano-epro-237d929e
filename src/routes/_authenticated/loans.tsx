@@ -10,13 +10,27 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Plus, Search, Wallet, Loader2, Eye, CheckCircle2, Receipt } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
@@ -87,7 +101,12 @@ const loanSchema = z.object({
 
 // Flat 12% profit on principal (or custom profit_rate).
 // Insurance is posted once as income at disbursement — NOT part of installment.
-function calcLoan(principal: number, profitRate: number, insuranceRate: number, totalInstallments: number) {
+function calcLoan(
+  principal: number,
+  profitRate: number,
+  insuranceRate: number,
+  totalInstallments: number,
+) {
   const totalProfit = (principal * profitRate) / 100;
   const totalInsurance = (principal * insuranceRate) / 100;
   const totalPayable = principal + totalProfit; // insurance separate
@@ -113,7 +132,10 @@ const statusMeta: Record<LoanStatus, { label: string; className: string }> = {
   pending: { label: "অপেক্ষমাণ", className: "bg-muted text-foreground" },
   approved: { label: "অনুমোদিত", className: "bg-sacred/20 text-sacred" },
   active: { label: "বিতরণকৃত", className: "bg-primary/20 text-primary" },
-  closed: { label: "পরিশোধিত", className: "bg-emerald-500/20 text-emerald-300 dark:text-emerald-300" },
+  closed: {
+    label: "পরিশোধিত",
+    className: "bg-emerald-500/20 text-emerald-300 dark:text-emerald-300",
+  },
   defaulted: { label: "খেলাপি", className: "bg-destructive/20 text-destructive" },
 };
 
@@ -135,13 +157,19 @@ function LoansPage() {
         .from("loans")
         .select("*, members(member_no, full_name)")
         .order("created_at", { ascending: false }),
-      supabase.from("members").select("id, member_no, full_name").eq("status", "active").order("member_no"),
+      supabase
+        .from("members")
+        .select("id, member_no, full_name")
+        .eq("status", "active")
+        .order("member_no"),
       supabase.from("member_opening_balances").select("loan_outstanding").eq("status", "active"),
     ]);
     if (l.error) toast.error(l.error.message);
     setLoans((l.data ?? []) as Loan[]);
     setMembers(m.data ?? []);
-    setOpeningLoanTotal((o.data ?? []).reduce((s, row) => s + Number(row.loan_outstanding || 0), 0));
+    setOpeningLoanTotal(
+      (o.data ?? []).reduce((s, row) => s + Number(row.loan_outstanding || 0), 0),
+    );
     setLoading(false);
   };
 
@@ -190,7 +218,10 @@ function LoansPage() {
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <StatCard label="মোট আবেদন" value={toBanglaNumber(stats.total)} />
         <StatCard label="সক্রিয় ঋণ" value={toBanglaNumber(stats.active)} />
-        <StatCard label="বিতরণকৃত মূলধন" value={`৳ ${toBanglaNumber(stats.principal.toFixed(0))}`} />
+        <StatCard
+          label="বিতরণকৃত মূলধন"
+          value={`৳ ${toBanglaNumber(stats.principal.toFixed(0))}`}
+        />
       </div>
 
       {/* Filters */}
@@ -204,12 +235,19 @@ function LoansPage() {
             className="pl-9"
           />
         </div>
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as LoanStatus | "all")}>
-          <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+        <Select
+          value={statusFilter}
+          onValueChange={(v) => setStatusFilter(v as LoanStatus | "all")}
+        >
+          <SelectTrigger className="w-48">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">সব স্ট্যাটাস</SelectItem>
             {(Object.keys(statusMeta) as LoanStatus[]).map((s) => (
-              <SelectItem key={s} value={s}>{statusMeta[s].label}</SelectItem>
+              <SelectItem key={s} value={s}>
+                {statusMeta[s].label}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -249,17 +287,23 @@ function LoansPage() {
                   <TableCell className="font-mono text-xs font-semibold">{l.loan_no}</TableCell>
                   <TableCell>
                     <div className="text-sm font-medium">{l.members?.full_name ?? "—"}</div>
-                    <div className="font-mono text-[11px] text-muted-foreground">{l.members?.member_no}</div>
+                    <div className="font-mono text-[11px] text-muted-foreground">
+                      {l.members?.member_no}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right font-mono text-sm">
                     ৳ {toBanglaNumber(Number(l.principal).toFixed(0))}
                   </TableCell>
-                  <TableCell className="text-center text-sm">{toBanglaNumber(l.term_months)} মাস</TableCell>
+                  <TableCell className="text-center text-sm">
+                    {toBanglaNumber(l.term_months)} মাস
+                  </TableCell>
                   <TableCell className="text-right font-mono text-sm">
                     ৳ {toBanglaNumber(Number(l.installment_amount).toFixed(0))}
                   </TableCell>
                   <TableCell>
-                    <Badge className={statusMeta[l.status].className}>{statusMeta[l.status].label}</Badge>
+                    <Badge className={statusMeta[l.status].className}>
+                      {statusMeta[l.status].label}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-0.5">
@@ -292,17 +336,31 @@ function LoansPage() {
                           { name: "profit_rate", label: "মুনাফা %", type: "number" },
                           { name: "insurance_rate", label: "বীমা %", type: "number" },
                           { name: "installment_amount", label: "প্রতি কিস্তি (৳)", type: "number" },
-                          { name: "total_installments", label: "মোট কিস্তি", type: "number", step: "1" },
+                          {
+                            name: "total_installments",
+                            label: "মোট কিস্তি",
+                            type: "number",
+                            step: "1",
+                          },
                           { name: "loan_sequence", label: "কততম ঋণ", type: "number", step: "1" },
-                          { name: "status", label: "অবস্থা", type: "select", options: [
-                            { value: "pending", label: "অপেক্ষমাণ" },
-                            { value: "approved", label: "অনুমোদিত" },
-                            { value: "active", label: "চলমান" },
-                            { value: "closed", label: "পরিশোধিত" },
-                            { value: "defaulted", label: "খেলাপি" },
-                          ] },
+                          {
+                            name: "status",
+                            label: "অবস্থা",
+                            type: "select",
+                            options: [
+                              { value: "pending", label: "অপেক্ষমাণ" },
+                              { value: "approved", label: "অনুমোদিত" },
+                              { value: "active", label: "চলমান" },
+                              { value: "closed", label: "পরিশোধিত" },
+                              { value: "defaulted", label: "খেলাপি" },
+                            ],
+                          },
                           { name: "disburse_date", label: "বিতরণ তারিখ", type: "date" },
-                          { name: "first_installment_date", label: "১ম কিস্তির তারিখ", type: "date" },
+                          {
+                            name: "first_installment_date",
+                            label: "১ম কিস্তির তারিখ",
+                            type: "date",
+                          },
                           { name: "purpose", label: "উদ্দেশ্য", full: true },
                         ]}
                       />
@@ -315,11 +373,13 @@ function LoansPage() {
                         onDeleted={load}
                         successMessage="ঋণ ও সব কিস্তি ডিলিট হয়েছে"
                         preDelete={async () => {
-                          const { error } = await supabase.from("loan_installments").delete().eq("loan_id", l.id);
+                          const { error } = await supabase
+                            .from("loan_installments")
+                            .delete()
+                            .eq("loan_id", l.id);
                           if (error) throw new Error(error.message);
                         }}
                       />
-
                     </div>
                   </TableCell>
                 </TableRow>
@@ -361,7 +421,10 @@ function StatCard({ label, value }: { label: string; value: string }) {
 /* ------------------ New Loan Form ------------------ */
 
 function LoanForm({
-  members, existingLoanNos, onClose, onSaved,
+  members,
+  existingLoanNos,
+  onClose,
+  onSaved,
 }: {
   members: MemberOpt[];
   existingLoanNos: string[];
@@ -415,24 +478,28 @@ function LoanForm({
     }
     setSaving(true);
     const { data: u } = await supabase.auth.getUser();
-    const res = await insertOrQueue("loans", {
-      loan_no: form.loan_no,
-      member_id: parsed.data.member_id,
-      principal: parsed.data.principal,
-      profit_rate: parsed.data.profit_rate,
-      insurance_rate: parsed.data.insurance_rate,
-      term_months: parsed.data.term_months,
-      total_installments: parsed.data.total_installments,
-      frequency: parsed.data.frequency,
-      loan_sequence: parsed.data.loan_sequence,
-      installment_amount: calc.installment,
-      first_installment_date: parsed.data.first_installment_date,
-      purpose: parsed.data.purpose || null,
-      guarantor_name: parsed.data.guarantor_name || null,
-      guarantor_phone: parsed.data.guarantor_phone || null,
-      status: "pending",
-      created_by: u.user?.id ?? null,
-    }, { invalidate: ["loans"] });
+    const res = await insertOrQueue(
+      "loans",
+      {
+        loan_no: form.loan_no,
+        member_id: parsed.data.member_id,
+        principal: parsed.data.principal,
+        profit_rate: parsed.data.profit_rate,
+        insurance_rate: parsed.data.insurance_rate,
+        term_months: parsed.data.term_months,
+        total_installments: parsed.data.total_installments,
+        frequency: parsed.data.frequency,
+        loan_sequence: parsed.data.loan_sequence,
+        installment_amount: calc.installment,
+        first_installment_date: parsed.data.first_installment_date,
+        purpose: parsed.data.purpose || null,
+        guarantor_name: parsed.data.guarantor_name || null,
+        guarantor_phone: parsed.data.guarantor_phone || null,
+        status: "pending",
+        created_by: u.user?.id ?? null,
+      },
+      { invalidate: ["loans"] },
+    );
     setSaving(false);
     if (!res.ok) {
       toast.error(res.error);
@@ -455,11 +522,19 @@ function LoanForm({
 
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="ঋণ নং">
-            <Input value={form.loan_no} onChange={(e) => setForm({ ...form, loan_no: e.target.value })} />
+            <Input
+              value={form.loan_no}
+              onChange={(e) => setForm({ ...form, loan_no: e.target.value })}
+            />
           </Field>
           <Field label="সদস্য *">
-            <Select value={form.member_id} onValueChange={(v) => setForm({ ...form, member_id: v })}>
-              <SelectTrigger><SelectValue placeholder="সদস্য বাছাই করুন" /></SelectTrigger>
+            <Select
+              value={form.member_id}
+              onValueChange={(v) => setForm({ ...form, member_id: v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="সদস্য বাছাই করুন" />
+              </SelectTrigger>
               <SelectContent>
                 {members.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
@@ -470,20 +545,44 @@ function LoanForm({
             </Select>
           </Field>
           <Field label="মূলধন (৳) *">
-            <Input type="number" value={form.principal} onChange={(e) => setForm({ ...form, principal: e.target.value })} />
+            <Input
+              type="number"
+              value={form.principal}
+              onChange={(e) => setForm({ ...form, principal: e.target.value })}
+            />
           </Field>
           <Field label="কততম ঋণ *">
-            <Input type="number" min="1" value={form.loan_sequence} onChange={(e) => setForm({ ...form, loan_sequence: e.target.value })} />
+            <Input
+              type="number"
+              min="1"
+              value={form.loan_sequence}
+              onChange={(e) => setForm({ ...form, loan_sequence: e.target.value })}
+            />
           </Field>
           <Field label="মুনাফার হার (% ফ্ল্যাট)">
-            <Input type="number" step="0.01" value={form.profit_rate} onChange={(e) => setForm({ ...form, profit_rate: e.target.value })} />
+            <Input
+              type="number"
+              step="0.01"
+              value={form.profit_rate}
+              onChange={(e) => setForm({ ...form, profit_rate: e.target.value })}
+            />
           </Field>
           <Field label="বীমা প্রিমিয়াম (% এককালীন)">
-            <Input type="number" step="0.01" value={form.insurance_rate} onChange={(e) => setForm({ ...form, insurance_rate: e.target.value })} />
+            <Input
+              type="number"
+              step="0.01"
+              value={form.insurance_rate}
+              onChange={(e) => setForm({ ...form, insurance_rate: e.target.value })}
+            />
           </Field>
           <Field label="কিস্তির ধরন *">
-            <Select value={form.frequency} onValueChange={(v) => setForm({ ...form, frequency: v as LoanFrequency })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+            <Select
+              value={form.frequency}
+              onValueChange={(v) => setForm({ ...form, frequency: v as LoanFrequency })}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="daily">দৈনিক</SelectItem>
                 <SelectItem value="weekly">সাপ্তাহিক</SelectItem>
@@ -492,22 +591,44 @@ function LoanForm({
             </Select>
           </Field>
           <Field label="মোট কিস্তি সংখ্যা *">
-            <Input type="number" min="1" value={form.total_installments} onChange={(e) => setForm({ ...form, total_installments: e.target.value })} />
+            <Input
+              type="number"
+              min="1"
+              value={form.total_installments}
+              onChange={(e) => setForm({ ...form, total_installments: e.target.value })}
+            />
           </Field>
           <Field label="মেয়াদ (মাস, রিপোর্টের জন্য)">
-            <Input type="number" value={form.term_months} onChange={(e) => setForm({ ...form, term_months: e.target.value })} />
+            <Input
+              type="number"
+              value={form.term_months}
+              onChange={(e) => setForm({ ...form, term_months: e.target.value })}
+            />
           </Field>
           <Field label="প্রথম কিস্তির তারিখ *">
-            <DateField value={form.first_installment_date} onChange={(v) => setForm({ ...form, first_installment_date: v })} />
+            <DateField
+              value={form.first_installment_date}
+              onChange={(v) => setForm({ ...form, first_installment_date: v })}
+            />
           </Field>
           <Field label="জামিনদারের নাম">
-            <Input value={form.guarantor_name} onChange={(e) => setForm({ ...form, guarantor_name: e.target.value })} />
+            <Input
+              value={form.guarantor_name}
+              onChange={(e) => setForm({ ...form, guarantor_name: e.target.value })}
+            />
           </Field>
           <Field label="জামিনদারের ফোন">
-            <Input value={form.guarantor_phone} onChange={(e) => setForm({ ...form, guarantor_phone: e.target.value })} />
+            <Input
+              value={form.guarantor_phone}
+              onChange={(e) => setForm({ ...form, guarantor_phone: e.target.value })}
+            />
           </Field>
           <Field label="উদ্দেশ্য" className="md:col-span-2">
-            <Textarea rows={2} value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} />
+            <Textarea
+              rows={2}
+              value={form.purpose}
+              onChange={(e) => setForm({ ...form, purpose: e.target.value })}
+            />
           </Field>
         </div>
 
@@ -523,12 +644,15 @@ function LoanForm({
             <Calc label="বীমা (বিতরণকালে স্বয়ংক্রিয় আদায়)" value={calc.totalInsurance} />
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
-            ঋণ অনুমোদন ও বিতরণ করলে বীমা টাকা স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে — আলাদা এন্ট্রির প্রয়োজন নেই।
+            ঋণ অনুমোদন ও বিতরণ করলে বীমা টাকা স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে —
+            আলাদা এন্ট্রির প্রয়োজন নেই।
           </p>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>বাতিল</Button>
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            বাতিল
+          </Button>
           <Button onClick={submit} disabled={saving}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             সংরক্ষণ
@@ -539,7 +663,15 @@ function LoanForm({
   );
 }
 
-function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+function Field({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <div className={className}>
       <Label className="mb-1.5 block text-xs">{label}</Label>
@@ -562,8 +694,16 @@ function Calc({ label, value, highlight }: { label: string; value: number; highl
 /* ------------------ Loan Detail + Installments ------------------ */
 
 function LoanDetail({
-  loan, isManager, onClose, onChanged,
-}: { loan: Loan; isManager: boolean; onClose: () => void; onChanged: () => void }) {
+  loan,
+  isManager,
+  onClose,
+  onChanged,
+}: {
+  loan: Loan;
+  isManager: boolean;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   const [inst, setInst] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -582,7 +722,9 @@ function LoanDetail({
     setLoading(false);
   };
 
-  useEffect(() => { loadInst(); }, [loan.id]);
+  useEffect(() => {
+    loadInst();
+  }, [loan.id]);
 
   const approveDisburse = async () => {
     if (!isManager) return;
@@ -591,19 +733,30 @@ function LoanDetail({
     const { data: u } = await supabase.auth.getUser();
 
     // Update loan status
-    const upd = await updateOrQueue("loans", { id: loan.id }, {
-      status: "active",
-      disburse_date: today,
-      approved_at: new Date().toISOString(),
-      approved_by: u.user?.id ?? null,
-    }, { invalidate: ["loans"] });
-    if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
+    const upd = await updateOrQueue(
+      "loans",
+      { id: loan.id },
+      {
+        status: "active",
+        disburse_date: today,
+        approved_at: new Date().toISOString(),
+        approved_by: u.user?.id ?? null,
+      },
+      { invalidate: ["loans"] },
+    );
+    if (!upd.ok) {
+      toast.error(upd.error);
+      setBusy(false);
+      return;
+    }
 
     // Generate installments (frequency-aware)
     const totalInst = loan.total_installments || loan.term_months;
     const calc = calcLoan(
-      Number(loan.principal), Number(loan.profit_rate),
-      Number(loan.insurance_rate), totalInst,
+      Number(loan.principal),
+      Number(loan.profit_rate),
+      Number(loan.insurance_rate),
+      totalInst,
     );
     const start = new Date(loan.first_installment_date ?? today);
     const rows = Array.from({ length: totalInst }, (_, i) => {
@@ -621,22 +774,38 @@ function LoanDetail({
         total_due: Number(calc.installment.toFixed(2)),
       };
     });
-    const res = await insertOrQueue("loan_installments", rows, { invalidate: ["loan_installments", "loans"] });
-    if (!res.ok) { setBusy(false); toast.error(res.error); return; }
+    const res = await insertOrQueue("loan_installments", rows, {
+      invalidate: ["loan_installments", "loans"],
+    });
+    if (!res.ok) {
+      setBusy(false);
+      toast.error(res.error);
+      return;
+    }
 
     // Auto-post insurance premium as income (one-time cash-in at disburse)
-    const totalInsurance = Number(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(2));
+    const totalInsurance = Number(
+      ((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(2),
+    );
     if (totalInsurance > 0) {
-      const insuranceRes = await insertOrQueue("income_entries", {
-        income_type: "insurance",
-        loan_id: loan.id,
-        member_id: loan.member_id ?? null,
-        amount: totalInsurance,
-        entry_date: today,
-        remarks: `ঋণ ${loan.loan_no} — বীমা প্রিমিয়াম (বিতরণকালে আদায়)`,
-        created_by: u.user?.id ?? null,
-      }, { invalidate: ["income_entries", "loans"] });
-      if (!insuranceRes.ok) { setBusy(false); toast.error(insuranceRes.error); return; }
+      const insuranceRes = await insertOrQueue(
+        "income_entries",
+        {
+          income_type: "insurance",
+          loan_id: loan.id,
+          member_id: loan.member_id ?? null,
+          amount: totalInsurance,
+          entry_date: today,
+          remarks: `ঋণ ${loan.loan_no} — বীমা প্রিমিয়াম (বিতরণকালে আদায়)`,
+          created_by: u.user?.id ?? null,
+        },
+        { invalidate: ["income_entries", "loans"] },
+      );
+      if (!insuranceRes.ok) {
+        setBusy(false);
+        toast.error(insuranceRes.error);
+        return;
+      }
     }
 
     setBusy(false);
@@ -648,12 +817,20 @@ function LoanDetail({
   const payInstallment = async (i: Installment) => {
     if (!isManager) return;
     const today = new Date().toISOString().slice(0, 10);
-    const res = await updateOrQueue("loan_installments", { id: i.id }, {
-      paid_amount: i.total_due,
-      paid_date: today,
-      is_paid: true,
-    }, { invalidate: ["loan_installments"] });
-    if (!res.ok) { toast.error(res.error); return; }
+    const res = await updateOrQueue(
+      "loan_installments",
+      { id: i.id },
+      {
+        paid_amount: i.total_due,
+        paid_date: today,
+        is_paid: true,
+      },
+      { invalidate: ["loan_installments"] },
+    );
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
 
     // Double-entry: book profit portion as loan_profit income (only when it transitions to paid)
     if (!i.is_paid && Number(i.profit_due) > 0) {
@@ -675,7 +852,12 @@ function LoanDetail({
     // If all paid, close loan
     const remaining = inst.filter((x) => x.id !== i.id && !x.is_paid).length;
     if (remaining === 0) {
-      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
+      await updateOrQueue(
+        "loans",
+        { id: loan.id },
+        { status: "closed" },
+        { invalidate: ["loans"] },
+      );
       onChanged();
     }
   };
@@ -683,9 +865,17 @@ function LoanDetail({
   // অগ্রিম কিস্তি — ধারাবাহিকভাবে পরবর্তী unpaid কিস্তিগুলো ভরাট করে; fully-paid হলে loan_profit অটো
   const payAdvance = async () => {
     const amt = Number(advAmount);
-    if (!amt || amt <= 0) { toast.error("সঠিক পরিমাণ দিন"); return; }
-    const unpaid = inst.filter((i) => !i.is_paid).sort((a, b) => a.installment_no - b.installment_no);
-    if (unpaid.length === 0) { toast.error("কোনো বকেয়া কিস্তি নেই"); return; }
+    if (!amt || amt <= 0) {
+      toast.error("সঠিক পরিমাণ দিন");
+      return;
+    }
+    const unpaid = inst
+      .filter((i) => !i.is_paid)
+      .sort((a, b) => a.installment_no - b.installment_no);
+    if (unpaid.length === 0) {
+      toast.error("কোনো বকেয়া কিস্তি নেই");
+      return;
+    }
     setBusy(true);
     const { data: u } = await supabase.auth.getUser();
     const uid = u.user?.id ?? null;
@@ -697,12 +887,19 @@ function LoanDetail({
       const pay = Math.min(remaining, due);
       const newPaid = already + pay;
       const fully = newPaid >= Number(i.total_due);
-      const upd = await updateOrQueue("loan_installments", { id: i.id },
+      const upd = await updateOrQueue(
+        "loan_installments",
+        { id: i.id },
         // আংশিক জমাও নগদ আদায় — তাই সবসময় তারিখ বসে
         { paid_amount: newPaid, is_paid: fully, paid_date: advDate },
-        { invalidate: ["loan_installments"] });
+        { invalidate: ["loan_installments"] },
+      );
 
-      if (!upd.ok) { toast.error(upd.error); setBusy(false); return; }
+      if (!upd.ok) {
+        toast.error(upd.error);
+        setBusy(false);
+        return;
+      }
       if (fully && !i.is_paid && Number(i.profit_due) > 0) {
         await supabase.from("income_entries").insert({
           income_type: "loan_profit",
@@ -721,9 +918,21 @@ function LoanDetail({
     setAdvAmount("");
     await loadInst();
     // Auto-close if all paid
-    const stillUnpaid = (await supabase.from("loan_installments").select("id").eq("loan_id", loan.id).eq("is_paid", false)).data ?? [];
+    const stillUnpaid =
+      (
+        await supabase
+          .from("loan_installments")
+          .select("id")
+          .eq("loan_id", loan.id)
+          .eq("is_paid", false)
+      ).data ?? [];
     if (stillUnpaid.length === 0) {
-      await updateOrQueue("loans", { id: loan.id }, { status: "closed" }, { invalidate: ["loans"] });
+      await updateOrQueue(
+        "loans",
+        { id: loan.id },
+        { status: "closed" },
+        { invalidate: ["loans"] },
+      );
       onChanged();
     }
   };
@@ -737,7 +946,9 @@ function LoanDetail({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <span className="font-mono">{loan.loan_no}</span>
-            <Badge className={statusMeta[loan.status].className}>{statusMeta[loan.status].label}</Badge>
+            <Badge className={statusMeta[loan.status].className}>
+              {statusMeta[loan.status].label}
+            </Badge>
           </DialogTitle>
           <DialogDescription>
             {loan.members?.full_name} · সদস্য নং {loan.members?.member_no}
@@ -747,19 +958,38 @@ function LoanDetail({
         <div className="grid gap-3 sm:grid-cols-4">
           <Info label="মূলধন" value={`৳ ${toBanglaNumber(Number(loan.principal).toFixed(0))}`} />
           <Info label="কিস্তি ধরন" value={frequencyLabel[loan.frequency ?? "monthly"]} />
-          <Info label={`মোট কিস্তি (${frequencyLabel[loan.frequency ?? "monthly"]})`} value={toBanglaNumber(loan.total_installments || loan.term_months)} />
-          <Info label="প্রতি কিস্তি" value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`} />
-          <Info label="বীমা আয় (অটো)" value={`৳ ${toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))}`} />
+          <Info
+            label={`মোট কিস্তি (${frequencyLabel[loan.frequency ?? "monthly"]})`}
+            value={toBanglaNumber(loan.total_installments || loan.term_months)}
+          />
+          <Info
+            label="প্রতি কিস্তি"
+            value={`৳ ${toBanglaNumber(Number(loan.installment_amount).toFixed(0))}`}
+          />
+          <Info
+            label="বীমা আয় (অটো)"
+            value={`৳ ${toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))}`}
+          />
           <Info label="কততম ঋণ" value={toBanglaNumber(loan.loan_sequence || 1)} />
         </div>
 
         {loan.status === "pending" && isManager && (
           <div className="rounded-lg border border-sacred/30 bg-sacred/5 p-4">
             <p className="mb-2 text-sm">
-              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে এবং বীমা ৳ {toBanglaNumber(((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0))} স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে।
+              অনুমোদন ও বিতরণ করলে {toBanglaNumber(loan.total_installments || loan.term_months)}টি{" "}
+              {frequencyLabel[loan.frequency ?? "monthly"]} কিস্তি স্বয়ংক্রিয়ভাবে তৈরি হবে এবং
+              বীমা ৳{" "}
+              {toBanglaNumber(
+                ((Number(loan.principal) * Number(loan.insurance_rate)) / 100).toFixed(0),
+              )}{" "}
+              স্বয়ংক্রিয়ভাবে "বীমা আয়" হিসাবে হাতে নগদে যোগ হবে।
             </p>
             <Button onClick={approveDisburse} disabled={busy} className="gap-2">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
               অনুমোদন ও বিতরণ
             </Button>
           </div>
@@ -768,36 +998,57 @@ function LoanDetail({
         {(loan.status === "active" || loan.status === "closed") && (
           <div>
             {(() => {
-              const paidPrincipal = inst.filter(i => i.is_paid).reduce((s, i) => s + Number(i.principal_due), 0);
-              const paidProfit = inst.filter(i => i.is_paid).reduce((s, i) => s + Number(i.profit_due), 0);
+              const paidPrincipal = inst
+                .filter((i) => i.is_paid)
+                .reduce((s, i) => s + Number(i.principal_due), 0);
+              const paidProfit = inst
+                .filter((i) => i.is_paid)
+                .reduce((s, i) => s + Number(i.profit_due), 0);
               const remaining = Math.max(0, totalDue - totalPaid);
               const pct = totalDue > 0 ? Math.min(100, (totalPaid / totalDue) * 100) : 0;
               return (
                 <div className="mb-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
                   <div className="mb-2 flex items-center justify-between text-xs font-semibold">
                     <span>ঋণ পরিশোধ অগ্রগতি (মূলধন + ১২% মুনাফা)</span>
-                    <span className="text-emerald-300 dark:text-emerald-300">{toBanglaNumber(pct.toFixed(1))}%</span>
+                    <span className="text-emerald-300 dark:text-emerald-300">
+                      {toBanglaNumber(pct.toFixed(1))}%
+                    </span>
                   </div>
                   <div className="mb-3 h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
+                    <div
+                      className="h-full bg-emerald-500 transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                     <div className="rounded bg-background/60 p-2">
                       <div className="text-muted-foreground">মোট পরিশোধযোগ্য</div>
-                      <div className="font-mono font-bold">৳ {toBanglaNumber(totalDue.toFixed(0))}</div>
+                      <div className="font-mono font-bold">
+                        ৳ {toBanglaNumber(totalDue.toFixed(0))}
+                      </div>
                     </div>
                     <div className="rounded bg-background/60 p-2">
                       <div className="text-muted-foreground">আদায়কৃত (মূল+মুনাফা)</div>
-                      <div className="font-mono font-bold text-emerald-300">৳ {toBanglaNumber(totalPaid.toFixed(0))}</div>
-                      <div className="mt-0.5 text-[10px] text-muted-foreground">মূল ৳{toBanglaNumber(paidPrincipal.toFixed(0))} + মুনাফা ৳{toBanglaNumber(paidProfit.toFixed(0))}</div>
+                      <div className="font-mono font-bold text-emerald-300">
+                        ৳ {toBanglaNumber(totalPaid.toFixed(0))}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-muted-foreground">
+                        মূল ৳{toBanglaNumber(paidPrincipal.toFixed(0))} + মুনাফা ৳
+                        {toBanglaNumber(paidProfit.toFixed(0))}
+                      </div>
                     </div>
                     <div className="rounded bg-background/60 p-2">
                       <div className="text-muted-foreground">অবশিষ্ট বকেয়া</div>
-                      <div className="font-mono font-bold text-destructive">৳ {toBanglaNumber(remaining.toFixed(0))}</div>
+                      <div className="font-mono font-bold text-destructive">
+                        ৳ {toBanglaNumber(remaining.toFixed(0))}
+                      </div>
                     </div>
                     <div className="rounded bg-background/60 p-2">
                       <div className="text-muted-foreground">কিস্তি পরিশোধ</div>
-                      <div className="font-mono font-bold">{toBanglaNumber(inst.filter(i=>i.is_paid).length)} / {toBanglaNumber(inst.length)}</div>
+                      <div className="font-mono font-bold">
+                        {toBanglaNumber(inst.filter((i) => i.is_paid).length)} /{" "}
+                        {toBanglaNumber(inst.length)}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -807,11 +1058,20 @@ function LoanDetail({
             {/* অগ্রিম কিস্তি */}
             {isManager && loan.status === "active" && inst.some((i) => !i.is_paid) && (
               <div className="mb-4 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3">
-                <div className="mb-2 text-sm font-semibold text-blue-300 dark:text-blue-300">অগ্রিম কিস্তি জমা</div>
+                <div className="mb-2 text-sm font-semibold text-blue-300 dark:text-blue-300">
+                  অগ্রিম কিস্তি জমা
+                </div>
                 <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                   <div>
                     <Label className="text-xs">পরিমাণ (৳)</Label>
-                    <Input type="number" step="0.01" min="0" value={advAmount} onChange={(e) => setAdvAmount(e.target.value)} placeholder="যেমন: ৫০০০" />
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={advAmount}
+                      onChange={(e) => setAdvAmount(e.target.value)}
+                      placeholder="যেমন: ৫০০০"
+                    />
                   </div>
                   <div>
                     <Label className="text-xs">তারিখ</Label>
@@ -819,13 +1079,18 @@ function LoanDetail({
                   </div>
                   <div className="flex items-end">
                     <Button onClick={payAdvance} disabled={busy || !advAmount} className="gap-1.5">
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+                      {busy ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Receipt className="h-4 w-4" />
+                      )}
                       অগ্রিম জমা
                     </Button>
                   </div>
                 </div>
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  পরবর্তী বকেয়া কিস্তিগুলো ধারাবাহিকভাবে ভরাট হবে। সম্পূর্ণ পরিশোধিত কিস্তির লাভ অটো "ঋণের লাভ" আয় হিসেবে বসবে।
+                  পরবর্তী বকেয়া কিস্তিগুলো ধারাবাহিকভাবে ভরাট হবে। সম্পূর্ণ পরিশোধিত কিস্তির লাভ
+                  অটো "ঋণের লাভ" আয় হিসেবে বসবে।
                 </p>
               </div>
             )}
@@ -833,7 +1098,10 @@ function LoanDetail({
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold">কিস্তি তালিকা</h3>
               <div className="text-xs text-muted-foreground">
-                আদায়: <span className="font-mono font-bold text-emerald-300">৳ {toBanglaNumber(totalPaid.toFixed(0))}</span>
+                আদায়:{" "}
+                <span className="font-mono font-bold text-emerald-300">
+                  ৳ {toBanglaNumber(totalPaid.toFixed(0))}
+                </span>
                 {" / "}
                 <span className="font-mono">৳ {toBanglaNumber(totalDue.toFixed(0))}</span>
               </div>
@@ -853,91 +1121,112 @@ function LoanDetail({
                 </TableHeader>
                 <TableBody>
                   {loading ? (
-                    <TableRow><TableCell colSpan={7} className="py-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
-                  ) : inst.map((i) => (
-                    <TableRow key={i.id} className={i.is_paid ? "opacity-70" : ""}>
-                      <TableCell>{toBanglaNumber(i.installment_no)}</TableCell>
-                      <TableCell className="text-xs">{formatBanglaDate(i.due_date)}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{toBanglaNumber(Number(i.principal_due).toFixed(0))}</TableCell>
-                      <TableCell className="text-right font-mono text-xs">{toBanglaNumber(Number(i.profit_due).toFixed(0))}</TableCell>
-                      <TableCell className="text-right font-mono text-sm font-semibold">৳ {toBanglaNumber(Number(i.total_due).toFixed(0))}</TableCell>
-                      <TableCell>
-                        {i.is_paid ? (
-                          <Badge className="bg-emerald-500/20 text-emerald-300 dark:text-emerald-300">পরিশোধিত</Badge>
-                        ) : new Date(i.due_date) < new Date() ? (
-                          <Badge className="bg-destructive/20 text-destructive">বকেয়া</Badge>
-                        ) : (
-                          <Badge variant="outline">অপেক্ষমাণ</Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-0.5">
-                          {!i.is_paid && isManager && (
-                            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => payInstallment(i)}>
-                              <Receipt className="h-3.5 w-3.5" /> আদায়
-                            </Button>
-                          )}
-                          <AdminEditButton
-                            table="loan_installments"
-                            match={{ id: i.id }}
-                            invalidate={["loan_installments"]}
-                            title={`কিস্তি ${i.installment_no} সংশোধন`}
-                            description="পরিশোধিত অবস্থা বদলালে ঋণের লাভ (আয়) স্বয়ংক্রিয়ভাবে সমন্বয় হবে।"
-                            onSaved={loadInst}
-                            values={{
-                              due_date: i.due_date,
-                              principal_due: Number(i.principal_due),
-                              profit_due: Number(i.profit_due),
-                              paid_amount: Number(i.paid_amount),
-                              paid_date: i.paid_date ?? "",
-                              is_paid: i.is_paid,
-                            }}
-                            fields={[
-                              { name: "due_date", label: "নির্ধারিত তারিখ", type: "date" },
-                              { name: "principal_due", label: "মূলধন (৳)", type: "number" },
-                              { name: "profit_due", label: "মুনাফা (৳)", type: "number" },
-                              { name: "paid_amount", label: "পরিশোধিত (৳)", type: "number" },
-                              { name: "paid_date", label: "পরিশোধের তারিখ", type: "date" },
-                              { name: "is_paid", label: "পরিশোধিত?", type: "switch" },
-                            ]}
-                            transform={(v) => {
-                              const principal = Number(v.principal_due) || 0;
-                              const profit = Number(v.profit_due) || 0;
-                              const total = principal + profit + Number(i.insurance_due || 0);
-                              const paid = Number(v.paid_amount) || 0;
-                              const isPaid = Boolean(v.is_paid);
-                              return {
-                                due_date: v.due_date,
-                                principal_due: principal,
-                                profit_due: profit,
-                                total_due: total,
-                                paid_amount: paid,
-                                paid_date: v.paid_date === "" ? null : v.paid_date,
-                                is_paid: isPaid,
-                              };
-                            }}
-                            beforeSave={async (v) => {
-                              await syncInstallmentProfit(loan, i, {
-                                isPaid: Boolean(v.is_paid),
-                                profit: Number(v.profit_due) || 0,
-                                date: (v.paid_date as string) || (v.due_date as string),
-                              });
-                            }}
-                          />
-                          <AdminDeleteButton
-                            table="loan_installments"
-                            match={{ id: i.id }}
-                            invalidate={["loan_installments"]}
-                            label={`কিস্তি ${i.installment_no} — ৳${Number(i.total_due).toFixed(0)}`}
-                            description="এই কিস্তির সাথে যুক্ত ঋণের লাভ (আয়) এন্ট্রিও মুছে যাবে।"
-                            onDeleted={loadInst}
-                            successMessage="কিস্তি ডিলিট হয়েছে"
-                            preDelete={async () => { await removeInstallmentProfit(loan.id, i.installment_no); }}
-                          />
-                        </div>
+                    <TableRow>
+                      <TableCell colSpan={7} className="py-8 text-center">
+                        <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    inst.map((i) => (
+                      <TableRow key={i.id} className={i.is_paid ? "opacity-70" : ""}>
+                        <TableCell>{toBanglaNumber(i.installment_no)}</TableCell>
+                        <TableCell className="text-xs">{formatBanglaDate(i.due_date)}</TableCell>
+                        <TableCell className="text-right font-mono text-xs">
+                          {toBanglaNumber(Number(i.principal_due).toFixed(0))}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs">
+                          {toBanglaNumber(Number(i.profit_due).toFixed(0))}
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-sm font-semibold">
+                          ৳ {toBanglaNumber(Number(i.total_due).toFixed(0))}
+                        </TableCell>
+                        <TableCell>
+                          {i.is_paid ? (
+                            <Badge className="bg-emerald-500/20 text-emerald-300 dark:text-emerald-300">
+                              পরিশোধিত
+                            </Badge>
+                          ) : new Date(i.due_date) < new Date() ? (
+                            <Badge className="bg-destructive/20 text-destructive">বকেয়া</Badge>
+                          ) : (
+                            <Badge variant="outline">অপেক্ষমাণ</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-0.5">
+                            {!i.is_paid && isManager && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="gap-1.5"
+                                onClick={() => payInstallment(i)}
+                              >
+                                <Receipt className="h-3.5 w-3.5" /> আদায়
+                              </Button>
+                            )}
+                            <AdminEditButton
+                              table="loan_installments"
+                              match={{ id: i.id }}
+                              invalidate={["loan_installments"]}
+                              title={`কিস্তি ${i.installment_no} সংশোধন`}
+                              description="পরিশোধিত অবস্থা বদলালে ঋণের লাভ (আয়) স্বয়ংক্রিয়ভাবে সমন্বয় হবে।"
+                              onSaved={loadInst}
+                              values={{
+                                due_date: i.due_date,
+                                principal_due: Number(i.principal_due),
+                                profit_due: Number(i.profit_due),
+                                paid_amount: Number(i.paid_amount),
+                                paid_date: i.paid_date ?? "",
+                                is_paid: i.is_paid,
+                              }}
+                              fields={[
+                                { name: "due_date", label: "নির্ধারিত তারিখ", type: "date" },
+                                { name: "principal_due", label: "মূলধন (৳)", type: "number" },
+                                { name: "profit_due", label: "মুনাফা (৳)", type: "number" },
+                                { name: "paid_amount", label: "পরিশোধিত (৳)", type: "number" },
+                                { name: "paid_date", label: "পরিশোধের তারিখ", type: "date" },
+                                { name: "is_paid", label: "পরিশোধিত?", type: "switch" },
+                              ]}
+                              transform={(v) => {
+                                const principal = Number(v.principal_due) || 0;
+                                const profit = Number(v.profit_due) || 0;
+                                const total = principal + profit + Number(i.insurance_due || 0);
+                                const paid = Number(v.paid_amount) || 0;
+                                const isPaid = Boolean(v.is_paid);
+                                return {
+                                  due_date: v.due_date,
+                                  principal_due: principal,
+                                  profit_due: profit,
+                                  total_due: total,
+                                  paid_amount: paid,
+                                  paid_date: v.paid_date === "" ? null : v.paid_date,
+                                  is_paid: isPaid,
+                                };
+                              }}
+                              beforeSave={async (v) => {
+                                await syncInstallmentProfit(loan, i, {
+                                  isPaid: Boolean(v.is_paid),
+                                  profit: Number(v.profit_due) || 0,
+                                  date: (v.paid_date as string) || (v.due_date as string),
+                                });
+                              }}
+                            />
+                            <AdminDeleteButton
+                              table="loan_installments"
+                              match={{ id: i.id }}
+                              invalidate={["loan_installments"]}
+                              label={`কিস্তি ${i.installment_no} — ৳${Number(i.total_due).toFixed(0)}`}
+                              description="এই কিস্তির সাথে যুক্ত ঋণের লাভ (আয়) এন্ট্রিও মুছে যাবে।"
+                              onDeleted={loadInst}
+                              successMessage="কিস্তি ডিলিট হয়েছে"
+                              preDelete={async () => {
+                                await removeInstallmentProfit(loan.id, i.installment_no);
+                              }}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
@@ -945,7 +1234,9 @@ function LoanDetail({
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>বন্ধ</Button>
+          <Button variant="outline" onClick={onClose}>
+            বন্ধ
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

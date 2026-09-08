@@ -11,7 +11,7 @@ export type AppSettings = {
   historical_mode_activated_at: string | null;
   historical_mode_activated_by: string | null;
   historical_cut_off_date: string | null;
-  historical_status: 'idle' | 'in_progress' | 'activated';
+  historical_status: "idle" | "in_progress" | "activated";
   notes: string | null;
 };
 
@@ -45,7 +45,7 @@ export function guardWrite(
   values?: Record<string, unknown> | Record<string, unknown>[],
 ): string | null {
   if (!historicalModeFlag) return null;
-  
+
   // Historical mode is ON: Only specific tables are allowed
   const ALWAYS_ALLOWED = new Set([
     "app_settings",
@@ -59,11 +59,11 @@ export function guardWrite(
 
   if (ALWAYS_ALLOWED.has(table)) return null;
 
-  // For all other tables (members, loans, savings_accounts, etc.), 
+  // For all other tables (members, loans, savings_accounts, etc.),
   // they MUST have is_historical: true to be allowed during this mode.
   const rows = Array.isArray(values) ? values : values ? [values] : [];
   const allHistorical = rows.length > 0 && rows.every((r) => r?.is_historical === true);
-  
+
   if (allHistorical) return null;
 
   // If not explicitly marked as historical, it's a normal transaction attempt

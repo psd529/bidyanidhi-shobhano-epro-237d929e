@@ -47,24 +47,53 @@ export function printReport<T>(opts: {
   orientation?: "portrait" | "landscape";
   showSignatures?: boolean;
 }) {
-  const { title, subtitle, columns, rows, footer, totals, accounting, auditSummary, reportBadge, orientation = "portrait", showSignatures = true } = opts;
+  const {
+    title,
+    subtitle,
+    columns,
+    rows,
+    footer,
+    totals,
+    accounting,
+    auditSummary,
+    reportBadge,
+    orientation = "portrait",
+    showSignatures = true,
+  } = opts;
   const now = new Date().toLocaleString("bn-BD");
   const logoUrl = `${window.location.origin}/vidyanidhi-logo.webp`;
-  const thead = columns.map((c) => `<th style="text-align:${c.align ?? "left"}">${escapeHtml(c.header)}</th>`).join("");
-  const tbody = rows.map((r) => `<tr>${columns.map((c) => `<td style="text-align:${c.align ?? "left"}">${escapeHtml(String(c.accessor(r)))}</td>`).join("")}</tr>`).join("");
-  const totalsHtml = totals?.length ? `<div class="totals">${totals.map((t) => `<div><span>${escapeHtml(t.label)}</span><strong>${escapeHtml(t.value)}</strong></div>`).join("")}</div>` : "";
-  const explicitAccountingHtml = accounting ? `<div class="accounting-grid">
+  const thead = columns
+    .map((c) => `<th style="text-align:${c.align ?? "left"}">${escapeHtml(c.header)}</th>`)
+    .join("");
+  const tbody = rows
+    .map(
+      (r) =>
+        `<tr>${columns.map((c) => `<td style="text-align:${c.align ?? "left"}">${escapeHtml(String(c.accessor(r)))}</td>`).join("")}</tr>`,
+    )
+    .join("");
+  const totalsHtml = totals?.length
+    ? `<div class="totals">${totals.map((t) => `<div><span>${escapeHtml(t.label)}</span><strong>${escapeHtml(t.value)}</strong></div>`).join("")}</div>`
+    : "";
+  const explicitAccountingHtml = accounting
+    ? `<div class="accounting-grid">
         ${accountingPanelHtml(accounting.left)}
         ${accountingPanelHtml(accounting.right)}
         ${accounting.bottomLeft ? accountingPanelHtml(accounting.bottomLeft) : ""}
         ${accounting.bottomRight ? accountingPanelHtml(accounting.bottomRight) : ""}
       </div>
-      ${accounting.balance ? `<div class="balance-check ${accounting.balance.ok === false ? "balance-bad" : "balance-ok"}">
+      ${
+        accounting.balance
+          ? `<div class="balance-check ${accounting.balance.ok === false ? "balance-bad" : "balance-ok"}">
         <span>${escapeHtml(accounting.balance.label)}</span><strong>${escapeHtml(accounting.balance.value)}</strong>
-      </div>` : ""}` : "";
-  const autoAccounting = !accounting && title.includes("অডিট") ? buildAuditAccounting(rows, columns) : null;
+      </div>`
+          : ""
+      }`
+    : "";
+  const autoAccounting =
+    !accounting && title.includes("অডিট") ? buildAuditAccounting(rows, columns) : null;
   const accountingHtml = explicitAccountingHtml || (autoAccounting ? autoAccounting.html : "");
-  const auditSummaryHtml = auditSummary ? `<section class="audit-summary">
+  const auditSummaryHtml = auditSummary
+    ? `<section class="audit-summary">
         <div class="profit-loss">
           <div class="summary-title">লাভ-ক্ষতির হিসাব <span>(Profit &amp; Loss Summary)</span></div>
           <div class="summary-cards">
@@ -81,18 +110,25 @@ export function printReport<T>(opts: {
           <div class="check-line ${auditSummary.balanceOk ? "check-ok" : "check-bad"}">
             <span>সম্পত্তি − দায় ও তহবিল</span><strong>${escapeHtml(auditSummary.balanceDifference)}</strong>
           </div>
-          ${auditSummary.cashDifference !== undefined ? `<div class="check-line ${auditSummary.cashOk ? "check-ok" : "check-bad"}">
+          ${
+            auditSummary.cashDifference !== undefined
+              ? `<div class="check-line ${auditSummary.cashOk ? "check-ok" : "check-bad"}">
             <span>নগদ সমন্বয় পার্থক্য</span><strong>${escapeHtml(auditSummary.cashDifference)}</strong>
-          </div>` : ""}
+          </div>`
+              : ""
+          }
           <div class="check-status ${auditSummary.balanceOk ? "status-ok" : "status-bad"}">
             ${auditSummary.balanceOk ? "হিসাবের দুই পাশ সঠিকভাবে মিলেছে" : "হিসাবের দুই পাশে পার্থক্য আছে — পর্যালোচনা প্রয়োজন"}
           </div>
         </div>
-      </section>` : "";
-  const signaturesHtml = showSignatures ? `<div class="signatures">
+      </section>`
+    : "";
+  const signaturesHtml = showSignatures
+    ? `<div class="signatures">
         <div class="signature"><div class="signature-line"></div><strong>সাধারণ সম্পাদক</strong><span>স্বাক্ষর ও তারিখ</span></div>
         <div class="signature"><div class="signature-line"></div><strong>সভাপতি</strong><span>স্বাক্ষর ও তারিখ</span></div>
-      </div>` : "";
+      </div>`
+    : "";
 
   const html = `<!doctype html>
 <html lang="bn"><head>
@@ -212,10 +248,14 @@ export function printReport<T>(opts: {
       </div>
       ${accountingHtml}
       ${auditSummaryHtml}
-      ${accountingHtml || auditSummaryHtml ? "" : `<table>
+      ${
+        accountingHtml || auditSummaryHtml
+          ? ""
+          : `<table>
         <thead><tr>${thead}</tr></thead>
         <tbody>${tbody || `<tr><td colspan="${columns.length}" style="text-align:center;padding:20px;color:#888">কোনো তথ্য নেই</td></tr>`}</tbody>
-      </table>`}
+      </table>`
+      }
       ${totalsHtml}
       ${signaturesHtml}
       <div class="footer">
@@ -227,7 +267,10 @@ export function printReport<T>(opts: {
 </body></html>`;
 
   const w = window.open("", "_blank", "width=1200,height=900");
-  if (!w) { alert("পপ-আপ অনুমোদন করুন"); return; }
+  if (!w) {
+    alert("পপ-আপ অনুমোদন করুন");
+    return;
+  }
   w.document.open();
   w.document.write(html);
   w.document.close();
@@ -267,14 +310,23 @@ function buildAuditAccounting<T>(rows: T[], columns: ReportColumn<T>[]) {
 }
 
 function accountingPanelHtml(panel: AccountingPanel): string {
-  const rows = panel.rows.map((row) => `<div class="accounting-row"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.value)}</span></div>`).join("");
-  const total = panel.total ? `<div class="accounting-row accounting-total"><span>${escapeHtml(panel.total.label)}</span><span>${escapeHtml(panel.total.value)}</span></div>` : "";
+  const rows = panel.rows
+    .map(
+      (row) =>
+        `<div class="accounting-row"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.value)}</span></div>`,
+    )
+    .join("");
+  const total = panel.total
+    ? `<div class="accounting-row accounting-total"><span>${escapeHtml(panel.total.label)}</span><span>${escapeHtml(panel.total.value)}</span></div>`
+    : "";
   return `<section class="accounting-panel"><h2>${escapeHtml(panel.title)}</h2>${rows}${total}</section>`;
 }
 
 export function exportCSV<T>(filename: string, columns: ReportColumn<T>[], rows: T[]) {
   const header = columns.map((c) => csvEscape(c.header)).join(",");
-  const body = rows.map((r) => columns.map((c) => csvEscape(String(c.accessor(r)))).join(",")).join("\n");
+  const body = rows
+    .map((r) => columns.map((c) => csvEscape(String(c.accessor(r)))).join(","))
+    .join("\n");
   const csv = "\uFEFF" + header + "\n" + body;
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -296,7 +348,10 @@ export function exportJSON(filename: string, data: unknown) {
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 }
 
 function csvEscape(s: string): string {

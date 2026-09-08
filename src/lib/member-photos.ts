@@ -18,7 +18,11 @@ export function subscribePhotos(cb: () => void) {
   return () => listeners.delete(cb);
 }
 function notify() {
-  listeners.forEach((l) => { try { l(); } catch {} });
+  listeners.forEach((l) => {
+    try {
+      l();
+    } catch {}
+  });
 }
 
 /** Compress a File/Blob into a small JPEG data URL. */

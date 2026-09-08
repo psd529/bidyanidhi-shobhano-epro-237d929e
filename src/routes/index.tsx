@@ -1,7 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Users, Wallet, PiggyBank, FileText, Receipt, BookOpen,
-  Shield, Bell, Database,
+  Users,
+  Wallet,
+  PiggyBank,
+  FileText,
+  Receipt,
+  BookOpen,
+  Shield,
+  Bell,
+  Database,
 } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { toBanglaNumber, formatBDT } from "@/lib/bangla";
@@ -28,17 +35,46 @@ export const Route = createFileRoute("/")({
 });
 
 const modules = [
-  { icon: Users, name: "সদস্য ব্যবস্থাপনা", desc: "সদস্য নিবন্ধন, প্রোফাইল, শেয়ার মূলধন", color: "bg-blue-500/10 text-blue-300" },
-  { icon: Wallet, name: "ঋণ ব্যবস্থাপনা", desc: "১২% লাভ, বিমা, কিস্তি — অটো ক্যালকুলেশন", color: "bg-emerald-500/10 text-emerald-300" },
-  { icon: PiggyBank, name: "সঞ্চয় ব্যবস্থাপনা", desc: "সাধারণ সঞ্চয়, DPS, FDR", color: "bg-amber-500/10 text-amber-300" },
-  { icon: FileText, name: "রিপোর্ট", desc: "ট্রায়াল ব্যালেন্স, ক্যাশবুক, লেজার — PDF", color: "bg-indigo-500/10 text-indigo-300" },
-  { icon: Shield, name: "অডিট লগ", desc: "সব লেনদেনের সম্পূর্ণ ট্র্যাকিং", color: "bg-slate-500/10 text-slate-300" },
+  {
+    icon: Users,
+    name: "সদস্য ব্যবস্থাপনা",
+    desc: "সদস্য নিবন্ধন, প্রোফাইল, শেয়ার মূলধন",
+    color: "bg-blue-500/10 text-blue-300",
+  },
+  {
+    icon: Wallet,
+    name: "ঋণ ব্যবস্থাপনা",
+    desc: "১২% লাভ, বিমা, কিস্তি — অটো ক্যালকুলেশন",
+    color: "bg-emerald-500/10 text-emerald-300",
+  },
+  {
+    icon: PiggyBank,
+    name: "সঞ্চয় ব্যবস্থাপনা",
+    desc: "সাধারণ সঞ্চয়, DPS, FDR",
+    color: "bg-amber-500/10 text-amber-300",
+  },
+  {
+    icon: FileText,
+    name: "রিপোর্ট",
+    desc: "ট্রায়াল ব্যালেন্স, ক্যাশবুক, লেজার — PDF",
+    color: "bg-indigo-500/10 text-indigo-300",
+  },
+  {
+    icon: Shield,
+    name: "অডিট লগ",
+    desc: "সব লেনদেনের সম্পূর্ণ ট্র্যাকিং",
+    color: "bg-slate-500/10 text-slate-300",
+  },
 ];
 
 const features = [
   { icon: Database, title: "অফলাইন-ফার্স্ট", desc: "নেট না থাকলেও কাজ চালু, IndexedDB-তে সংরক্ষণ" },
   { icon: Bell, title: "রিয়েলটাইম সিঙ্ক", desc: "মাল্টি-ডিভাইস অটো-সিঙ্ক, তাৎক্ষণিক নোটিফিকেশন" },
-  { icon: Shield, title: "রোল-ভিত্তিক নিরাপত্তা", desc: "অ্যাডমিন, ম্যানেজার, ক্যাশিয়ার, ভিউয়ার" },
+  {
+    icon: Shield,
+    title: "রোল-ভিত্তিক নিরাপত্তা",
+    desc: "অ্যাডমিন, ম্যানেজার, ক্যাশিয়ার, ভিউয়ার",
+  },
 ];
 
 function HomePage() {
@@ -61,15 +97,19 @@ function HomePage() {
             <span className="mt-2 block">বিদ্যানিধি ঋণদান ও</span>
             <span
               className="bg-gradient-sacred bg-clip-text text-transparent"
-              style={{ WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}
+              style={{
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+              }}
             >
               সমবায় সমিতি
             </span>
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-muted-foreground sm:text-lg">
-            ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে।
-            অফলাইনেও কাজ করবে, নেট এলে অটোমেটিক সিঙ্ক হবে।
+            ঋণ, সঞ্চয়, ভাউচার ও রিপোর্ট — সম্পূর্ণ সমিতি ব্যবস্থাপনা এক প্ল্যাটফর্মে। অফলাইনেও কাজ
+            করবে, নেট এলে অটোমেটিক সিঙ্ক হবে।
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -99,7 +139,9 @@ function HomePage() {
       {/* Modules Grid */}
       <section id="modules" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
-          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">১২টি সমন্বিত মডিউল</h2>
+          <h2 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+            ১২টি সমন্বিত মডিউল
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">সমিতির সকল কার্যক্রম এক জায়গায়</p>
         </div>
 
@@ -109,7 +151,9 @@ function HomePage() {
               key={m.name}
               className="group rounded-xl border border-border/60 bg-card p-5 shadow-card transition-all hover:-translate-y-1 hover:shadow-elegant"
             >
-              <div className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${m.color}`}>
+              <div
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${m.color}`}
+              >
                 <m.icon className="h-5 w-5" strokeWidth={2} />
               </div>
               <h3 className="mt-4 font-semibold text-card-foreground">{m.name}</h3>
@@ -142,9 +186,12 @@ function HomePage() {
       <footer className="border-t border-border/60">
         <div className="mx-auto max-w-7xl px-4 py-6 text-center sm:px-6 lg:px-8">
           <p className="text-xs text-sacred tracking-widest">শ্রীশ্রী গুরু-গৌরাঙ্গ জয়তঃ</p>
-          <p className="mt-1 text-sm font-semibold text-foreground">বিদ্যানিধি ঋণদান ও সমবায় সমিতি</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">
+            বিদ্যানিধি ঋণদান ও সমবায় সমিতি
+          </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            © {toBanglaNumber(2026)} বিদ্যানিধি সমিতি · MIT লাইসেন্স · সংস্করণ {toBanglaNumber("1.0.0")}
+            © {toBanglaNumber(2026)} বিদ্যানিধি সমিতি · MIT লাইসেন্স · সংস্করণ{" "}
+            {toBanglaNumber("1.0.0")}
           </p>
         </div>
       </footer>

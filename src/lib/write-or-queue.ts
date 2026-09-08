@@ -10,7 +10,12 @@ type Result = { ok: true; queued: boolean } | { ok: false; error: string };
 
 function isNetErr(msg: string): boolean {
   const m = msg.toLowerCase();
-  return m.includes("failed to fetch") || m.includes("network") || m.includes("timeout") || m.includes("load failed");
+  return (
+    m.includes("failed to fetch") ||
+    m.includes("network") ||
+    m.includes("timeout") ||
+    m.includes("load failed")
+  );
 }
 
 const isOnline = () => typeof navigator === "undefined" || navigator.onLine;

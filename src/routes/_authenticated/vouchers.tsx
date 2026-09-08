@@ -11,13 +11,27 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Plus, Search, Receipt, Loader2, Trash2, Eye } from "lucide-react";
 import { AdminDeleteButton } from "@/components/AdminDeleteButton";
@@ -55,7 +69,10 @@ type Entry = {
 type Line = { account_id: string; debit: string; credit: string; narration: string };
 
 const typeLabel: Record<VoucherType, string> = {
-  receipt: "রসিদ", payment: "পেমেন্ট", journal: "জার্নাল", contra: "কন্ট্রা",
+  receipt: "রসিদ",
+  payment: "পেমেন্ট",
+  journal: "জার্নাল",
+  contra: "কন্ট্রা",
 };
 const typeColor: Record<VoucherType, string> = {
   receipt: "bg-emerald-500/20 text-emerald-300",
@@ -87,8 +104,16 @@ function VouchersPage() {
   const load = async () => {
     setLoading(true);
     const [v, a] = await Promise.all([
-      supabase.from("vouchers").select("*").order("voucher_date", { ascending: false }).order("voucher_no", { ascending: false }),
-      supabase.from("chart_of_accounts").select("id, code, name, account_type").eq("is_active", true).order("code"),
+      supabase
+        .from("vouchers")
+        .select("*")
+        .order("voucher_date", { ascending: false })
+        .order("voucher_no", { ascending: false }),
+      supabase
+        .from("chart_of_accounts")
+        .select("id, code, name, account_type")
+        .eq("is_active", true)
+        .order("code"),
     ]);
     if (v.error) toast.error(v.error.message);
     else setVouchers((v.data ?? []) as Voucher[]);
@@ -102,7 +127,9 @@ function VouchersPage() {
       .channel("vouchers-sync")
       .on("postgres_changes", { event: "*", schema: "public", table: "vouchers" }, load)
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, []);
 
   const filtered = useMemo(() => {
@@ -135,42 +162,64 @@ function VouchersPage() {
   const resetForm = () => {
     setVType("payment");
     setVDate(new Date().toISOString().slice(0, 10));
-    setVRef(""); setVNarration("");
+    setVRef("");
+    setVNarration("");
     setLines([
       { account_id: "", debit: "", credit: "", narration: "" },
       { account_id: "", debit: "", credit: "", narration: "" },
     ]);
   };
 
-  const addLine = () => setLines([...lines, { account_id: "", debit: "", credit: "", narration: "" }]);
-  const removeLine = (i: number) => setLines(lines.length > 2 ? lines.filter((_, idx) => idx !== i) : lines);
+  const addLine = () =>
+    setLines([...lines, { account_id: "", debit: "", credit: "", narration: "" }]);
+  const removeLine = (i: number) =>
+    setLines(lines.length > 2 ? lines.filter((_, idx) => idx !== i) : lines);
   const updateLine = (i: number, patch: Partial<Line>) =>
-    setLines(lines.map((l, idx) => idx === i ? { ...l, ...patch } : l));
+    setLines(lines.map((l, idx) => (idx === i ? { ...l, ...patch } : l)));
 
   const handleSave = async () => {
     // validate
-    const validLines = lines.filter((l) => l.account_id && (Number(l.debit) > 0 || Number(l.credit) > 0));
-    if (validLines.length < 2) { toast.error("কমপক্ষে ২টি এন্ট্রি লাগবে"); return; }
-    if (Math.abs(totals.diff) > 0.001) { toast.error("ডেবিট ও ক্রেডিট সমান হতে হবে"); return; }
-    if (totals.dr <= 0) { toast.error("পরিমাণ শূন্য হতে পারে না"); return; }
+    const validLines = lines.filter(
+      (l) => l.account_id && (Number(l.debit) > 0 || Number(l.credit) > 0),
+    );
+    if (validLines.length < 2) {
+      toast.error("কমপক্ষে ২টি এন্ট্রি লাগবে");
+      return;
+    }
+    if (Math.abs(totals.diff) > 0.001) {
+      toast.error("ডেবিট ও ক্রেডিট সমান হতে হবে");
+      return;
+    }
+    if (totals.dr <= 0) {
+      toast.error("পরিমাণ শূন্য হতে পারে না");
+      return;
+    }
 
     setSubmitting(true);
     const voucher_no = await generateVoucherNo(vType);
     const { data: userRes } = await supabase.auth.getUser();
     const voucherId = crypto.randomUUID();
 
-    const vRes = await insertOrQueue("vouchers", {
-      id: voucherId,
-      voucher_no,
-      voucher_type: vType,
-      voucher_date: vDate,
-      reference: vRef || null,
-      narration: vNarration || null,
-      total_amount: totals.dr,
-      created_by: userRes.user?.id ?? null,
-    }, { invalidate: ["vouchers"] });
+    const vRes = await insertOrQueue(
+      "vouchers",
+      {
+        id: voucherId,
+        voucher_no,
+        voucher_type: vType,
+        voucher_date: vDate,
+        reference: vRef || null,
+        narration: vNarration || null,
+        total_amount: totals.dr,
+        created_by: userRes.user?.id ?? null,
+      },
+      { invalidate: ["vouchers"] },
+    );
 
-    if (!vRes.ok) { setSubmitting(false); toast.error(vRes.error); return; }
+    if (!vRes.ok) {
+      setSubmitting(false);
+      toast.error(vRes.error);
+      return;
+    }
 
     const entries = validLines.map((l) => ({
       voucher_id: voucherId,
@@ -184,7 +233,8 @@ function VouchersPage() {
     if (!eRes.ok) {
       // Rollback voucher header if we saved it online.
       if (!vRes.queued) await supabase.from("vouchers").delete().eq("id", voucherId);
-      toast.error(eRes.error); return;
+      toast.error(eRes.error);
+      return;
     }
     offlineToast(toast, `ভাউচার ${voucher_no} সংরক্ষিত`, vRes.queued || eRes.queued);
     setDialog(false);
@@ -197,7 +247,10 @@ function VouchersPage() {
       .from("voucher_entries")
       .select("*, account:chart_of_accounts(id, code, name, account_type)")
       .eq("voucher_id", v.id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setViewing({ voucher: v, entries: (data ?? []) as Entry[] });
   };
 
@@ -208,7 +261,10 @@ function VouchersPage() {
         subtitle="ডাবল-এন্ট্রি অ্যাকাউন্টিং লেজার"
         action={
           <Button
-            onClick={() => { resetForm(); setDialog(true); }}
+            onClick={() => {
+              resetForm();
+              setDialog(true);
+            }}
             disabled={accounts.length < 2}
           >
             <Plus className="mr-2 h-4 w-4" /> নতুন ভাউচার
@@ -225,15 +281,23 @@ function VouchersPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="ভাউচার নং, রেফ. বা বিবরণ..." className="pl-9"
-            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input
+            placeholder="ভাউচার নং, রেফ. বা বিবরণ..."
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
         <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as VoucherType | "all")}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-36">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">সব ধরন</SelectItem>
             {(Object.keys(typeLabel) as VoucherType[]).map((t) => (
-              <SelectItem key={t} value={t}>{typeLabel[t]}</SelectItem>
+              <SelectItem key={t} value={t}>
+                {typeLabel[t]}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -272,14 +336,18 @@ function VouchersPage() {
                       <TableCell className="font-mono text-xs">{v.voucher_no}</TableCell>
                       <TableCell className="text-sm">{formatBanglaDate(v.voucher_date)}</TableCell>
                       <TableCell>
-                        <Badge className={`${typeColor[v.voucher_type]} hover:${typeColor[v.voucher_type]}`}>
+                        <Badge
+                          className={`${typeColor[v.voucher_type]} hover:${typeColor[v.voucher_type]}`}
+                        >
                           {typeLabel[v.voucher_type]}
                         </Badge>
                       </TableCell>
                       <TableCell className="max-w-xs truncate text-sm">
                         {v.narration ?? <span className="text-muted-foreground">—</span>}
                       </TableCell>
-                      <TableCell className="text-right font-semibold">{formatBDT(Number(v.total_amount))}</TableCell>
+                      <TableCell className="text-right font-semibold">
+                        {formatBDT(Number(v.total_amount))}
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-0.5">
                           <Button size="sm" variant="ghost" onClick={() => openView(v)}>
@@ -314,11 +382,13 @@ function VouchersPage() {
                             onDeleted={load}
                             successMessage="ভাউচার ডিলিট হয়েছে"
                             preDelete={async () => {
-                              const { error } = await supabase.from("voucher_entries").delete().eq("voucher_id", v.id);
+                              const { error } = await supabase
+                                .from("voucher_entries")
+                                .delete()
+                                .eq("voucher_id", v.id);
                               if (error) throw new Error(error.message);
                             }}
                           />
-
                         </div>
                       </TableCell>
                     </TableRow>
@@ -331,7 +401,13 @@ function VouchersPage() {
       </Card>
 
       {/* New Voucher Dialog */}
-      <Dialog open={dialog} onOpenChange={(v) => { setDialog(v); if (!v) resetForm(); }}>
+      <Dialog
+        open={dialog}
+        onOpenChange={(v) => {
+          setDialog(v);
+          if (!v) resetForm();
+        }}
+      >
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>নতুন ভাউচার</DialogTitle>
@@ -342,10 +418,14 @@ function VouchersPage() {
               <div>
                 <Label>ধরন</Label>
                 <Select value={vType} onValueChange={(v) => setVType(v as VoucherType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {(Object.keys(typeLabel) as VoucherType[]).map((t) => (
-                      <SelectItem key={t} value={t}>{typeLabel[t]}</SelectItem>
+                      <SelectItem key={t} value={t}>
+                        {typeLabel[t]}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -356,13 +436,21 @@ function VouchersPage() {
               </div>
               <div>
                 <Label>রেফারেন্স</Label>
-                <Input value={vRef} onChange={(e) => setVRef(e.target.value)} placeholder="চেক/রশিদ নং" />
+                <Input
+                  value={vRef}
+                  onChange={(e) => setVRef(e.target.value)}
+                  placeholder="চেক/রশিদ নং"
+                />
               </div>
             </div>
 
             <div>
               <Label>বিবরণ</Label>
-              <Textarea rows={2} value={vNarration} onChange={(e) => setVNarration(e.target.value)} />
+              <Textarea
+                rows={2}
+                value={vNarration}
+                onChange={(e) => setVNarration(e.target.value)}
+              />
             </div>
 
             <div className="rounded-lg border border-border/60">
@@ -376,26 +464,52 @@ function VouchersPage() {
                 {lines.map((l, i) => (
                   <div key={i} className="grid grid-cols-12 items-center gap-2">
                     <div className="col-span-5">
-                      <Select value={l.account_id} onValueChange={(v) => updateLine(i, { account_id: v })}>
-                        <SelectTrigger className="h-9"><SelectValue placeholder="খাত নির্বাচন" /></SelectTrigger>
+                      <Select
+                        value={l.account_id}
+                        onValueChange={(v) => updateLine(i, { account_id: v })}
+                      >
+                        <SelectTrigger className="h-9">
+                          <SelectValue placeholder="খাত নির্বাচন" />
+                        </SelectTrigger>
                         <SelectContent>
                           {accounts.map((a) => (
-                            <SelectItem key={a.id} value={a.id}>{a.code} — {a.name}</SelectItem>
+                            <SelectItem key={a.id} value={a.id}>
+                              {a.code} — {a.name}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </div>
                     <Input
-                      className="col-span-3 h-9 text-right" type="number" step="0.01"
+                      className="col-span-3 h-9 text-right"
+                      type="number"
+                      step="0.01"
                       value={l.debit}
-                      onChange={(e) => updateLine(i, { debit: e.target.value, credit: e.target.value ? "" : l.credit })}
+                      onChange={(e) =>
+                        updateLine(i, {
+                          debit: e.target.value,
+                          credit: e.target.value ? "" : l.credit,
+                        })
+                      }
                     />
                     <Input
-                      className="col-span-3 h-9 text-right" type="number" step="0.01"
+                      className="col-span-3 h-9 text-right"
+                      type="number"
+                      step="0.01"
                       value={l.credit}
-                      onChange={(e) => updateLine(i, { credit: e.target.value, debit: e.target.value ? "" : l.debit })}
+                      onChange={(e) =>
+                        updateLine(i, {
+                          credit: e.target.value,
+                          debit: e.target.value ? "" : l.debit,
+                        })
+                      }
                     />
-                    <Button size="icon" variant="ghost" className="col-span-1 h-9 w-9" onClick={() => removeLine(i)}>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="col-span-1 h-9 w-9"
+                      onClick={() => removeLine(i)}
+                    >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -420,8 +534,13 @@ function VouchersPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialog(false)}>বাতিল</Button>
-            <Button onClick={handleSave} disabled={submitting || Math.abs(totals.diff) > 0.001 || totals.dr <= 0}>
+            <Button variant="outline" onClick={() => setDialog(false)}>
+              বাতিল
+            </Button>
+            <Button
+              onClick={handleSave}
+              disabled={submitting || Math.abs(totals.diff) > 0.001 || totals.dr <= 0}
+            >
               {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} সংরক্ষণ
             </Button>
           </DialogFooter>
@@ -434,16 +553,21 @@ function VouchersPage() {
           <DialogHeader>
             <DialogTitle>ভাউচার — {viewing?.voucher.voucher_no}</DialogTitle>
             <DialogDescription>
-              {viewing && `${typeLabel[viewing.voucher.voucher_type]} • ${formatBanglaDate(viewing.voucher.voucher_date)}`}
+              {viewing &&
+                `${typeLabel[viewing.voucher.voucher_type]} • ${formatBanglaDate(viewing.voucher.voucher_date)}`}
             </DialogDescription>
           </DialogHeader>
           {viewing && (
             <div className="space-y-3">
               {viewing.voucher.reference && (
-                <p className="text-sm"><span className="text-muted-foreground">রেফ:</span> {viewing.voucher.reference}</p>
+                <p className="text-sm">
+                  <span className="text-muted-foreground">রেফ:</span> {viewing.voucher.reference}
+                </p>
               )}
               {viewing.voucher.narration && (
-                <p className="text-sm"><span className="text-muted-foreground">বিবরণ:</span> {viewing.voucher.narration}</p>
+                <p className="text-sm">
+                  <span className="text-muted-foreground">বিবরণ:</span> {viewing.voucher.narration}
+                </p>
               )}
               <Table>
                 <TableHeader>
@@ -458,7 +582,9 @@ function VouchersPage() {
                     <TableRow key={e.id}>
                       <TableCell>
                         <div className="text-sm font-medium">{e.account?.name ?? "—"}</div>
-                        <div className="font-mono text-xs text-muted-foreground">{e.account?.code}</div>
+                        <div className="font-mono text-xs text-muted-foreground">
+                          {e.account?.code}
+                        </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {Number(e.debit) > 0 ? formatBDT(Number(e.debit)) : "—"}
